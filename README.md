@@ -38,23 +38,40 @@ Speech에 사용할 수 있는지는 리소스 구성에 따라 다르며 실제
 
 [GitHub Releases](https://github.com/justinyoo/foundry-media-mcp-server/releases)에 파일이 게시되어 있다면
 Windows x64, Linux x64 또는 macOS ARM64에 맞는 압축 파일을 내려받아 풉니다.
-예를 들어 Linux x64 패키지를 내려받은 폴더에서 다음 명령을 실행할 수 있습니다.
+압축을 푸는 명령은 운영체제에 따라 다릅니다.
+
+```powershell
+Expand-Archive -Path foundry-media-mcp-win-x64.zip -DestinationPath foundry-media-mcp
+```
 
 ```bash
+# Linux x64
 mkdir -p foundry-media-mcp
 tar -xzf foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
+
+# macOS ARM64
+mkdir -p foundry-media-mcp
+tar -xzf foundry-media-mcp-osx-arm64.tar.gz -C foundry-media-mcp
 ```
 
 릴리스가 없거나 직접 빌드하려면 저장소 루트에서 실행 파일을 게시합니다.
-예를 들어 Windows x64에서는 다음 명령을 사용합니다.
+각 운영체제에서 해당 명령을 실행하세요.
 
-```bash
+```powershell
+# Windows x64
 dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
 ```
 
-Linux x64 또는 macOS ARM64에서는 해당 OS에서 명령의 두 `win-x64`를 각각 `linux-x64` 또는
-`osx-arm64`로 바꿉니다. 게시된 실행 파일은 `artifacts/publish/<RID>/FoundryMediaMcp`에 있으며,
-Windows에서는 파일 이름 끝에 `.exe`가 붙습니다. 플랫폼별 명령은 [기여 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
+```bash
+# Linux x64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r linux-x64 --self-contained true -o artifacts/publish/linux-x64
+
+# macOS ARM64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
+```
+
+게시된 실행 파일은 `artifacts/publish/<RID>/FoundryMediaMcp`에 있으며, Windows에서는 파일 이름 끝에
+`.exe`가 붙습니다. Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
 
 소스에서 `dotnet run --project src/FoundryMediaMcp/FoundryMediaMcp.csproj`로 실행할 수도 있습니다.
 MCP 클라이언트가 표준 입력과 출력을 연결해야 하며, 터미널에서 단독 실행하면 요청을 기다립니다.
