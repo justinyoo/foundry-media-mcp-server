@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["**"]
   pull_request:
     branches: [main]
 
@@ -11,16 +12,115 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            archive: tar.gz
+            executable_suffix: ""
+          - os: windows-latest
+            rid: win-x64
+            archive: zip
+            executable_suffix: .exe
+          - os: macos-15
+            rid: osx-arm64
+            archive: tar.gz
+            executable_suffix: ""
     steps:
+      - name: Validate release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(\+([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?$'
+          if [[ ! "$RELEASE_TAG" =~ $pattern ]]; then
+            echo "::error::Release tags must start with v followed by a valid SemVer 2.0.0 version."
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - name: Use a physical temporary path on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: printf 'TMPDIR=%s/\n' "$(cd "$RUNNER_TEMP" && pwd -P)" >> "$GITHUB_ENV"
       - name: Restore
         run: dotnet restore FoundryMediaMcp.slnx
       - name: Build
         run: dotnet build FoundryMediaMcp.slnx --no-restore
       - name: Test
-        run: dotnet test --solution FoundryMediaMcp.slnx --no-restore
+        run: dotnet test --solution FoundryMediaMcp.slnx --no-restore --no-build
+      - name: Publish Native AOT
+        if: startsWith(github.ref, 'refs/tags/')
+        run: >-
+          dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj
+          -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:PublishAot=true -o artifacts/publish/${{ matrix.rid }}
+      - name: Test Native AOT executable
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $env:FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}/FoundryMediaMcp${{ matrix.executable_suffix }}'
+          dotnet test --solution FoundryMediaMcp.slnx --no-restore --no-build
+      - name: Package Native AOT output
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}'
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'artifacts/foundry-media-mcp-${{ matrix.rid }}.${{ matrix.archive }}'
+          if ($IsWindows) {
+            Compress-Archive -Path (Join-Path $source '*') -DestinationPath $archive
+          } else {
+            tar -czf $archive -C $source .
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: foundry-media-mcp-${{ matrix.rid }}
+          path: artifacts/foundry-media-mcp-${{ matrix.rid }}.${{ matrix.archive }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/') && !github.event.deleted
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts/release
+          pattern: foundry-media-mcp-*
+          merge-multiple: true
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          assets=(
+            "artifacts/release/foundry-media-mcp-win-x64.zip"
+            "artifacts/release/foundry-media-mcp-osx-arm64.tar.gz"
+            "artifacts/release/foundry-media-mcp-linux-x64.tar.gz"
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then
+              echo "::error::Missing or empty release asset: $asset"
+              exit 1
+            fi
+          done
+          options=(--verify-tag --draft --title "$RELEASE_TAG" --generate-notes)
+          if [[ "${RELEASE_TAG%%+*}" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" "${assets[@]}" "${options[@]}"
+          gh release edit "$RELEASE_TAG" --draft=false

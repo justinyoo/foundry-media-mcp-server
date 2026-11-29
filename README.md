@@ -70,6 +70,15 @@ mkdir -p foundry-media-mcp
 tar -xzf artifacts/publish/foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
 ```
 
+## CI와 릴리스
+
+`main` 푸시와 PR에서 Windows x64, macOS ARM64, Ubuntu Linux x64의 빌드와 테스트를 실행합니다.
+`v1.0.0` 또는 `v1.0.0-preview`처럼 `v`로 시작하는 SemVer 2.0.0 태그를 푸시하면
+각 운영체제에서 Native AOT 실행 파일을 게시하고 테스트합니다.
+모든 빌드와 테스트가 통과하면 Windows는 ZIP, macOS와 Linux는 `tar.gz` 파일로
+GitHub Release에 게시합니다. 시험판 태그는 사전 릴리스로 표시합니다.
+형식이 올바르지 않은 태그는 릴리스를 생성하지 않습니다.
+
 ## Copilot에 등록
 
 GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 로컬 서버를 추가하거나,
