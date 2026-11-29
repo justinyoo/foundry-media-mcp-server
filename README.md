@@ -37,12 +37,7 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 `FOUNDRY_MEDIA_MCP_ENV_FILE`에 지정한 파일이 없으면 표준 오류에 경고를 남기고 `.env` 값 없이 시작합니다. 값 안의 `${VAR}`는 확장하지 않고 그대로 사용합니다.
 
-```dotenv
-FOUNDRY_ENDPOINT=https://<resource>.services.ai.azure.com
-FOUNDRY_API_KEY=<local-secret>
-SPEECH_ENDPOINT=https://<resource>.cognitiveservices.azure.com
-OUTPUT_DIR=/home/<user>/foundry-media-mcp-output
-```
+프로젝트로 실행할 때는 [`.env.example`](src/FoundryMediaMcp/.env.example)을 같은 폴더에 `.env`로 복사하고 필요한 값을 입력하세요. 게시된 실행 파일을 사용할 때는 예제 파일을 실행 파일과 같은 폴더에 `.env`로 복사하세요.
 
 `.env`는 `.gitignore`에 포함되어 있습니다. 키가 평문으로 저장되므로 파일 접근 권한을 제한하고 공유하지 마세요.
 
