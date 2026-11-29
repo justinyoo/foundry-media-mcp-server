@@ -88,21 +88,21 @@ MCP 클라이언트가 표준 입력과 출력을 연결해야 하며, 터미널
 ## Copilot에 등록
 
 GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 로컬 서버를 추가하거나,
-Copilot 앱의 프로젝트 설정에서 MCP 서버를 추가합니다. 아래 예제의 경로와 플레이스홀더를
-자신의 값으로 바꾸세요.
+Copilot 앱의 프로젝트 설정에서 MCP 서버를 추가합니다. 다음은 Linux x64 예제입니다.
+`command`와 `env`의 값은 사용자 환경과 서비스에 맞는 외부 입력으로 바꾸세요.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "C:/absolute/path/FoundryMediaMcp.exe",
+      "command": "/absolute/path/to/FoundryMediaMcp",
       "args": [],
       "env": {
-        "FOUNDRY_ENDPOINT": "https://<resource>.services.ai.azure.com",
-        "FOUNDRY_API_KEY": "<local-secret>",
-        "SPEECH_ENDPOINT": "https://<resource>.cognitiveservices.azure.com",
-        "OUTPUT_DIR": "C:/absolute/path/foundry-media-mcp-output"
+        "FOUNDRY_ENDPOINT": "<Foundry endpoint URL>",
+        "FOUNDRY_API_KEY": "<Foundry API key>",
+        "SPEECH_ENDPOINT": "<Speech endpoint URL>",
+        "OUTPUT_DIR": "<absolute output directory>"
       },
       "tools": ["*"]
     }
@@ -110,49 +110,7 @@ Copilot 앱의 프로젝트 설정에서 MCP 서버를 추가합니다. 아래 �
 }
 ```
 
-Linux x64에서는 `command`와 `OUTPUT_DIR`에 해당 Linux 시스템의 절대 경로를 지정합니다.
-
-```json
-{
-  "mcpServers": {
-    "foundry-media": {
-      "type": "local",
-      "command": "/absolute/path/foundry-media-mcp/FoundryMediaMcp",
-      "args": [],
-      "env": {
-        "FOUNDRY_ENDPOINT": "https://<resource>.services.ai.azure.com",
-        "FOUNDRY_API_KEY": "<local-secret>",
-        "SPEECH_ENDPOINT": "https://<resource>.cognitiveservices.azure.com",
-        "OUTPUT_DIR": "/absolute/path/foundry-media-mcp-output"
-      },
-      "tools": ["*"]
-    }
-  }
-}
-```
-
-macOS ARM64도 같은 설정 구조를 사용하며, `command`와 `OUTPUT_DIR`은 해당 Mac의 절대 경로로 바꿉니다.
-
-```json
-{
-  "mcpServers": {
-    "foundry-media": {
-      "type": "local",
-      "command": "/absolute/path/foundry-media-mcp/FoundryMediaMcp",
-      "args": [],
-      "env": {
-        "FOUNDRY_ENDPOINT": "https://<resource>.services.ai.azure.com",
-        "FOUNDRY_API_KEY": "<local-secret>",
-        "SPEECH_ENDPOINT": "https://<resource>.cognitiveservices.azure.com",
-        "OUTPUT_DIR": "/absolute/path/foundry-media-mcp-output"
-      },
-      "tools": ["*"]
-    }
-  }
-}
-```
-
-`SPEECH_KEY`를 따로 쓰거나 외부 입력을 허용하려면 `env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 추가합니다.
+Speech 전용 키를 쓰거나 별도 입력 폴더를 허용하려면 `env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 추가합니다.
 사용자 설정에 키를 직접 입력하면 해당 파일에 평문으로 저장될 수 있으므로 공유하지 말고 접근을 제한하세요.
 저장소 수준 MCP 설정은 키를 직접 포함하지 않고 `${VAR}` 환경 변수 참조를 사용할 수 있습니다.
 Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서 적용됩니다.
