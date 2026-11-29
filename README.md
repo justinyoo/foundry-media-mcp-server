@@ -25,9 +25,31 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 | `SPEECH_KEY` | Speech API 키. 없으면 `FOUNDRY_API_KEY` 사용 |
 | `OUTPUT_DIR` | 결과 폴더의 절대 경로. 기본값은 사용자 홈 아래 `foundry-media-mcp-output` |
 | `INPUT_ROOT` | 추가로 입력 파일을 읽을 수 있는 폴더의 절대 경로. 선택 사항 |
+| `FOUNDRY_MEDIA_MCP_ENV_FILE` | 읽을 `.env` 파일의 절대 경로. 설정하면 기본 위치를 찾지 않습니다. 선택 사항 |
 
 `SPEECH_ENDPOINT`와 `SPEECH_REGION`을 모두 설정하면 엔드포인트를 사용합니다. 같은 Foundry 키를
 Speech에 사용할 수 있는지는 리소스 구성에 따라 다르며 실제 서비스로 확인하지 않았습니다.
+
+### `.env` 파일
+
+서버는 시작할 때 `.env` 파일을 한 번 읽어, 프로세스 환경 변수에 없거나 비어 있는 값을 채웁니다.
+같은 변수가 양쪽에 있으면 프로세스 환경 변수가 우선합니다. 다음 순서로 찾아 처음 발견한 파일 하나만 읽습니다.
+
+1. `FOUNDRY_MEDIA_MCP_ENV_FILE`에 지정한 파일
+2. 실행 파일과 같은 폴더의 `.env`. 게시한 실행 파일은 이 위치를 사용합니다.
+3. 소스에서 빌드하거나 `dotnet run`으로 실행할 때는 `src/FoundryMediaMcp/.env`
+
+`FOUNDRY_MEDIA_MCP_ENV_FILE`에 지정한 파일이 없으면 표준 오류에 경고를 남기고 `.env` 값 없이 시작합니다.
+값 안의 `${VAR}`는 확장하지 않고 그대로 사용합니다.
+
+```dotenv
+FOUNDRY_ENDPOINT=https://<resource>.services.ai.azure.com
+FOUNDRY_API_KEY=<local-secret>
+SPEECH_ENDPOINT=https://<resource>.cognitiveservices.azure.com
+OUTPUT_DIR=/home/<user>/foundry-media-mcp-output
+```
+
+`.env`는 `.gitignore`에 포함되어 있습니다. 키가 평문으로 저장되므로 파일 접근 권한을 제한하고 공유하지 마세요.
 
 서버가 Foundry 및 Speech 서비스에 연결할 때는 HTTPS를 사용합니다. 로컬 모의 테스트에서는
 루프백 주소에만 HTTP를 허용합니다.
@@ -113,6 +135,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 직접 �
 ```
 
 Speech 전용 키를 쓰거나 별도 입력 폴더를 허용하려면 `env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 추가합니다.
+[`.env` 파일](#env-파일)로 설정한다면 `env`에서 해당 항목을 빼세요. `env`의 비어 있지 않은 값이 `.env`보다 우선합니다.
 사용자 설정에 키를 직접 입력하면 해당 파일에 평문으로 저장될 수 있으므로 공유하지 말고 접근을 제한하세요.
 Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서 적용됩니다.
 

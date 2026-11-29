@@ -9,7 +9,13 @@
     <InternalsVisibleTo Include="FoundryMediaMcp.Tests" />
   </ItemGroup>
 
+  <!-- Lets builds and dotnet run read .env from this folder; published binaries only use their own folder. -->
+  <ItemGroup Condition="'$(_IsPublishing)' != 'true'">
+    <AssemblyMetadata Include="FoundryMediaMcp.ProjectDirectory" Value="$(MSBuildProjectDirectory)" />
+  </ItemGroup>
+
   <ItemGroup>
+    <PackageReference Include="dotenv.net" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="ModelContextProtocol" />

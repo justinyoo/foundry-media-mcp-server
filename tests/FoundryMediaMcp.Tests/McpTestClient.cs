@@ -46,6 +46,9 @@ internal sealed class McpTestClient : IAsyncDisposable
             start.Environment.Remove(name);
         }
 
+        // Keeps a developer's real .env out of test servers unless a test supplies its own file.
+        start.Environment["FOUNDRY_MEDIA_MCP_ENV_FILE"] = Path.Combine(Path.GetTempPath(), $"foundry-media-mcp-missing-{Guid.NewGuid():N}.env");
+
         foreach (var (name, value) in variables)
         {
             start.Environment[name] = value;

@@ -58,4 +58,43 @@ public sealed class FoundrySettingsTests
         Assert.Throws<McpException>(() => settings.RequireOutputDirectory());
         Assert.Throws<McpException>(() => settings.GetInputRoot());
     }
+
+    [Fact]
+    public void EnvFileFillsOnlyValuesMissingFromTheProcessEnvironment()
+    {
+        using var temp = new TestDirectory();
+        var file = Path.Combine(temp.Path, ".env");
+        File.WriteAllText(file, """
+            # comment
+            FOUNDRY_ENDPOINT=https://file.example.com
+            FOUNDRY_API_KEY="file-key"
+            SPEECH_REGION=koreacentral
+            OUTPUT_DIR=${HOME}/out
+            """);
+        var environment = new Dictionary<string, string>
+        {
+            ["FOUNDRY_ENDPOINT"] = "https://env.example.com",
+            ["SPEECH_REGION"] = "  "
+        };
+
+        var settings = FoundrySettings.FromSources(
+            name => environment.GetValueOrDefault(name),
+            FoundrySettings.ReadEnvFile(FoundrySettings.FindEnvFile(file)));
+
+        Assert.Equal("https://env.example.com", settings.FoundryEndpoint);
+        Assert.Equal("file-key", settings.FoundryApiKey);
+        Assert.Equal("koreacentral", settings.SpeechRegion);
+        Assert.Equal("${HOME}/out", settings.OutputDir);
+        Assert.Equal("MAI-Image-2.7", settings.ImageDeployment);
+    }
+
+    [Fact]
+    public void EnvFileOverrideMustBeAbsoluteAndMissingFilesLoadNothing()
+    {
+        Assert.Throws<InvalidOperationException>(() => FoundrySettings.FindEnvFile("relative.env"));
+
+        var missing = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.env");
+        Assert.Null(FoundrySettings.FindEnvFile(missing));
+        Assert.Empty(FoundrySettings.ReadEnvFile(null));
+    }
 }

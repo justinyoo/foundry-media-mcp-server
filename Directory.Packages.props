@@ -5,6 +5,7 @@
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="dotenv.net" Version="4.*" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.*" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.*" />
     <PackageVersion Include="ModelContextProtocol" Version="2.*" />

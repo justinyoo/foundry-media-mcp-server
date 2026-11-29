@@ -77,6 +77,24 @@ public sealed class McpIntegrationTests
     }
 
     [Fact]
+    public async Task ServerReadsConfigurationFromTheEnvFileOverride()
+    {
+        using var temp = new TestDirectory();
+        var envFile = Path.Combine(temp.Path, "server.env");
+        File.WriteAllText(envFile, "FOUNDRY_ENDPOINT=https://example.services.ai.azure.com\n");
+        await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["OUTPUT_DIR"] = temp.CreateDirectory("output"),
+            ["FOUNDRY_MEDIA_MCP_ENV_FILE"] = envFile
+        });
+
+        var error = await client.CallToolAsync("generate_image", new { prompt = "test" });
+
+        Assert.True(IsError(error));
+        Assert.Contains("FOUNDRY_API_KEY is not set", Text(error));
+    }
+
+    [Fact]
     public async Task AllToolsUseLocalMockWithSafeFilesRetriesAndSanitizedErrors()
     {
         using var temp = new TestDirectory();

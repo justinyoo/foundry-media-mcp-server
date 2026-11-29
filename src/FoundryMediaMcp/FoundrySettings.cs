@@ -1,3 +1,5 @@
+using System.Reflection;
+using dotenv.net;
 using ModelContextProtocol;
 
 namespace FoundryMediaMcp;
@@ -13,17 +15,89 @@ internal sealed class FoundrySettings
     public string? OutputDir { get; set; }
     public string? InputRoot { get; set; }
 
-    public static FoundrySettings FromEnvironment() => new()
+    internal const string EnvFileVariable = "FOUNDRY_MEDIA_MCP_ENV_FILE";
+    private const string ProjectDirectoryMetadata = "FoundryMediaMcp.ProjectDirectory";
+
+    public static FoundrySettings FromEnvironment()
     {
-        FoundryEndpoint = GetEnvironmentValue("FOUNDRY_ENDPOINT"),
-        FoundryApiKey = GetEnvironmentValue("FOUNDRY_API_KEY"),
-        ImageDeployment = GetEnvironmentValue("MAI_IMAGE_DEPLOYMENT") ?? "MAI-Image-2.7",
-        SpeechEndpoint = GetEnvironmentValue("SPEECH_ENDPOINT"),
-        SpeechRegion = GetEnvironmentValue("SPEECH_REGION"),
-        SpeechKey = GetEnvironmentValue("SPEECH_KEY"),
-        OutputDir = GetEnvironmentValue("OUTPUT_DIR"),
-        InputRoot = GetEnvironmentValue("INPUT_ROOT")
-    };
+        var overridePath = Environment.GetEnvironmentVariable(EnvFileVariable);
+        var envFile = FindEnvFile(overridePath);
+        if (envFile is null && !string.IsNullOrWhiteSpace(overridePath))
+        {
+            Console.Error.WriteLine($"warning: {EnvFileVariable} points to a missing file; no .env values were loaded.");
+        }
+
+        return FromSources(Environment.GetEnvironmentVariable, ReadEnvFile(envFile));
+    }
+
+    internal static FoundrySettings FromSources(
+        Func<string, string?> environment,
+        IReadOnlyDictionary<string, string> envFile)
+    {
+        string? Get(string name) =>
+            Clean(environment(name)) ?? (envFile.TryGetValue(name, out var value) ? Clean(value) : null);
+
+        return new()
+        {
+            FoundryEndpoint = Get("FOUNDRY_ENDPOINT"),
+            FoundryApiKey = Get("FOUNDRY_API_KEY"),
+            ImageDeployment = Get("MAI_IMAGE_DEPLOYMENT") ?? "MAI-Image-2.7",
+            SpeechEndpoint = Get("SPEECH_ENDPOINT"),
+            SpeechRegion = Get("SPEECH_REGION"),
+            SpeechKey = Get("SPEECH_KEY"),
+            OutputDir = Get("OUTPUT_DIR"),
+            InputRoot = Get("INPUT_ROOT")
+        };
+    }
+
+    internal static string? FindEnvFile(string? overridePath)
+    {
+        if (!string.IsNullOrWhiteSpace(overridePath))
+        {
+            if (!Path.IsPathFullyQualified(overridePath))
+            {
+                throw new InvalidOperationException($"{EnvFileVariable} must be an absolute file path.");
+            }
+
+            return File.Exists(overridePath) ? overridePath : null;
+        }
+
+        var directories = new List<string> { AppContext.BaseDirectory };
+        var projectDirectory = typeof(FoundrySettings).Assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == ProjectDirectoryMetadata)?.Value;
+        if (!string.IsNullOrWhiteSpace(projectDirectory))
+        {
+            directories.Add(projectDirectory);
+        }
+
+        return directories
+            .Select(directory => Path.Combine(directory, ".env"))
+            .FirstOrDefault(File.Exists);
+    }
+
+    internal static IReadOnlyDictionary<string, string> ReadEnvFile(string? path)
+    {
+        if (path is null)
+        {
+            return new Dictionary<string, string>();
+        }
+
+        try
+        {
+            return new Dictionary<string, string>(DotEnv.Fluent()
+                .WithExceptions()
+                .WithEnvFiles(path)
+                .WithTrimValues()
+                .WithoutVariableExpansion()
+                .Read(), StringComparer.Ordinal);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The parser's message can quote file content, so only the path is reported.
+            throw new InvalidOperationException($"Failed to read the .env file at {path}.");
+        }
+    }
 
     public (Uri Endpoint, string Key) RequireImage()
     {
@@ -150,6 +224,5 @@ internal sealed class FoundrySettings
         }
     }
 
-    private static string? GetEnvironmentValue(string name) =>
-        Environment.GetEnvironmentVariable(name) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }
