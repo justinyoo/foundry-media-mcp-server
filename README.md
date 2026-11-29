@@ -40,7 +40,7 @@ Speech에 사용할 수 있는지는 리소스 구성에 따라 다르며 실제
 Windows x64, Linux x64 또는 macOS ARM64에 맞는 압축 파일을 내려받아 풉니다.
 예를 들어 Linux x64 패키지를 내려받은 폴더에서 다음 명령을 실행할 수 있습니다.
 
-```sh
+```bash
 mkdir -p foundry-media-mcp
 tar -xzf foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
 ```
@@ -48,7 +48,7 @@ tar -xzf foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
 릴리스가 없거나 직접 빌드하려면 저장소 루트에서 실행 파일을 게시합니다.
 예를 들어 Windows x64에서는 다음 명령을 사용합니다.
 
-```powershell
+```bash
 dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
 ```
 
