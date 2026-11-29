@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using ModelContextProtocol;
 
-namespace FoundryMcp;
+namespace FoundryMediaMcp;
 
 internal sealed class ApiHttp(IHttpClientFactory factory)
 {

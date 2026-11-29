@@ -7,7 +7,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-namespace FoundryMcp;
+namespace FoundryMediaMcp;
 
 [McpServerToolType]
 internal sealed class ImageTools(ApiHttp http, FoundrySettings settings, FileStore files)

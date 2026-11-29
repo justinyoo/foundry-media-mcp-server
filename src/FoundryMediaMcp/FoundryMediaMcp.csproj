@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="FoundryMcp.Tests" />
+    <InternalsVisibleTo Include="FoundryMediaMcp.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\FoundryMcp\FoundryMcp.csproj" />
+    <ProjectReference Include="..\..\src\FoundryMediaMcp\FoundryMediaMcp.csproj" />
   </ItemGroup>
 
 </Project>

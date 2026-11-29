@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using ModelContextProtocol;
 
-namespace FoundryMcp.Tests;
+namespace FoundryMediaMcp.Tests;
 
 public sealed class ApiHttpTests
 {

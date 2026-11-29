@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using ModelContextProtocol;
 
-namespace FoundryMcp;
+namespace FoundryMediaMcp;
 
 [JsonConverter(typeof(JsonStringEnumConverter<AudioFormat>))]
 internal enum AudioFormat { Mp3, Wav }

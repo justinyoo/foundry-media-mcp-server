@@ -1,10 +1,10 @@
-namespace FoundryMcp.Tests;
+namespace FoundryMediaMcp.Tests;
 
 internal sealed class TestDirectory : IDisposable
 {
     public TestDirectory()
     {
-        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "foundry-mcp-tests", Guid.NewGuid().ToString("N"));
+        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "foundry-media-mcp-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path);
     }
 

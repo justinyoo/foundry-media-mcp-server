@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 
-namespace FoundryMcp.Tests;
+namespace FoundryMediaMcp.Tests;
 
 public sealed class McpIntegrationTests
 {
@@ -270,7 +270,7 @@ public sealed class McpIntegrationTests
         Assert.Equal(spokenText, ssml.Descendants(synthesis + "voice").Single().Value);
         Assert.Equal("sad", ssml.Descendants(mstts + "express-as").Single().Attribute("style")?.Value);
         Assert.Equal("-10%", ssml.Descendants(synthesis + "prosody").Single().Attribute("rate")?.Value);
-        Assert.Contains("foundry-mcp/", ttsRequests[0].Headers["User-Agent"]);
+        Assert.Contains("foundry-media-mcp/", ttsRequests[0].Headers["User-Agent"]);
         Assert.True(IsError(await client.CallToolAsync("text_to_speech", new { text = "bad format", format = "Ogg" })));
         var emptyAudio = await client.CallToolAsync("text_to_speech", new { text = "empty-audio", fileName = "empty-audio" });
         Assert.True(IsError(emptyAudio));

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
-namespace FoundryMcp.Tests;
+namespace FoundryMediaMcp.Tests;
 
 internal sealed class McpTestClient : IAsyncDisposable
 {
@@ -19,7 +19,7 @@ internal sealed class McpTestClient : IAsyncDisposable
 
     public static async Task<McpTestClient> StartAsync(IReadOnlyDictionary<string, string> variables)
     {
-        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MCP_TEST_EXECUTABLE");
+        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE");
         var start = new ProcessStartInfo
         {
             FileName = string.IsNullOrEmpty(executable) ? "dotnet" : executable,
@@ -59,7 +59,7 @@ internal sealed class McpTestClient : IAsyncDisposable
             {
                 protocolVersion = "2025-11-25",
                 capabilities = new { },
-                clientInfo = new { name = "foundry-mcp-tests", version = "1" }
+                clientInfo = new { name = "foundry-media-mcp-tests", version = "1" }
             });
             Assert.True(result.TryGetProperty("result", out _), result.ToString());
             await client.NotifyAsync("notifications/initialized");

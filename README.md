@@ -23,7 +23,7 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 | `SPEECH_ENDPOINT` | Speech 리소스 엔드포인트. 예: `https://<resource>.cognitiveservices.azure.com` |
 | `SPEECH_REGION` | `SPEECH_ENDPOINT`가 없을 때 사용하는 Azure 지역. 예: `koreacentral` |
 | `SPEECH_KEY` | Speech API 키. 없으면 `FOUNDRY_API_KEY` 사용 |
-| `OUTPUT_DIR` | 결과 폴더의 절대 경로. 기본값은 사용자 홈 아래 `foundry-mcp-output` |
+| `OUTPUT_DIR` | 결과 폴더의 절대 경로. 기본값은 사용자 홈 아래 `foundry-media-mcp-output` |
 | `INPUT_ROOT` | 추가로 입력 파일을 읽을 수 있는 폴더의 절대 경로. 선택 사항 |
 
 `SPEECH_ENDPOINT`와 `SPEECH_REGION`을 모두 설정하면 엔드포인트를 사용합니다. 같은 Foundry 키를
@@ -40,14 +40,14 @@ Speech에 사용할 수 있는지는 리소스 구성에 따라 다르며 실제
 표준 출력은 MCP 메시지 전용이므로 터미널에서 단독 실행하면 요청을 기다립니다.
 
 ```powershell
-dotnet build src\FoundryMcp\FoundryMcp.csproj
-dotnet run --project src\FoundryMcp\FoundryMcp.csproj
+dotnet build src/FoundryMediaMcp/FoundryMediaMcp.csproj
+dotnet run --project src/FoundryMediaMcp/FoundryMediaMcp.csproj
 ```
 
 Windows x64에서 Native AOT 실행 파일을 게시하려면 다음 명령을 사용합니다.
 
 ```powershell
-dotnet publish src\FoundryMcp\FoundryMcp.csproj -c Release -r win-x64 --self-contained true -o artifacts\publish\win-x64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
 ```
 
 Linux x64 또는 macOS ARM64에서는 각각 해당 OS에서 게시합니다.
@@ -55,19 +55,19 @@ Native AOT는 다른 OS에서의 교차 컴파일을 전제로 하지 않습니�
 
 ```sh
 # Linux x64
-dotnet publish src/FoundryMcp/FoundryMcp.csproj -c Release -r linux-x64 --self-contained true -o artifacts/publish/linux-x64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r linux-x64 --self-contained true -o artifacts/publish/linux-x64
 
 # macOS ARM64
-dotnet publish src/FoundryMcp/FoundryMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-이 작업에서 게시한 Windows 실행 파일은 `artifacts\publish\win-x64\FoundryMcp.exe`에 있습니다.
-Linux 실행 파일은 실행 권한을 보존한 `artifacts\publish\foundry-mcp-linux-x64.tar.gz`에 있습니다.
+이 작업에서 게시한 Windows 실행 파일은 `artifacts/publish/win-x64/FoundryMediaMcp.exe`에 있습니다.
+Linux 실행 파일은 실행 권한을 보존한 `artifacts/publish/foundry-media-mcp-linux-x64.tar.gz`에 있습니다.
 Linux에서 사용하려면 대상 폴더를 만든 뒤 압축을 풉니다.
 
 ```sh
-mkdir -p foundry-mcp
-tar -xzf artifacts/publish/foundry-mcp-linux-x64.tar.gz -C foundry-mcp
+mkdir -p foundry-media-mcp
+tar -xzf artifacts/publish/foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
 ```
 
 ## Copilot에 등록
@@ -81,13 +81,13 @@ Copilot 앱의 프로젝트 설정에서 MCP 서버를 추가합니다. 아래�
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "C:\\absolute\\path\\FoundryMcp.exe",
+      "command": "C:/absolute/path/FoundryMediaMcp.exe",
       "args": [],
       "env": {
         "FOUNDRY_ENDPOINT": "https://<resource>.services.ai.azure.com",
         "FOUNDRY_API_KEY": "<local-secret>",
         "SPEECH_ENDPOINT": "https://<resource>.cognitiveservices.azure.com",
-        "OUTPUT_DIR": "C:\\absolute\\path\\foundry-mcp-output"
+        "OUTPUT_DIR": "C:/absolute/path/foundry-media-mcp-output"
       },
       "tools": ["*"]
     }
@@ -137,7 +137,7 @@ Linux와 macOS에서는 `command`와 폴더 경로를 해당 OS의 절대 경로
 ## 테스트와 검증 상태
 
 ```powershell
-dotnet test tests\FoundryMcp.Tests\FoundryMcp.Tests.csproj
+dotnet test tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
 ```
 
 테스트는 임시 폴더와 루프백 모의 서버를 사용합니다. 실제 Azure 자격 증명과 엔드포인트를 상속하지

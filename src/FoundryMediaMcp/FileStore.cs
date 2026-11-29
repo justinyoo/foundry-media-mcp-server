@@ -1,6 +1,6 @@
 using ModelContextProtocol;
 
-namespace FoundryMcp;
+namespace FoundryMediaMcp;
 
 internal sealed class FileStore(FoundrySettings settings)
 {

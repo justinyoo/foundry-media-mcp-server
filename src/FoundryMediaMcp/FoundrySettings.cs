@@ -1,6 +1,6 @@
 using ModelContextProtocol;
 
-namespace FoundryMcp;
+namespace FoundryMediaMcp;
 
 internal sealed class FoundrySettings
 {
@@ -66,7 +66,7 @@ internal sealed class FoundrySettings
                 throw new McpException("Set OUTPUT_DIR to an absolute directory path.");
             }
 
-            output = Path.Combine(home, "foundry-mcp-output");
+            output = Path.Combine(home, "foundry-media-mcp-output");
         }
 
         return RequireAbsolutePath(output, "OUTPUT_DIR");

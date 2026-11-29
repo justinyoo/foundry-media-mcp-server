@@ -8,7 +8,7 @@ using System.Xml;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
-namespace FoundryMcp;
+namespace FoundryMediaMcp;
 
 [McpServerToolType]
 internal sealed class SpeechTools(ApiHttp http, FoundrySettings settings, FileStore files)

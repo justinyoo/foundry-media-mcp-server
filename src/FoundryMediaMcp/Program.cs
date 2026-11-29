@@ -1,4 +1,4 @@
-using FoundryMcp;
+using FoundryMediaMcp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -13,7 +13,7 @@ builder.Services.AddSingleton<FileStore>();
 builder.Services.AddHttpClient(ApiHttp.ClientName, client =>
 {
     client.Timeout = TimeSpan.FromMinutes(5);
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("foundry-mcp/0.1");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("foundry-media-mcp/0.1");
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
 {
     AllowAutoRedirect = false,

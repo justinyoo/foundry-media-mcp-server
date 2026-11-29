@@ -1,6 +1,6 @@
 using ModelContextProtocol;
 
-namespace FoundryMcp.Tests;
+namespace FoundryMediaMcp.Tests;
 
 public sealed class FoundrySettingsTests
 {
