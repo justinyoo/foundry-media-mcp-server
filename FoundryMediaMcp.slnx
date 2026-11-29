@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FoundryMediaMcp/FoundryMediaMcp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj" />
+  </Folder>
+</Solution>
