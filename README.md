@@ -43,7 +43,7 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 ## 설치와 실행
 
-아래 스크립트를 실행시켜 최신 릴리스 바이너리를 `$HOME/foundry-media-mcp` 디렉토리로 다운로드 받습니다.
+아래 스크립트를 실행하면 최신 릴리스 바이너리를 `$HOME/foundry-media-mcp`에 설치합니다.
 
 ```powershell
 # Windows x64
@@ -134,8 +134,8 @@ Copilot CLI의 `copilot mcp add`는 `--timeout 360000`처럼 밀리초 단위 �
 | `generate_image` | 프롬프트로 PNG를 생성합니다. 기본 크기는 1024×1024이며 각 변의 최소 크기는 768입니다. `transparentBackground`는 해당 모델이 지원해야 합니다. |
 | `edit_image` | PNG 또는 JPEG 파일 1~5개와 편집 지시를 받아 PNG를 저장합니다. |
 | `text_to_speech` | 텍스트를 음성으로 저장합니다. 기본 음성은 `ko-KR-SunHiNeural`, 기본 형식은 `Mp3`입니다. 출력 형식은 `Wav`도 선택할 수 있으며, 스타일과 속도를 지정할 수 있습니다. |
-| `list_voices` | 지역에서 사용할 수 있는 음성을 로캘별로 조회합니다. 기본 로캘은 `ko-KR`입니다. |
-| `speech_to_text` | 로컬 오디오 파일을 빠른 전사 API로 전송하고 결과 텍스트를 반환합니다. 기본 로캘은 `ko-KR`입니다. |
+| `list_voices` | 지역에서 사용할 수 있는 음성을 로케일별로 조회합니다. 기본 로케일은 `ko-KR`입니다. |
+| `speech_to_text` | 로컬 오디오 파일을 빠른 전사 API로 전송하고 결과 텍스트를 반환합니다. 기본 로케일은 `ko-KR`입니다. |
 
 이미지와 음성을 생성하면 저장된 파일의 절대 경로를 반환합니다. 이미지의 `includePreview`를 명시적으로 `true`로 설정하면 이미지도 인라인으로 반환합니다. 파일 이름이 겹치면 번호를 붙여 새 파일을 만들고 기존 파일은 덮어쓰지 않습니다.
 
