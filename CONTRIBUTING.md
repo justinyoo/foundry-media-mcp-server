@@ -13,9 +13,50 @@ dotnet build FoundryMediaMcp.slnx
 dotnet test --solution FoundryMediaMcp.slnx
 ```
 
-테스트는 로컬 모의 서버를 사용합니다. 실제 Azure 자격 증명을 테스트에 전달하지 마세요.
+## 테스트
+
+개별 테스트 프로젝트를 실행할 수도 있습니다.
+
+```sh
+dotnet test --project tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
+```
+
+테스트는 임시 폴더와 루프백 모의 서버를 사용하며 실제 서비스에 요청하지 않습니다.
+통합 테스트에서 MCP 서버를 실행할 때는 기존 Foundry와 Speech 자격 증명 및 엔드포인트 환경 변수를 제거합니다.
+실제 Azure 자격 증명을 테스트 프로세스에 전달하지 마세요.
 실제 Foundry 또는 Speech API 호출은 비용이 발생할 수 있습니다.
-Native AOT 게시 방법은 [README](README.md)를 참고하세요.
+
+게시한 Native AOT 실행 파일로 통합 테스트를 실행하려면
+`FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE`을 해당 실행 파일의 절대 경로로 설정하고 테스트를 실행합니다.
+
+## Native AOT 게시
+
+게시할 OS에 네이티브 컴파일 도구를 설치해야 합니다. 자세한 내용은
+[.NET Native AOT 필수 구성 요소](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites)를 참고하세요.
+각 명령은 해당 OS에서 실행합니다. Native AOT는 다른 OS에서의 교차 컴파일을 전제로 하지 않습니다.
+
+```sh
+# Windows x64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
+
+# Linux x64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r linux-x64 --self-contained true -o artifacts/publish/linux-x64
+
+# macOS ARM64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
+```
+
+게시된 실행 파일은 `artifacts/publish/<RID>/FoundryMediaMcp`에 있습니다. Windows 파일에는
+`.exe` 확장자가 붙습니다.
+
+## CI와 릴리스
+
+`main` 푸시와 PR에서 Windows x64, macOS ARM64, Ubuntu Linux x64의 빌드와 테스트를 실행합니다.
+`v1.0.0` 또는 `v1.0.0-preview`처럼 `v`로 시작하는 SemVer 2.0.0 태그를 푸시하면
+각 운영체제에서 Native AOT 실행 파일을 게시하고 테스트합니다.
+모든 빌드와 테스트가 통과하면 Windows는 ZIP, macOS와 Linux는 `tar.gz` 파일로
+GitHub Release에 게시합니다. 시험판 태그는 사전 릴리스로 표시합니다.
+형식이 올바르지 않은 태그는 릴리스를 생성하지 않습니다.
 
 ## 변경 사항 제출
 
