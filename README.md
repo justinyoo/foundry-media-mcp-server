@@ -87,22 +87,24 @@ MCP 클라이언트가 표준 입력과 출력을 연결해야 하며, 터미널
 
 ## Copilot에 등록
 
-GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 로컬 서버를 추가하거나,
-Copilot 앱의 프로젝트 설정에서 MCP 서버를 추가합니다. 다음은 Linux x64 예제입니다.
-`command`와 `env`의 값은 사용자 환경과 서비스에 맞는 외부 입력으로 바꾸세요.
+GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 직접 설정하거나,
+`/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 이 값은 설정에 저장되며 매 실행 때
+다시 묻지 않습니다. 외부 환경 변수에서 값을 가져오려면 저장소 루트의 `.mcp.json`에
+`${VAR}` 참조를 사용합니다. Copilot CLI를 실행하는 환경에 해당 변수를 미리 설정해야 합니다.
+다음은 Linux x64 예제입니다.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/absolute/path/to/FoundryMediaMcp",
+      "command": "${FOUNDRY_MEDIA_MCP_COMMAND}",
       "args": [],
       "env": {
-        "FOUNDRY_ENDPOINT": "<Foundry endpoint URL>",
-        "FOUNDRY_API_KEY": "<Foundry API key>",
-        "SPEECH_ENDPOINT": "<Speech endpoint URL>",
-        "OUTPUT_DIR": "<absolute output directory>"
+        "FOUNDRY_ENDPOINT": "${FOUNDRY_ENDPOINT}",
+        "FOUNDRY_API_KEY": "${FOUNDRY_API_KEY}",
+        "SPEECH_ENDPOINT": "${SPEECH_ENDPOINT}",
+        "OUTPUT_DIR": "${OUTPUT_DIR}"
       },
       "tools": ["*"]
     }
@@ -112,7 +114,6 @@ Copilot 앱의 프로젝트 설정에서 MCP 서버를 추가합니다. 다음�
 
 Speech 전용 키를 쓰거나 별도 입력 폴더를 허용하려면 `env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 추가합니다.
 사용자 설정에 키를 직접 입력하면 해당 파일에 평문으로 저장될 수 있으므로 공유하지 말고 접근을 제한하세요.
-저장소 수준 MCP 설정은 키를 직접 포함하지 않고 `${VAR}` 환경 변수 참조를 사용할 수 있습니다.
 Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서 적용됩니다.
 
 이미지 생성과 음성 전사는 오래 걸릴 수 있습니다. 서버의 전체 요청 제한은 5분이며,
