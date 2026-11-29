@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <!-- Enable central package management, https://learn.microsoft.com/en-us/nuget/consume-packages/Central-Package-Management -->
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="dotenv.net" Version="4.*" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.*" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.*" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.*" />
+    <PackageVersion Include="xunit.v3" Version="4.*" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.*" />
+  </ItemGroup>
+</Project>

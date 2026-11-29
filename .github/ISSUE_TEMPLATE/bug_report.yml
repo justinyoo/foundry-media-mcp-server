@@ -1,0 +1,40 @@
+name: 버그 보고
+description: 문제의 재현 방법과 예상 결과를 알려 주세요.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 문제 설명
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 예상 결과
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 실행 환경
+      description: 운영체제, .NET SDK와 서버 버전을 적어 주세요.
+  - type: textarea
+    id: context
+    attributes:
+      label: 추가 정보
+      description: API 키, 실제 엔드포인트와 개인 정보는 포함하지 마세요.
+  - type: checkboxes
+    id: conduct
+    attributes:
+      label: 행동 강령
+      options:
+        - label: 프로젝트의 행동 강령을 따르겠습니다.
+          required: true

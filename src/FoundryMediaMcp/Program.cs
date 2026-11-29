@@ -1,0 +1,33 @@
+using FoundryMediaMcp;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
+
+builder.Services.AddSingleton(FoundrySettings.FromEnvironment());
+builder.Services.AddSingleton<ApiHttp>();
+builder.Services.AddSingleton<FileStore>();
+builder.Services.AddHttpClient(ApiHttp.ClientName, client =>
+{
+    client.Timeout = TimeSpan.FromMinutes(5);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("foundry-media-mcp/0.1");
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false,
+    UseCookies = false
+});
+
+builder.Services
+    .AddMcpServer(options => options.ServerInstructions = """
+        Image and speech tools backed by Microsoft Foundry and Azure Speech.
+        Generated files are saved in OUTPUT_DIR; tools return absolute file paths.
+        Input files must be inside INPUT_ROOT or OUTPUT_DIR. Request inline image previews only when needed.
+        """)
+    .WithStdioServerTransport()
+    .WithTools<ImageTools>(serializerOptions: ToolJson.Mcp)
+    .WithTools<SpeechTools>(serializerOptions: ToolJson.Mcp);
+
+await builder.Build().RunAsync();

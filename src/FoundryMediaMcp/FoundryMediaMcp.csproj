@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PublishAot>true</PublishAot>
+    <AssemblyName Condition="'$(_IsPublishing)' == 'true' and '$(PublishAot)' == 'true'">foundry-media-mcp</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FoundryMediaMcp.Tests" />
+  </ItemGroup>
+
+  <!-- Lets builds and dotnet run read .env from this folder; published binaries only use their own folder. -->
+  <ItemGroup Condition="'$(_IsPublishing)' != 'true'">
+    <AssemblyMetadata Include="FoundryMediaMcp.ProjectDirectory" Value="$(MSBuildProjectDirectory)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="dotenv.net" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+</Project>
