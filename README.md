@@ -43,26 +43,16 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 ## 설치와 실행
 
-[GitHub Releases](https://github.com/justinyoo/foundry-media-mcp-server/releases)에 파일이 게시되어 있다면 `gh release download`로 최신 릴리스의 플랫폼별 압축 파일을 내려받아 풀 수 있습니다.
+아래 스크립트를 실행시켜 최신 릴리스 바이너리를 `$HOME/foundry-media-mcp` 디렉토리로 다운로드 받습니다.
 
 ```powershell
 # Windows x64
-gh release download --repo justinyoo/foundry-media-mcp-server --pattern foundry-media-mcp-win-x64.zip
-Expand-Archive -Path foundry-media-mcp-win-x64.zip -DestinationPath foundry-media-mcp
+powershell -ex AllSigned -c "Invoke-RestMethod 'https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.ps1' | Invoke-Expression"
 ```
 
 ```bash
-# Linux x64
-gh release download --repo justinyoo/foundry-media-mcp-server --pattern foundry-media-mcp-linux-x64.tar.gz
-mkdir -p foundry-media-mcp
-tar -xzf foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
-```
-
-```bash
-# macOS ARM64
-gh release download --repo justinyoo/foundry-media-mcp-server --pattern foundry-media-mcp-osx-arm64.tar.gz
-mkdir -p foundry-media-mcp
-tar -xzf foundry-media-mcp-osx-arm64.tar.gz -C foundry-media-mcp
+# Linux x64 / macOS ARM64
+curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
 ```
 
 릴리스가 없거나 직접 빌드하려면 각 운영체제의 저장소 루트에서 다음 명령으로 실행 파일을 게시하세요.
