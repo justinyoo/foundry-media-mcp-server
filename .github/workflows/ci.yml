@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore FoundryMediaMcp.slnx
+      - name: Build
+        run: dotnet build FoundryMediaMcp.slnx --no-restore
+      - name: Test
+        run: dotnet test --solution FoundryMediaMcp.slnx --no-restore
