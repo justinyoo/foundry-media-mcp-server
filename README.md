@@ -84,7 +84,7 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-게시된 실행 파일은 `artifacts/publish/<RID>/FoundryMediaMcp`에 있으며, Windows에서는 파일 이름 끝에 `.exe`가 붙습니다. Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
+게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media-mcp`에 있으며, Windows에서는 파일 이름 끝에 `.exe`가 붙습니다. 같은 폴더에 이전 이름의 실행 파일이 남아 있을 수 있으므로 기존 MCP 설정의 실행 경로도 새 이름으로 변경하세요. Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
 
 소스에서 `dotnet run --project src/FoundryMediaMcp/FoundryMediaMcp.csproj`로 실행할 수도 있습니다. MCP 클라이언트가 표준 입력과 출력을 연결해야 하며, 터미널에서 단독 실행하면 요청을 기다립니다. 표준 출력은 MCP 메시지 전용입니다.
 

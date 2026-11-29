@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <PublishAot>true</PublishAot>
+    <AssemblyName Condition="'$(_IsPublishing)' == 'true' and '$(PublishAot)' == 'true'">foundry-media-mcp</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

@@ -46,7 +46,7 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r linux-x6
 dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-게시된 실행 파일은 `artifacts/publish/<RID>/FoundryMediaMcp`에 있습니다. Windows 파일에는
+게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media-mcp`에 있습니다. Windows 파일에는
 `.exe` 확장자가 붙습니다.
 
 ## CI와 릴리스

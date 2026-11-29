@@ -67,7 +67,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
-          $env:FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}/FoundryMediaMcp${{ matrix.executable_suffix }}'
+          $env:FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}/foundry-media-mcp${{ matrix.executable_suffix }}'
           dotnet test --solution FoundryMediaMcp.slnx --no-restore --no-build
       - name: Package Native AOT output
         if: startsWith(github.ref, 'refs/tags/')
