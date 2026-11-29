@@ -41,6 +41,7 @@ Windows x64, Linux x64 또는 macOS ARM64에 맞는 압축 파일을 내려받�
 압축을 푸는 명령은 운영체제에 따라 다릅니다.
 
 ```powershell
+# Windows x64
 Expand-Archive -Path foundry-media-mcp-win-x64.zip -DestinationPath foundry-media-mcp
 ```
 
@@ -48,7 +49,9 @@ Expand-Archive -Path foundry-media-mcp-win-x64.zip -DestinationPath foundry-medi
 # Linux x64
 mkdir -p foundry-media-mcp
 tar -xzf foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
+```
 
+```bash
 # macOS ARM64
 mkdir -p foundry-media-mcp
 tar -xzf foundry-media-mcp-osx-arm64.tar.gz -C foundry-media-mcp
@@ -59,15 +62,20 @@ tar -xzf foundry-media-mcp-osx-arm64.tar.gz -C foundry-media-mcp
 
 ```powershell
 # Windows x64
-dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj `
+    -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
 ```
 
 ```bash
 # Linux x64
-dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r linux-x64 --self-contained true -o artifacts/publish/linux-x64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
+    -c Release -r linux-x64 --self-contained true -o artifacts/publish/linux-x64
+```
 
+```bash
 # macOS ARM64
-dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
+dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
+    -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
 게시된 실행 파일은 `artifacts/publish/<RID>/FoundryMediaMcp`에 있으며, Windows에서는 파일 이름 끝에
