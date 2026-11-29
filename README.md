@@ -4,12 +4,10 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 ## 준비
 
-- 소스에서 빌드하거나 실행할 때: `global.json`에 지정된 .NET SDK
-- 이미지 기능: MAI 이미지 모델이 배포된 Foundry 리소스의 엔드포인트와 API 키
-- 음성 기능: Speech 리소스의 엔드포인트 또는 지역, API 키
-- 소스에서 Native AOT로 게시할 때: 해당 OS의 네이티브 컴파일 도구. 자세한 내용은 [Native AOT 게시 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
-
-이미지와 음성 도구는 각각 필요한 설정이 없어도 서버를 시작합니다. 해당 도구를 호출할 때 누락된 설정을 알려 줍니다. 실제 서비스 호출에는 요금이 발생할 수 있으며, 프롬프트와 선택한 입력 파일이 Azure로 전송됩니다.
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+- [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/how-to/model-router): 엔드포인트와 API 키
+- [GitHub CLI](https://cli.github.com/)
+- OS별 네이티브 컴파일 도구는 [Native AOT 게시 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
 
 ## 환경 변수
 
@@ -45,21 +43,24 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 ## 설치와 실행
 
-[GitHub Releases](https://github.com/justinyoo/foundry-media-mcp-server/releases)에 파일이 게시되어 있다면 Windows x64, Linux x64 또는 macOS ARM64에 맞는 압축 파일을 내려받아 풉니다. 압축을 푸는 명령은 운영체제에 따라 다릅니다.
+[GitHub Releases](https://github.com/justinyoo/foundry-media-mcp-server/releases)에 파일이 게시되어 있다면 `gh release download`로 최신 릴리스의 플랫폼별 압축 파일을 내려받아 풀 수 있습니다.
 
 ```powershell
 # Windows x64
+gh release download --repo justinyoo/foundry-media-mcp-server --pattern foundry-media-mcp-win-x64.zip
 Expand-Archive -Path foundry-media-mcp-win-x64.zip -DestinationPath foundry-media-mcp
 ```
 
 ```bash
 # Linux x64
+gh release download --repo justinyoo/foundry-media-mcp-server --pattern foundry-media-mcp-linux-x64.tar.gz
 mkdir -p foundry-media-mcp
 tar -xzf foundry-media-mcp-linux-x64.tar.gz -C foundry-media-mcp
 ```
 
 ```bash
 # macOS ARM64
+gh release download --repo justinyoo/foundry-media-mcp-server --pattern foundry-media-mcp-osx-arm64.tar.gz
 mkdir -p foundry-media-mcp
 tar -xzf foundry-media-mcp-osx-arm64.tar.gz -C foundry-media-mcp
 ```
@@ -86,11 +87,13 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
 
 게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media-mcp`에 있으며, Windows에서는 파일 이름 끝에 `.exe`가 붙습니다. 같은 폴더에 이전 이름의 실행 파일이 남아 있을 수 있으므로 기존 MCP 설정의 실행 경로도 새 이름으로 변경하세요. Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
 
-소스에서 `dotnet run --project src/FoundryMediaMcp/FoundryMediaMcp.csproj`로 실행할 수도 있습니다. MCP 클라이언트가 표준 입력과 출력을 연결해야 하며, 터미널에서 단독 실행하면 요청을 기다립니다. 표준 출력은 MCP 메시지 전용입니다.
-
 ## Copilot에 등록
 
-GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 직접 설정하거나, `/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 이 값은 설정에 저장되며 매 실행 때 다시 묻지 않습니다. 아래 Linux x64 예시에서는 게시된 실행 파일의 절대 경로를 직접 지정하고, 서버가 실행 파일과 같은 폴더의 `.env`에서 설정을 읽습니다. `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 경로로 바꾸세요. Windows에서는 `.exe` 파일의 경로를 지정합니다.
+GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 직접 설정하거나, `/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 이 값은 설정에 저장되며 매 실행 때 다시 묻지 않습니다.
+
+### AOT 바이너리 등록
+
+네이티브 바이너리를 실행하려면 `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 경로로 바꾸세요. Windows에서는 `.exe` 파일의 경로를 지정합니다. 실행 파일과 같은 폴더의 `.env`에서 설정을 읽습니다.
 
 ```json
 {
@@ -104,6 +107,25 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 직접 �
   }
 }
 ```
+
+### 프로젝트 등록
+
+소스에서 `dotnet run` 명령어로 실행하려면 다음 설정을 사용하세요. 프로젝트 루트의 `.env`에서 설정을 읽습니다.
+
+```json
+{
+  "mcpServers": {
+    "foundry-media": {
+      "type": "local",
+      "command": "dotnet",
+      "args": ["run", "--project", "/path/to/foundry-media-mcp/src/FoundryMediaMcp/FoundryMediaMcp.csproj"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+MCP 클라이언트가 표준 입력과 출력을 연결해야 하며, 터미널에서 단독 실행하면 요청을 기다립니다. 표준 출력은 MCP 메시지 전용입니다.
 
 Speech 전용 키나 별도 입력 폴더를 사용하려면 `.env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 설정합니다. MCP 설정의 `env` 항목을 함께 지정하면 비어 있지 않은 값이 서버의 `.env`보다 우선합니다. 사용자 설정에 키를 직접 입력하면 해당 파일에 평문으로 저장될 수 있으므로 공유하지 말고 접근을 제한하세요. Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서 적용됩니다.
 
