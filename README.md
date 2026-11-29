@@ -47,7 +47,7 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 ```powershell
 # Windows x64
-powershell -ex AllSigned -c "Invoke-RestMethod 'https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.ps1' | Invoke-Expression"
+& { irm 'https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.ps1' | iex }
 ```
 
 ```bash
