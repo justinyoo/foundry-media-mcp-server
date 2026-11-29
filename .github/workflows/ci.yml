@@ -44,6 +44,10 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v7
+      - name: Test release workflow
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash tests/release-workflow.sh
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -119,8 +123,15 @@ jobs:
             fi
           done
           options=(--verify-tag --draft --title "$RELEASE_TAG" --generate-notes)
-          if [[ "${RELEASE_TAG%%+*}" == *-* ]]; then
-            options+=(--prerelease)
+          publish_options=(--draft=false)
+          version_without_metadata="${RELEASE_TAG%%+*}"
+          if [[ "$version_without_metadata" == *-* ]]; then
+            prerelease="${version_without_metadata#*-}"
+            if [[ "$prerelease" == preview || "$prerelease" == preview.* ]]; then
+              publish_options+=(--latest)
+            else
+              options+=(--prerelease)
+            fi
           fi
           gh release create "$RELEASE_TAG" "${assets[@]}" "${options[@]}"
-          gh release edit "$RELEASE_TAG" --draft=false
+          gh release edit "$RELEASE_TAG" "${publish_options[@]}"

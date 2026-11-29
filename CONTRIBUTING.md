@@ -54,7 +54,7 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm6
 1. 각 운영체제에서 Native AOT 실행 파일을 게시하고 테스트합니다.
 2. 모든 빌드와 테스트가 통과하면 Windows 실행 파일은 ZIP으로, macOS와 Linux 실행 파일은 `tar.gz`로 묶어 GitHub Release에 게시합니다.
 
-시험판 태그는 사전 릴리스로 표시하며, 형식이 올바르지 않은 태그는 릴리스를 생성하지 않습니다.
+`-preview`와 `-preview.*` 태그는 이름을 유지하지만 GitHub에서 정식 최신 릴리스로 게시합니다. 그 밖의 시험판 태그는 사전 릴리스로 표시하며, 형식이 올바르지 않은 태그는 릴리스를 생성하지 않습니다.
 
 ## 변경 사항 제출
 
