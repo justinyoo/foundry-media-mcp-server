@@ -131,9 +131,9 @@ public sealed class FileStoreTests
         start.ArgumentList.Add(link);
         start.ArgumentList.Add(outside);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not create a junction.");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        var stdout = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        var stderr = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
         Assert.True(process.ExitCode == 0, (await stdout) + (await stderr));
         try
         {
@@ -152,7 +152,7 @@ public sealed class FileStoreTests
         using var temp = new TestDirectory();
         var output = temp.CreateDirectory("output");
         var existing = Path.Combine(output, "same.png");
-        await File.WriteAllTextAsync(existing, "original");
+        await File.WriteAllTextAsync(existing, "original", TestContext.Current.CancellationToken);
         var store = new FileStore(new FoundrySettings { OutputDir = output });
 
         var paths = await Task.WhenAll(Enumerable.Range(0, 12).Select(
@@ -160,7 +160,7 @@ public sealed class FileStoreTests
 
         Assert.Equal(12, paths.Distinct().Count());
         Assert.DoesNotContain(existing, paths);
-        Assert.Equal("original", await File.ReadAllTextAsync(existing));
+        Assert.Equal("original", await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken));
         Assert.All(paths, path => Assert.True(File.Exists(path)));
     }
 

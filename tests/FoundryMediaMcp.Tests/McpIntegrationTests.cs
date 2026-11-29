@@ -87,10 +87,10 @@ public sealed class McpIntegrationTests
         var jpegPath = Path.Combine(input, "photo.jpg");
         var audioPath = Path.Combine(input, "audio.wav");
         var outsidePath = Path.Combine(outside, "outside.png");
-        await File.WriteAllBytesAsync(pngPath, Png);
-        await File.WriteAllBytesAsync(jpegPath, Jpeg);
-        await File.WriteAllBytesAsync(audioPath, Encoding.ASCII.GetBytes("RIFF-test-audio"));
-        await File.WriteAllBytesAsync(outsidePath, Png);
+        await File.WriteAllBytesAsync(pngPath, Png, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(jpegPath, Jpeg, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(audioPath, Encoding.ASCII.GetBytes("RIFF-test-audio"), TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(outsidePath, Png, TestContext.Current.CancellationToken);
 
         await using var redirectSink = new MockAzureServer(_ => MockResponse.Json("{}"));
         var generationAttempts = 0;
@@ -171,7 +171,7 @@ public sealed class McpIntegrationTests
         });
         Assert.False(IsError(generated), Text(generated));
         Assert.Equal(Path.Combine(output, "image.png"), SavedPath(generated, "Saved image: "));
-        Assert.Equal(Png, await File.ReadAllBytesAsync(Path.Combine(output, "image.png")));
+        Assert.Equal(Png, await File.ReadAllBytesAsync(Path.Combine(output, "image.png"), TestContext.Current.CancellationToken));
         var blocks = generated.GetProperty("content").EnumerateArray().ToArray();
         Assert.Equal(2, blocks.Length);
         Assert.Equal("image", blocks[1].GetProperty("type").GetString());
@@ -193,7 +193,7 @@ public sealed class McpIntegrationTests
         Assert.False(IsError(second), Text(second));
         Assert.Single(second.GetProperty("content").EnumerateArray());
         Assert.Equal(Path.Combine(output, "image-1.png"), SavedPath(second, "Saved image: "));
-        Assert.Equal(Png, await File.ReadAllBytesAsync(Path.Combine(output, "image.png")));
+        Assert.Equal(Png, await File.ReadAllBytesAsync(Path.Combine(output, "image.png"), TestContext.Current.CancellationToken));
         using (var body = JsonDocument.Parse(mock.Requests.Last(request => request.Path == "/mai/v1/images/generations").Body))
         {
             Assert.Equal(1024, body.RootElement.GetProperty("width").GetInt32());
@@ -221,7 +221,7 @@ public sealed class McpIntegrationTests
             prompt = "combine", imagePaths = new[] { pngPath, jpegPath }, fileName = "edited"
         });
         Assert.False(IsError(edited), Text(edited));
-        Assert.Equal(Png, await File.ReadAllBytesAsync(SavedPath(edited, "Saved image: ")));
+        Assert.Equal(Png, await File.ReadAllBytesAsync(SavedPath(edited, "Saved image: "), TestContext.Current.CancellationToken));
         var editRequests = mock.Requests.Where(request => request.Path == "/mai/v1/images/edits").ToArray();
         Assert.Equal(2, editRequests.Length);
         foreach (var request in editRequests)
@@ -255,11 +255,11 @@ public sealed class McpIntegrationTests
             text = spokenText, voice = "ko-KR-InJoonNeural", style = "sad", rate = "-10%", fileName = "voice"
         });
         Assert.False(IsError(mp3), Text(mp3));
-        Assert.Equal("ID3-fake-mp3", await File.ReadAllTextAsync(SavedPath(mp3, "Saved audio: ")));
+        Assert.Equal("ID3-fake-mp3", await File.ReadAllTextAsync(SavedPath(mp3, "Saved audio: "), TestContext.Current.CancellationToken));
         var wav = await client.CallToolAsync("text_to_speech", new { text = "wav", format = "Wav", fileName = "voice" });
         Assert.False(IsError(wav), Text(wav));
         var wavPath = SavedPath(wav, "Saved audio: ");
-        Assert.Equal("RIFF-fake-wav", await File.ReadAllTextAsync(wavPath));
+        Assert.Equal("RIFF-fake-wav", await File.ReadAllTextAsync(wavPath, TestContext.Current.CancellationToken));
         Assert.EndsWith(".wav", wavPath);
         var ttsRequests = mock.Requests.Where(request => request.Path == "/tts/cognitiveservices/v1").ToArray();
         Assert.Equal("audio-24khz-160kbitrate-mono-mp3", ttsRequests[0].Headers["X-Microsoft-OutputFormat"]);
@@ -336,9 +336,9 @@ public sealed class McpIntegrationTests
         using var stopWaiting = new CancellationTokenSource();
         var pending = client.BeginToolCallAsync("generate_image", new { prompt = "cancel" }, stopWaiting.Token);
         var id = client.LastRequestId;
-        await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await received.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await client.CancelAsync(id);
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         Assert.Single(mock.Requests);
         if (pending.IsCompleted)
         {

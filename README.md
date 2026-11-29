@@ -137,7 +137,7 @@ Linux와 macOS에서는 `command`와 폴더 경로를 해당 OS의 절대 경로
 ## 테스트와 검증 상태
 
 ```powershell
-dotnet test tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
+dotnet test --project tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
 ```
 
 테스트는 임시 폴더와 루프백 모의 서버를 사용합니다. 실제 Azure 자격 증명과 엔드포인트를 상속하지
