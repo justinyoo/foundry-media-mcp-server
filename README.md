@@ -90,28 +90,22 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
 
 ## Copilot에 등록
 
-GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 직접 설정하거나, `/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 이 값은 설정에 저장되며 매 실행 때 다시 묻지 않습니다. 외부 환경 변수에서 값을 가져오려면 저장소 루트의 `.mcp.json`에 `${VAR}` 참조를 사용합니다. Copilot CLI를 실행하는 환경에 해당 변수를 미리 설정해야 합니다.
+GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`에 직접 설정하거나, `/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 이 값은 설정에 저장되며 매 실행 때 다시 묻지 않습니다. 아래 Linux x64 예시에서는 게시된 실행 파일의 절대 경로를 직접 지정하고, 서버가 실행 파일과 같은 폴더의 `.env`에서 설정을 읽습니다. `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 경로로 바꾸세요. Windows에서는 `.exe` 파일의 경로를 지정합니다.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "${FOUNDRY_MEDIA_MCP_COMMAND}",
+      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
       "args": [],
-      "env": {
-        "FOUNDRY_ENDPOINT": "${FOUNDRY_ENDPOINT}",
-        "FOUNDRY_API_KEY": "${FOUNDRY_API_KEY}",
-        "SPEECH_ENDPOINT": "${SPEECH_ENDPOINT}",
-        "OUTPUT_DIR": "${OUTPUT_DIR}"
-      },
       "tools": ["*"]
     }
   }
 }
 ```
 
-Speech 전용 키를 쓰거나 별도 입력 폴더를 허용하려면 `env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 추가합니다. [`.env` 파일](#env-파일)로 설정한다면 `env`에서 해당 항목을 빼세요. `env`의 비어 있지 않은 값이 `.env`보다 우선합니다. 사용자 설정에 키를 직접 입력하면 해당 파일에 평문으로 저장될 수 있으므로 공유하지 말고 접근을 제한하세요. Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서 적용됩니다.
+Speech 전용 키나 별도 입력 폴더를 사용하려면 `.env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 설정합니다. MCP 설정의 `env` 항목을 함께 지정하면 비어 있지 않은 값이 서버의 `.env`보다 우선합니다. 사용자 설정에 키를 직접 입력하면 해당 파일에 평문으로 저장될 수 있으므로 공유하지 말고 접근을 제한하세요. Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서 적용됩니다.
 
 이미지 생성과 음성 전사는 오래 걸릴 수 있습니다. 서버의 전체 요청 제한은 5분이며, 클라이언트 대기 시간은 그보다 넉넉하게 설정하세요. Copilot CLI의 `copilot mcp add`는 `--timeout 360000`처럼 밀리초 단위 설정을 지원합니다. 설정 예시는 자동으로 적용하지 않습니다. [CLI MCP 설정 문서](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)에서 등록 방식과 폴더 신뢰를 확인할 수 있습니다.
 
