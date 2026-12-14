@@ -1,40 +1,40 @@
-name: 버그 보고
-description: 문제의 재현 방법과 예상 결과를 알려 주세요.
+name: Bug Report
+description: Share how to reproduce the issue and what you expected to happen.
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: textarea
     id: description
     attributes:
-      label: 문제 설명
+      label: Description
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 재현 방법
+      label: Steps to Reproduce
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: 예상 결과
+      label: Expected Behavior
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
-      label: 실행 환경
-      description: 운영체제, .NET SDK와 서버 버전을 적어 주세요.
+      label: Environment
+      description: Include your OS, .NET SDK version, and server version.
   - type: textarea
     id: context
     attributes:
-      label: 추가 정보
-      description: API 키, 실제 엔드포인트와 개인 정보는 포함하지 마세요.
+      label: Additional Context
+      description: Do not include API keys, real endpoints, or personal information.
   - type: checkboxes
     id: conduct
     attributes:
-      label: 행동 강령
+      label: Code of Conduct
       options:
-        - label: 프로젝트의 행동 강령을 따르겠습니다.
+        - label: I agree to follow this project's Code of Conduct.
           required: true

@@ -1,10 +1,10 @@
-# 보안 정책
+# Security Policy
 
-## 취약점 신고
+## Reporting a Vulnerability
 
-보안 취약점은 공개 이슈에 올리지 말고 다음 연락처로 신고해 주세요.
+Please do not report security vulnerabilities in public issues. Instead, send your report to:
 
 justin (dot) yoojh (at) gmail (dot) com
 
-가능하면 취약점 설명, 재현 방법과 영향을 포함해 주세요.
-API 키, 실제 엔드포인트와 개인 정보는 신고 내용에 포함하지 마세요.
+If possible, include a description of the vulnerability, steps to reproduce it, and its potential impact.
+Do not include API keys, real endpoints, or personal information in your report.

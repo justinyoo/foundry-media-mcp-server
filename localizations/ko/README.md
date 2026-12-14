@@ -1,0 +1,84 @@
+# Foundry 미디어 MCP 서버
+
+[English](../../README.md) | 한국어
+
+Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬 stdio MCP 서버입니다. 별도의 스킬 없이 이미지를 생성하거나 편집하고, 음성을 합성하거나 전사하며, 사용 가능한 음성 목록을 조회할 수 있습니다.
+
+## 사전 준비
+
+- [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) ([MAI 이미지 모델](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image)): 엔드포인트와 API 키
+- [GitHub CLI](https://cli.github.com/): 릴리스 설치 스크립트 실행 시 필요
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0): 소스에서 빌드하거나 실행할 때만 필요
+
+## 빠른 시작
+
+### 1. 최신 릴리스 설치
+
+아래 스크립트를 실행하여 최신 릴리스 바이너리를 `$HOME/foundry-media-mcp`에 설치합니다.
+
+```powershell
+# Windows
+& { irm 'https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.ps1' | iex }
+```
+
+```bash
+# macOS/Linux
+curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
+```
+
+### 2. `.env` 초기화
+
+설치한 실행 파일로 초기 설정을 진행합니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
+
+```powershell
+# Windows
+& "$HOME/foundry-media-mcp/foundry-media-mcp.exe" init
+```
+
+```bash
+# macOS/Linux
+"$HOME/foundry-media-mcp/foundry-media-mcp" init
+```
+
+전체 환경 변수, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
+
+### 3. GitHub Copilot CLI에 등록
+
+`~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. 아래 설정의 `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 실행 파일 경로(Windows에서는 `.exe`)로 바꾸어 입력합니다.
+
+```json
+{
+  "mcpServers": {
+    "foundry-media": {
+      "type": "local",
+      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "args": [],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+소스에서 실행(`dotnet run`), 로컬 직접 게시 및 클라이언트 타임아웃 설정은 [Copilot 설정](docs/copilot-setup.md)을 참고하십시오.
+
+## 도구
+
+| 도구 | 용도 |
+|---|---|
+| `generate_image` | 프롬프트로 PNG 이미지를 생성합니다. |
+| `edit_image` | PNG 또는 JPEG 이미지 1~5개를 편집하거나 조합해 PNG로 저장합니다. |
+| `text_to_speech` | 텍스트를 MP3 또는 WAV 오디오 파일로 합성합니다. |
+| `list_voices` | 특정 로케일(Locale)에서 사용할 수 있는 Azure Speech 음성 목록을 조회합니다. |
+| `speech_to_text` | 빠른 전사(Fast Transcription) API로 로컬 오디오 파일을 전사합니다. |
+
+기본값, 지원 형식과 제한 사항, 파일 경로 제한 및 재시도 정책은 [도구와 동작](docs/tools.md)을 참고하십시오.
+
+## 문서
+
+- [구성](docs/configuration.md): 환경 변수, `.env` 탐색 순서, `init` 동작 및 보안 안내
+- [Copilot 설정](docs/copilot-setup.md): 소스에서 빌드 및 게시, Copilot CLI 등록 및 타임아웃 설정
+- [도구와 동작](docs/tools.md): 도구 상세 사양, 파일 및 오류 처리, 검증 상태 및 API 참고 자료
+
+## 기여
+
+개발 환경, 테스트, CI 및 릴리스 절차는 [기여 안내](../../CONTRIBUTING.md)를 참고하십시오.
