@@ -1,0 +1,225 @@
+using System.Text;
+
+namespace FoundryMediaMcp;
+
+internal static class InitCommand
+{
+    private static readonly (string Name, bool Secret, string Hint)[] Fields =
+    [
+        ("FOUNDRY_ENDPOINT", false, "optional image HTTPS endpoint"),
+        ("FOUNDRY_API_KEY", true, "optional image key; also used when SPEECH_KEY is empty"),
+        ("MAI_IMAGE_DEPLOYMENT", false, "empty uses MAI-Image-2.7"),
+        ("SPEECH_ENDPOINT", false, "optional Speech HTTPS endpoint"),
+        ("SPEECH_REGION", false, "used when SPEECH_ENDPOINT is empty"),
+        ("SPEECH_KEY", true, "empty uses FOUNDRY_API_KEY"),
+        ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
+        ("INPUT_ROOT", false, "optional absolute input directory")
+    ];
+
+    internal static int Run(string[] args, IInitConsole console, Func<string>? resolvePath = null)
+    {
+        if (args.Length != 0)
+        {
+            console.WriteError("Usage: foundry-media-mcp init");
+            return 1;
+        }
+
+        if (!console.IsInteractive)
+        {
+            console.WriteError("init requires an interactive terminal; redirected input or output is not supported.");
+            return 1;
+        }
+
+        try
+        {
+            var path = Path.GetFullPath(resolvePath?.Invoke()
+                ?? FoundrySettings.GetInitEnvFilePath(Environment.GetEnvironmentVariable(FoundrySettings.EnvFileVariable)));
+            RejectLink(path);
+            var existed = File.Exists(path);
+            var original = existed ? File.ReadAllText(path) : "";
+            var document = new EnvFileDocument(original);
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            console.WriteLine($"Configuration file: {path}");
+            console.WriteLine("Escape or Ctrl+C cancels without saving.");
+            console.WriteLine("Process environment variables still take precedence over this file.");
+            foreach (var (name, secret, hint) in Fields)
+            {
+                var current = document.Values.GetValueOrDefault(name, "");
+                var display = secret ? (current.Length == 0 ? "empty" : "set, hidden") : current;
+                while (true)
+                {
+                    console.WriteLine($"{name} [{display}] ({hint}) (Enter: keep, !clear: clear)");
+                    var input = console.ReadLine(secret);
+                    if (input is null)
+                    {
+                        throw new OperationCanceledException();
+                    }
+
+                    var value = input == "" ? current : input == "!clear" ? "" : input;
+                    if (!EnvFileDocument.TryEncodeValue(value, out _))
+                    {
+                        console.WriteLine("Value cannot be saved losslessly as a single .env line. Enter a different value.");
+                        continue;
+                    }
+
+                    values[name] = value;
+                    break;
+                }
+            }
+
+            var content = document.Update(values);
+            console.WriteLine(existed ? "Save changes to the existing file? [y/N]" : "Save this configuration? [y/N]");
+            var confirmation = console.ReadLine(secret: false);
+            if (confirmation is null)
+            {
+                throw new OperationCanceledException();
+            }
+
+            if (!confirmation.Equals("y", StringComparison.OrdinalIgnoreCase)
+                && !confirmation.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            {
+                console.WriteLine("Not saved.");
+                return 0;
+            }
+
+            Save(path, content, existed, original);
+            console.WriteLine($"Saved configuration to {path}");
+            return 0;
+        }
+        catch (OperationCanceledException)
+        {
+            console.WriteLine("Cancelled; no configuration was saved.");
+            return 1;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+            or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        {
+            // Exception messages can contain file content or secret input.
+            console.WriteError("Could not initialize the .env file. Check its absolute path, permissions and single-line dotenv syntax; links are not supported.");
+            return 1;
+        }
+    }
+
+    private static void Save(string path, string content, bool existed, string original)
+    {
+        var directory = Path.GetDirectoryName(path) ?? throw new IOException("A configuration file path is required.");
+        var temporary = Path.Combine(directory, $".foundry-media-mcp-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+            if (!OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            using (var stream = new FileStream(temporary, options))
+            {
+                if (!OperatingSystem.IsWindows())
+                {
+                    File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                }
+
+                using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+                writer.Write(content);
+            }
+
+            RejectLink(path);
+            if (existed && (!File.Exists(path) || File.ReadAllText(path) != original))
+            {
+                throw new IOException("The configuration changed while init was running.");
+            }
+
+            File.Move(temporary, path, overwrite: existed);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+        }
+    }
+
+    private static void RejectLink(string path)
+    {
+        for (var entry = path; entry is not null; entry = Path.GetDirectoryName(entry))
+        {
+            var info = new FileInfo(entry);
+            if (info.LinkTarget is not null
+                || ((File.Exists(entry) || Directory.Exists(entry)) && (info.Attributes & FileAttributes.ReparsePoint) != 0))
+            {
+                throw new IOException("Linked configuration paths are not supported.");
+            }
+        }
+    }
+}
+
+internal interface IInitConsole
+{
+    bool IsInteractive { get; }
+    string? ReadLine(bool secret);
+    void WriteLine(string message);
+    void WriteError(string message);
+}
+
+internal sealed class TerminalInitConsole : IInitConsole
+{
+    public bool IsInteractive => !Console.IsInputRedirected && !Console.IsOutputRedirected;
+
+    public string? ReadLine(bool secret)
+    {
+        var previous = Console.TreatControlCAsInput;
+        Console.TreatControlCAsInput = true;
+        try
+        {
+            var value = new StringBuilder();
+            while (true)
+            {
+                var key = Console.ReadKey(intercept: true);
+                if (key.Key == ConsoleKey.Escape
+                    || (key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key == ConsoleKey.C))
+                {
+                    Console.WriteLine();
+                    throw new OperationCanceledException();
+                }
+
+                if (key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key is ConsoleKey.D or ConsoleKey.Z)
+                {
+                    Console.WriteLine();
+                    return null;
+                }
+
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return value.ToString();
+                }
+
+                if (key.Key == ConsoleKey.Backspace && value.Length > 0)
+                {
+                    value.Length--;
+                    if (!secret)
+                    {
+                        Console.Write("\b \b");
+                    }
+                }
+                else if (!char.IsControl(key.KeyChar))
+                {
+                    value.Append(key.KeyChar);
+                    if (!secret)
+                    {
+                        Console.Write(key.KeyChar);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            Console.TreatControlCAsInput = previous;
+        }
+    }
+
+    public void WriteLine(string message) => Console.WriteLine(message);
+    public void WriteError(string message) => Console.Error.WriteLine(message);
+}
