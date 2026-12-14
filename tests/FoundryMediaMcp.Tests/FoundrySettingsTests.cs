@@ -97,4 +97,30 @@ public sealed class FoundrySettingsTests
         Assert.Null(FoundrySettings.FindEnvFile(missing));
         Assert.Empty(FoundrySettings.ReadEnvFile(null));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InitUsesExistingLoadLocationOrTheAppropriateCreationLocation(bool developmentBuild)
+    {
+        using var temp = new TestDirectory();
+        var binary = temp.CreateDirectory("binary");
+        var project = developmentBuild ? temp.CreateDirectory("project") : null;
+        var binaryEnv = Path.Combine(binary, ".env");
+        var projectEnv = project is null ? null : Path.Combine(project, ".env");
+
+        Assert.Equal(projectEnv ?? binaryEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
+        if (projectEnv is not null)
+        {
+            File.WriteAllText(projectEnv, "SPEECH_REGION=koreacentral");
+            Assert.Equal(projectEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
+        }
+
+        File.WriteAllText(binaryEnv, "SPEECH_REGION=eastus");
+        Assert.Equal(binaryEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
+
+        var missingOverride = Path.Combine(temp.Path, "custom.env");
+        Assert.Equal(missingOverride, FoundrySettings.GetInitEnvFilePath(missingOverride, binary, project));
+        Assert.Throws<InvalidOperationException>(() => FoundrySettings.GetInitEnvFilePath("relative.env", binary, project));
+    }
 }

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 using dotenv.net;
 using ModelContextProtocol;
 
@@ -52,6 +53,26 @@ internal sealed class FoundrySettings
 
     internal static string? FindEnvFile(string? overridePath)
     {
+        return GetEnvFileCandidates(overridePath, AppContext.BaseDirectory, GetProjectDirectory())
+            .FirstOrDefault(File.Exists);
+    }
+
+    internal static string GetInitEnvFilePath(string? overridePath) =>
+        GetInitEnvFilePath(overridePath, AppContext.BaseDirectory, GetProjectDirectory());
+
+    internal static string GetInitEnvFilePath(string? overridePath, string baseDirectory, string? projectDirectory)
+    {
+        var candidates = GetEnvFileCandidates(overridePath, baseDirectory, projectDirectory);
+        return candidates.FirstOrDefault(File.Exists) ?? candidates[^1];
+    }
+
+    private static string? GetProjectDirectory() =>
+        typeof(FoundrySettings).Assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(attribute => attribute.Key == ProjectDirectoryMetadata)?.Value;
+
+    private static List<string> GetEnvFileCandidates(string? overridePath, string baseDirectory, string? projectDirectory)
+    {
         if (!string.IsNullOrWhiteSpace(overridePath))
         {
             if (!Path.IsPathFullyQualified(overridePath))
@@ -59,21 +80,16 @@ internal sealed class FoundrySettings
                 throw new InvalidOperationException($"{EnvFileVariable} must be an absolute file path.");
             }
 
-            return File.Exists(overridePath) ? overridePath : null;
+            return [overridePath];
         }
 
-        var directories = new List<string> { AppContext.BaseDirectory };
-        var projectDirectory = typeof(FoundrySettings).Assembly
-            .GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(attribute => attribute.Key == ProjectDirectoryMetadata)?.Value;
+        var paths = new List<string> { Path.Combine(baseDirectory, ".env") };
         if (!string.IsNullOrWhiteSpace(projectDirectory))
         {
-            directories.Add(projectDirectory);
+            paths.Add(Path.Combine(projectDirectory, ".env"));
         }
 
-        return directories
-            .Select(directory => Path.Combine(directory, ".env"))
-            .FirstOrDefault(File.Exists);
+        return paths;
     }
 
     internal static IReadOnlyDictionary<string, string> ReadEnvFile(string? path)
@@ -85,17 +101,30 @@ internal sealed class FoundrySettings
 
         try
         {
+            return ParseEnvText(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The parser's message can quote file content, so only the path is reported.
+            throw new InvalidOperationException($"Failed to read the .env file at {path}.");
+        }
+    }
+
+    internal static IReadOnlyDictionary<string, string> ParseEnvText(string text)
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
+        try
+        {
             return new Dictionary<string, string>(DotEnv.Fluent()
                 .WithExceptions()
-                .WithEnvFiles(path)
+                .WithEnvStreams(stream)
                 .WithTrimValues()
                 .WithoutVariableExpansion()
                 .Read(), StringComparer.Ordinal);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // The parser's message can quote file content, so only the path is reported.
-            throw new InvalidOperationException($"Failed to read the .env file at {path}.");
+            throw new InvalidOperationException("Failed to parse the .env content.");
         }
     }
 

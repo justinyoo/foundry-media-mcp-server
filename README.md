@@ -33,7 +33,15 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 `FOUNDRY_MEDIA_MCP_ENV_FILE`에 지정한 파일이 없으면 표준 오류에 경고를 남기고 `.env` 값 없이 시작합니다. 값 안의 `${VAR}`는 확장하지 않고 그대로 사용합니다.
 
-프로젝트를 실행할 때는 [`.env.example`](src/FoundryMediaMcp/.env.example)을 같은 폴더에 `.env`로 복사하고 필요한 값을 입력하세요. 게시된 실행 파일을 사용할 때는 예제 파일을 실행 파일과 같은 폴더에 `.env`로 복사하세요.
+`foundry-media-mcp init`을 실행하면 터미널에서 설정을 입력하고 `.env`를 만들거나 수정할 수 있습니다. 실행 예시는 아래 [설치와 실행](#설치와-실행)을 참고하세요. 수동으로 설정하려면 [`.env.example`](src/FoundryMediaMcp/.env.example)을 프로젝트 폴더 또는 게시된 실행 파일 폴더에 `.env`로 복사한 뒤 필요한 값을 입력하세요.
+
+`init`은 위 순서로 발견한 기존 파일을 수정합니다. 파일이 없으면 게시 바이너리는 실행 파일 폴더에, 소스 빌드와 `dotnet run`은 프로젝트 폴더에 생성합니다. `FOUNDRY_MEDIA_MCP_ENV_FILE`이 설정되어 있으면 파일이 아직 없어도 지정한 절대 경로에 저장하며, 부모 폴더는 미리 만들어 두어야 합니다.
+
+각 프롬프트에는 `(Enter: keep, !clear: clear)`가 표시됩니다. Enter로 기존 값을 유지하고 `!clear`로 비울 수 있습니다. 이미지와 음성 중 필요한 항목만 설정해도 됩니다. 키는 기존 값과 새 입력 모두 화면에 표시하지 않으며, 프로세스 환경 변수의 값을 파일에 복사하지 않습니다. 마지막 저장 확인에 `y` 또는 `yes`를 입력해야 반영됩니다. 기본 응답은 저장하지 않음이며 Escape, Ctrl+C 또는 입력 종료로 취소할 수 있습니다.
+
+`init`은 실제 터미널에서만 실행할 수 있으며 파이프와 입력·출력 리디렉션을 지원하지 않습니다. 기존 주석과 다른 변수는 유지하지만 여러 줄 값, `export` 등 지원하지 않는 구문은 수정하지 않고 오류를 반환합니다. 새 값은 줄바꿈·제어문자를 포함하거나 서버에서 같은 값으로 다시 읽을 수 없는 경우 재입력해야 합니다. 서버가 값을 다듬어 읽으므로 앞뒤 공백이 있는 값도 입력할 수 없습니다.
+
+저장 시 같은 폴더의 임시 파일을 거쳐 교체하며 Linux/macOS에서는 임시 파일과 최종 파일의 권한을 600으로 제한합니다. 심볼릭 링크나 junction을 포함하는 저장 경로는 거절합니다. 다른 프로세스가 동시에 경로를 바꿀 수 있으므로 설정 폴더의 쓰기 권한도 신뢰할 수 있는 사용자로 제한하세요.
 
 `.env`는 `.gitignore`에 포함되어 있습니다. 키가 평문으로 저장되므로 파일 접근 권한을 제한하고 공유하지 마세요.
 
@@ -53,6 +61,24 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 ```bash
 # Linux x64 / macOS ARM64
 curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
+```
+
+설치한 실행 파일로 초기 설정을 진행하세요. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
+
+```powershell
+# Windows x64
+& "$HOME/foundry-media-mcp/foundry-media-mcp.exe" init
+```
+
+```bash
+# Linux x64 / macOS ARM64
+"$HOME/foundry-media-mcp/foundry-media-mcp" init
+```
+
+소스에서 실행할 때는 저장소 루트에서 다음 명령을 사용하세요.
+
+```bash
+dotnet run --project src/FoundryMediaMcp/FoundryMediaMcp.csproj -- init
 ```
 
 릴리스가 없거나 직접 빌드하려면 각 운영체제의 저장소 루트에서 다음 명령으로 실행 파일을 게시하세요.
@@ -76,6 +102,8 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
 ```
 
 게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media-mcp`에 있으며, Windows에서는 `.exe` 확장자가 붙습니다.
+
+직접 게시한 실행 파일도 `init` 인자로 설정할 수 있습니다. MCP 클라이언트에 등록할 때는 `init` 인자를 넣지 않습니다.
 
 같은 폴더에 이전 이름의 실행 파일이 남아 있을 수 있으므로 기존 MCP 설정의 실행 경로도 새 이름으로 변경하세요. Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](CONTRIBUTING.md#native-aot-게시)를 참고하세요.
 
