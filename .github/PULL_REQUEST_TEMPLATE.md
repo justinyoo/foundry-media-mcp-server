@@ -1,15 +1,15 @@
-## 변경 내용과 이유
+## Changes and Motivation
 
-<!-- 변경 내용과 이유를 설명해 주세요. -->
+<!-- Describe what changed and why. -->
 
-## 관련 이슈
+## Related Issues
 
-<!-- 관련 이슈가 있다면 링크해 주세요. -->
+<!-- Link any related issues here. -->
 
-## 검증
+## Verification
 
-<!-- 빌드, 테스트와 Native AOT 게시의 실행 결과 및 실행하지 않은 검증을 적어 주세요. -->
+<!-- List the results of builds, tests, and Native AOT publishing, as well as any checks not run. -->
 
-## 호환성과 환경 변수
+## Compatibility and Environment Variables
 
-<!-- 호환성이 깨지는 변경이나 환경 변수 변경이 있다면 설명해 주세요. -->
+<!-- Describe any breaking changes or environment variable changes, if applicable. -->
