@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "principalId": {
+      "value": "${AZURE_PRINCIPAL_ID}"
+    },
+    "principalType": {
+      "value": "${AZURE_PRINCIPAL_TYPE=User}"
+    },
+    "disableLocalAuth": {
+      "value": "${DISABLE_LOCAL_AUTH=false}"
+    },
+    "imageDeploymentName": {
+      "value": "${MAI_IMAGE_DEPLOYMENT=MAI-Image-2.7}"
+    },
+    "imageModelFormat": {
+      "value": "${MAI_IMAGE_MODEL_FORMAT=Microsoft}"
+    },
+    "imageModelName": {
+      "value": "${MAI_IMAGE_MODEL_NAME=MAI-Image-2.7}"
+    },
+    "imageModelVersion": {
+      "value": "${MAI_IMAGE_MODEL_VERSION=2026-11-02}"
+    },
+    "imageDeploymentSkuName": {
+      "value": "${MAI_IMAGE_SKU_NAME=GlobalStandard}"
+    },
+    "imageDeploymentCapacity": {
+      "value": "${MAI_IMAGE_CAPACITY=1}"
+    }
+  }
+}

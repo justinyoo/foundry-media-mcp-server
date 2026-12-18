@@ -6,13 +6,24 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 
 ## 사전 준비
 
-- [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) ([MAI 이미지 모델](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image)): 엔드포인트와 API 키
-- [GitHub CLI](https://cli.github.com/): 릴리스 설치 스크립트 실행 시 필요
-- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0): 소스에서 빌드하거나 실행할 때만 필요
+- [.NET SDK 11+](https://dotnet.microsoft.com/download/dotnet/11.0)
+- [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) 접근용 [Azure 구독](https://azure.microsoft.com/pricing/purchase-options/azure-account)
+- [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/)
+- [Azure CLI](https://learn.microsoft.com/cli/azure/)
+- [GitHub CLI](https://cli.github.com/)
 
 ## 빠른 시작
 
-### 1. 최신 릴리스 설치
+### 1. Azure 리소스 프로비저닝
+
+`azd`로 Microsoft Foundry 리소스(`MAI-Image-2.7` 배포 및 Azure Speech 포함)를 프로비저닝합니다.
+
+```bash
+azd auth login
+azd init --template justinyoo/foundry-media-mcp-server --up
+```
+
+### 2. 최신 릴리스 설치
 
 아래 스크립트를 실행하여 최신 릴리스 바이너리를 `$HOME/foundry-media-mcp`에 설치합니다.
 
@@ -26,7 +37,7 @@ Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬
 curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
 ```
 
-### 2. `.env` 초기화
+### 3. `.env` 초기화
 
 설치한 실행 파일로 초기 설정을 진행합니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
 
@@ -42,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 전체 환경 변수, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
 
-### 3. GitHub Copilot CLI에 등록
+### 4. GitHub Copilot CLI에 등록
 
 `~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. 아래 설정의 `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 실행 파일 경로(Windows에서는 `.exe`)로 바꾸어 입력합니다.
 

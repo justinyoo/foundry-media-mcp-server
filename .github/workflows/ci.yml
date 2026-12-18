@@ -92,9 +92,29 @@ jobs:
           path: artifacts/foundry-media-mcp-${{ matrix.rid }}.${{ matrix.archive }}
           if-no-files-found: error
 
+  validate-bicep:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Bicep templates
+        shell: bash
+        run: |
+          az bicep version || az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          for file in infra/main.bicep infra/modules/*.bicep; do
+            sarif="$(az bicep lint --file "$file" --diagnostics-format sarif)"
+            if ! jq -e '(.runs[0].results | length) == 0' <<< "$sarif" > /dev/null; then
+              az bicep lint --file "$file"
+              exit 1
+            fi
+          done
+          jq empty infra/main.parameters.json infra/abbreviations.json
+
   release:
     if: startsWith(github.ref, 'refs/tags/') && !github.event.deleted
-    needs: build-and-test
+    needs: [build-and-test, validate-bicep]
     runs-on: ubuntu-latest
     permissions:
       contents: write
