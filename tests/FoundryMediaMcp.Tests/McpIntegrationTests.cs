@@ -373,6 +373,232 @@ public sealed class McpIntegrationTests
         Assert.Equal(5, (await client.ListToolsAsync()).GetArrayLength());
     }
 
+    [Fact]
+    public async Task EntraIdModeAuthenticatesAllToolsWithBearerTokensAndSupportsOptionalSpeechResourceId()
+    {
+        const string fakeToken = "fake-entra-bearer-token-abc123";
+        const string resourceId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.CognitiveServices/accounts/cog-test";
+
+        using var temp = new TestDirectory();
+        var input = temp.CreateDirectory("input");
+        var output = temp.CreateDirectory("output");
+        var fakeBin = temp.CreateDirectory("fake-bin");
+        var azArgsLog = Path.Combine(temp.Path, "az-args.log");
+        CreateFakeAzCli(fakeBin, azArgsLog, fakeToken);
+        var pathEnv = fakeBin + Path.PathSeparator + (Environment.GetEnvironmentVariable("PATH") ?? "");
+
+        var pngPath = Path.Combine(input, "input.png");
+        var audioPath = Path.Combine(input, "audio.wav");
+        await File.WriteAllBytesAsync(pngPath, Png, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(audioPath, Encoding.ASCII.GetBytes("RIFF-test-audio"), TestContext.Current.CancellationToken);
+
+        await using var mock = new MockAzureServer(request =>
+        {
+            if (request.Path is "/mai/v1/images/generations" or "/mai/v1/images/edits")
+            {
+                return ImageResponse();
+            }
+
+            if (request.Path == "/tts/cognitiveservices/v1")
+            {
+                return new MockResponse(200, Encoding.ASCII.GetBytes("ID3-entra-mp3"), "application/octet-stream");
+            }
+
+            if (request.Path == "/tts/cognitiveservices/voices/list")
+            {
+                return MockResponse.Json("""[{"ShortName":"ko-KR-SunHiNeural","Locale":"ko-KR","Gender":"Female","VoiceType":"Neural"}]""");
+            }
+
+            if (request.Path.StartsWith("/speechtotext/transcriptions:transcribe?", StringComparison.Ordinal))
+            {
+                return MockResponse.Json("""{"durationMilliseconds":500,"combinedPhrases":[{"text":"Entra 전사 테스트"}]}""");
+            }
+
+            return MockResponse.Json("{}", 404);
+        });
+
+        // 1) Plain Bearer token across all image and speech tools (without SPEECH_RESOURCE_ID).
+        await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["FOUNDRY_AUTH_MODE"] = "entra",
+            ["AZURE_TENANT_ID"] = "00000000-0000-0000-0000-000000000000",
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["SPEECH_ENDPOINT"] = mock.Endpoint,
+            ["INPUT_ROOT"] = input,
+            ["OUTPUT_DIR"] = output,
+            ["PATH"] = pathEnv
+        }))
+        {
+            Assert.False(IsError(await client.CallToolAsync("generate_image", new { prompt = "entra gen", fileName = "entra-gen" })));
+            Assert.False(IsError(await client.CallToolAsync("edit_image", new { prompt = "entra edit", imagePaths = new[] { pngPath }, fileName = "entra-edit" })));
+            Assert.False(IsError(await client.CallToolAsync("text_to_speech", new { text = "entra tts", fileName = "entra-tts" })));
+            Assert.False(IsError(await client.CallToolAsync("list_voices", new { locale = "ko-KR" })));
+            var stt = await client.CallToolAsync("speech_to_text", new { audioPath });
+            Assert.False(IsError(stt), Text(stt));
+            Assert.Equal("Entra 전사 테스트", Text(stt));
+
+            var stderr = await client.StopAsync();
+            Assert.DoesNotContain(fakeToken, stderr);
+        }
+
+        var plainRequests = mock.Requests.ToArray();
+        Assert.Equal(5, plainRequests.Length);
+        foreach (var request in plainRequests)
+        {
+            Assert.Equal($"Bearer {fakeToken}", request.Headers["Authorization"]);
+            Assert.False(request.Headers.ContainsKey("api-key"));
+            Assert.False(request.Headers.ContainsKey("Ocp-Apim-Subscription-Key"));
+        }
+
+        // Token caching should have called the fake az CLI only once for the shared CognitiveServices scope.
+        var azInvocations = await File.ReadAllLinesAsync(azArgsLog, TestContext.Current.CancellationToken);
+        Assert.Single(azInvocations);
+        Assert.Contains("https://cognitiveservices.azure.com", azInvocations[0]);
+        Assert.Contains("00000000-0000-0000-0000-000000000000", azInvocations[0]);
+
+        // 2) With SPEECH_RESOURCE_ID configured: TTS uses aad#<resourceId>#<token>, while STT and Image keep plain Bearer.
+        while (mock.Requests.TryDequeue(out _)) { }
+        await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["FOUNDRY_AUTH_MODE"] = "entra",
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["SPEECH_ENDPOINT"] = mock.Endpoint,
+            ["SPEECH_RESOURCE_ID"] = resourceId,
+            ["INPUT_ROOT"] = input,
+            ["OUTPUT_DIR"] = output,
+            ["PATH"] = pathEnv
+        }))
+        {
+            Assert.False(IsError(await client.CallToolAsync("generate_image", new { prompt = "entra gen 2", fileName = "entra-gen-2" })));
+            Assert.False(IsError(await client.CallToolAsync("text_to_speech", new { text = "entra tts aad", fileName = "entra-tts-aad" })));
+            Assert.False(IsError(await client.CallToolAsync("list_voices", new { locale = "ko-KR" })));
+            Assert.False(IsError(await client.CallToolAsync("speech_to_text", new { audioPath })));
+
+            var stderr = await client.StopAsync();
+            Assert.DoesNotContain(fakeToken, stderr);
+        }
+
+        var aadRequests = mock.Requests.ToArray();
+        Assert.Equal(4, aadRequests.Length);
+        Assert.Equal($"Bearer {fakeToken}", aadRequests.Single(r => r.Path == "/mai/v1/images/generations").Headers["Authorization"]);
+        Assert.Equal($"Bearer aad#{resourceId}#{fakeToken}", aadRequests.Single(r => r.Path == "/tts/cognitiveservices/v1").Headers["Authorization"]);
+        Assert.Equal($"Bearer aad#{resourceId}#{fakeToken}", aadRequests.Single(r => r.Path == "/tts/cognitiveservices/voices/list").Headers["Authorization"]);
+        Assert.Equal($"Bearer {fakeToken}", aadRequests.Single(r => r.Path.StartsWith("/speechtotext/transcriptions:transcribe?", StringComparison.Ordinal)).Headers["Authorization"]);
+
+        // 3) SPEECH_REGION alone fails clearly in Entra ID mode without sending requests.
+        while (mock.Requests.TryDequeue(out _)) { }
+        await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["FOUNDRY_AUTH_MODE"] = "entra",
+            ["SPEECH_REGION"] = "koreacentral",
+            ["OUTPUT_DIR"] = output,
+            ["PATH"] = pathEnv
+        }))
+        {
+            var ttsError = await client.CallToolAsync("text_to_speech", new { text = "should fail" });
+            Assert.True(IsError(ttsError));
+            Assert.Contains("SPEECH_ENDPOINT", Text(ttsError));
+            Assert.Contains("SPEECH_REGION", Text(ttsError));
+
+            var voicesError = await client.CallToolAsync("list_voices", new { });
+            Assert.True(IsError(voicesError));
+            Assert.Contains("SPEECH_ENDPOINT", Text(voicesError));
+        }
+        Assert.Empty(mock.Requests);
+
+        // 4) Fallback from unavailable az CLI to azd CLI, and sanitized failure when both fail.
+        var fallbackBin = temp.CreateDirectory("fallback-bin");
+        var azdArgsLog = Path.Combine(temp.Path, "azd-args.log");
+        CreateFailingCli(fallbackBin, "az", "raw-az-secret-stderr Please run 'az login'");
+        CreateFakeAzdCli(fallbackBin, azdArgsLog, "fake-azd-token-456");
+        var fallbackPath = fallbackBin + Path.PathSeparator + (Environment.GetEnvironmentVariable("PATH") ?? "");
+
+        await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["FOUNDRY_AUTH_MODE"] = "entra",
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["OUTPUT_DIR"] = output,
+            ["PATH"] = fallbackPath
+        }))
+        {
+            var generated = await client.CallToolAsync("generate_image", new { prompt = "azd fallback", fileName = "azd-fallback" });
+            Assert.False(IsError(generated), Text(generated));
+            var stderr = await client.StopAsync();
+            Assert.DoesNotContain("fake-azd-token-456", stderr);
+        }
+
+        Assert.Equal("Bearer fake-azd-token-456", mock.Requests.Single().Headers["Authorization"]);
+        var azdInvocations = await File.ReadAllLinesAsync(azdArgsLog, TestContext.Current.CancellationToken);
+        Assert.Single(azdInvocations);
+        Assert.Contains(EntraScopes.CognitiveServices, azdInvocations[0]);
+
+        var failingBin = temp.CreateDirectory("failing-bin");
+        CreateFailingCli(failingBin, "az", "raw-az-secret-stderr Please run 'az login'");
+        CreateFailingCli(failingBin, "azd", "raw-azd-secret-stderr Please run 'azd auth login'");
+        var failingPath = failingBin + Path.PathSeparator + (Environment.GetEnvironmentVariable("PATH") ?? "");
+
+        await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["FOUNDRY_AUTH_MODE"] = "entra",
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["OUTPUT_DIR"] = output,
+            ["PATH"] = failingPath
+        }))
+        {
+            var failed = await client.CallToolAsync("generate_image", new { prompt = "both fail" });
+            Assert.True(IsError(failed));
+            Assert.Contains("Microsoft Entra ID authentication failed", Text(failed));
+            Assert.DoesNotContain("raw-az-secret-stderr", Text(failed));
+            Assert.DoesNotContain("raw-azd-secret-stderr", Text(failed));
+
+            var stderr = await client.StopAsync();
+            Assert.DoesNotContain("raw-az-secret-stderr", stderr);
+            Assert.DoesNotContain("raw-azd-secret-stderr", stderr);
+        }
+    }
+
+    private static void CreateFakeAzCli(string directory, string argsLogPath, string token)
+    {
+        var json = $$"""{"accessToken":"{{token}}","expiresOn":"2099-01-01 00:00:00.000000","expires_on":4070908800,"tokenType":"Bearer"}""";
+        WriteFakeCli(directory, "az", argsLogPath, json);
+    }
+
+    private static void CreateFakeAzdCli(string directory, string argsLogPath, string token)
+    {
+        var json = $$"""{"token":"{{token}}","expiresOn":"2099-01-01T00:00:00Z"}""";
+        WriteFakeCli(directory, "azd", argsLogPath, json);
+    }
+
+    private static void WriteFakeCli(string directory, string name, string argsLogPath, string json)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var script = Path.Combine(directory, $"{name}.cmd");
+            File.WriteAllText(script, $"@echo off\r\necho %*>>\"{argsLogPath}\"\r\necho {json}\r\n");
+        }
+        else
+        {
+            var script = Path.Combine(directory, name);
+            File.WriteAllText(script, $"#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"{argsLogPath}\"\nprintf '%s\\n' '{json}'\n");
+            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    private static void CreateFailingCli(string directory, string name, string stderrMessage)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var script = Path.Combine(directory, $"{name}.cmd");
+            File.WriteAllText(script, $"@echo off\r\necho {stderrMessage} 1>&2\r\nexit /b 1\r\n");
+        }
+        else
+        {
+            var script = Path.Combine(directory, name);
+            File.WriteAllText(script, $"#!/bin/sh\nprintf '%s\\n' \"{stderrMessage}\" >&2\nexit 1\n");
+            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
     private static MockResponse Limited() =>
         MockResponse.Json("{}", 429, new Dictionary<string, string> { ["Retry-After"] = "0" });
 

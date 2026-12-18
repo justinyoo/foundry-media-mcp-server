@@ -106,3 +106,4 @@ output FOUNDRY_ENDPOINT string = foundry.outputs.endpoint
 output MAI_IMAGE_DEPLOYMENT string = imageDeploymentName
 output SPEECH_ENDPOINT string = foundry.outputs.speechEndpoint
 output SPEECH_REGION string = foundry.outputs.location
+output SPEECH_RESOURCE_ID string = foundry.outputs.id

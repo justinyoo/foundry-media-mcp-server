@@ -25,9 +25,11 @@ public sealed class FoundrySettingsTests
         Assert.Throws<McpException>(() => settings.RequireImage());
 
         settings.FoundryEndpoint = "http://127.0.0.1:1234";
-        var (endpoint, key) = settings.RequireImage();
+        var (endpoint, auth) = settings.RequireImage();
         Assert.Equal("http://127.0.0.1:1234/", endpoint.AbsoluteUri);
-        Assert.Equal("fake-key", key);
+        Assert.False(auth.IsEntra);
+        Assert.Equal("api-key", auth.HeaderName);
+        Assert.Equal("fake-key", auth.ApiKey);
     }
 
     [Fact]
@@ -40,14 +42,155 @@ public sealed class FoundrySettingsTests
             SpeechEndpoint = "https://example.cognitiveservices.azure.com"
         };
 
-        var (endpoint, key) = settings.RequireTts();
-        Assert.Equal("speech-key", key);
+        var (endpoint, auth) = settings.RequireTts();
+        Assert.False(auth.IsEntra);
+        Assert.Equal("Ocp-Apim-Subscription-Key", auth.HeaderName);
+        Assert.Equal("speech-key", auth.ApiKey);
         Assert.Equal("https://example.cognitiveservices.azure.com/tts/", endpoint.AbsoluteUri);
 
         settings.SpeechKey = null;
-        var (sttEndpoint, fallbackKey) = settings.RequireStt();
-        Assert.Equal("foundry-key", fallbackKey);
+        var (sttEndpoint, fallbackAuth) = settings.RequireStt();
+        Assert.False(fallbackAuth.IsEntra);
+        Assert.Equal("Ocp-Apim-Subscription-Key", fallbackAuth.HeaderName);
+        Assert.Equal("foundry-key", fallbackAuth.ApiKey);
         Assert.Equal("https://example.cognitiveservices.azure.com/", sttEndpoint.AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("apikey", false)]
+    [InlineData("ApiKey", false)]
+    [InlineData("entra", true)]
+    [InlineData("ENTRA", true)]
+    public void AuthModeParsesValidValuesAndDefaultsToApiKey(string? raw, bool expectEntra)
+    {
+        var settings = new FoundrySettings { AuthMode = raw };
+
+        Assert.Equal(expectEntra ? FoundryAuthMode.Entra : FoundryAuthMode.ApiKey, settings.GetAuthMode());
+    }
+
+    [Fact]
+    public void InvalidAuthModeIsRejected()
+    {
+        var settings = new FoundrySettings
+        {
+            AuthMode = "bearer",
+            FoundryEndpoint = "https://example.services.ai.azure.com"
+        };
+
+        var error = Assert.Throws<McpException>(() => settings.RequireImage());
+
+        Assert.Contains("FOUNDRY_AUTH_MODE", error.Message);
+    }
+
+    [Fact]
+    public void EntraModeDoesNotRequireApiKeysAndUsesCognitiveServicesScope()
+    {
+        var settings = new FoundrySettings
+        {
+            AuthMode = "entra",
+            FoundryEndpoint = "https://example.services.ai.azure.com",
+            SpeechEndpoint = "https://example.cognitiveservices.azure.com"
+        };
+
+        var (imageEndpoint, imageAuth) = settings.RequireImage();
+        Assert.Equal("https://example.services.ai.azure.com/", imageEndpoint.AbsoluteUri);
+        Assert.True(imageAuth.IsEntra);
+        Assert.Equal(EntraScopes.CognitiveServices, imageAuth.EntraScope);
+        Assert.Null(imageAuth.BearerPrefix);
+
+        var (ttsEndpoint, ttsAuth) = settings.RequireTts();
+        Assert.Equal("https://example.cognitiveservices.azure.com/tts/", ttsEndpoint.AbsoluteUri);
+        Assert.True(ttsAuth.IsEntra);
+        Assert.Equal(EntraScopes.CognitiveServices, ttsAuth.EntraScope);
+        Assert.Null(ttsAuth.BearerPrefix);
+
+        var (sttEndpoint, sttAuth) = settings.RequireStt();
+        Assert.Equal("https://example.cognitiveservices.azure.com/", sttEndpoint.AbsoluteUri);
+        Assert.True(sttAuth.IsEntra);
+        Assert.Equal(EntraScopes.CognitiveServices, sttAuth.EntraScope);
+        Assert.Null(sttAuth.BearerPrefix);
+    }
+
+    [Fact]
+    public void EntraModeRequiresSpeechCustomSubdomainEndpointAndRejectsRegionOnlyOrRegionalHosts()
+    {
+        var regionOnly = new FoundrySettings
+        {
+            AuthMode = "entra",
+            SpeechRegion = "koreacentral"
+        };
+
+        var ttsError = Assert.Throws<McpException>(() => regionOnly.RequireTts());
+        Assert.Contains("SPEECH_ENDPOINT", ttsError.Message);
+        Assert.Contains("SPEECH_REGION", ttsError.Message);
+
+        var sttError = Assert.Throws<McpException>(() => regionOnly.RequireStt());
+        Assert.Contains("SPEECH_ENDPOINT", sttError.Message);
+        Assert.Contains("SPEECH_REGION", sttError.Message);
+
+        var missingBoth = new FoundrySettings { AuthMode = "entra" };
+        Assert.Contains("SPEECH_ENDPOINT", Assert.Throws<McpException>(() => missingBoth.RequireTts()).Message);
+
+        foreach (var regionalUrl in new[]
+        {
+            "https://koreacentral.api.cognitive.microsoft.com",
+            "https://koreacentral.tts.speech.microsoft.com",
+            "https://eastus.stt.speech.microsoft.com"
+        })
+        {
+            var regional = new FoundrySettings { AuthMode = "entra", SpeechEndpoint = regionalUrl };
+            Assert.Contains("custom subdomain", Assert.Throws<McpException>(() => regional.RequireTts()).Message);
+            Assert.Contains("custom subdomain", Assert.Throws<McpException>(() => regional.RequireStt()).Message);
+        }
+
+        var loopback = new FoundrySettings { AuthMode = "entra", SpeechEndpoint = "http://127.0.0.1:4567" };
+        Assert.Equal("http://127.0.0.1:4567/tts/", loopback.RequireTts().Endpoint.AbsoluteUri);
+    }
+
+    [Fact]
+    public void SpeechResourceIdAddsAadPrefixOnlyToTtsInEntraModeAndRejectsMalformedValues()
+    {
+        const string validId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.CognitiveServices/accounts/cog-test";
+        var settings = new FoundrySettings
+        {
+            AuthMode = "entra",
+            SpeechEndpoint = "https://example.cognitiveservices.azure.com",
+            SpeechResourceId = validId
+        };
+
+        var (_, ttsAuth) = settings.RequireTts();
+        Assert.Equal($"aad#{validId}#", ttsAuth.BearerPrefix);
+
+        var (_, sttAuth) = settings.RequireStt();
+        Assert.Null(sttAuth.BearerPrefix);
+
+        foreach (var badId in new[]
+        {
+            "not-a-resource-id",
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/acct",
+            validId + "#extra",
+            validId + " with-space",
+            validId + "\r\nX-Injected: 1"
+        })
+        {
+            settings.SpeechResourceId = badId;
+            Assert.Contains("SPEECH_RESOURCE_ID", Assert.Throws<McpException>(() => settings.RequireTts()).Message);
+        }
+    }
+
+    [Fact]
+    public void AzureTenantIdValidationAllowsGuidsAndDomainsAndRejectsUnsafeCharacters()
+    {
+        var guidTenant = new FoundrySettings { AzureTenantId = "00000000-0000-0000-0000-000000000000" };
+        Assert.Equal("00000000-0000-0000-0000-000000000000", guidTenant.GetAzureTenantId());
+
+        var domainTenant = new FoundrySettings { AzureTenantId = "contoso.onmicrosoft.com" };
+        Assert.Equal("contoso.onmicrosoft.com", domainTenant.GetAzureTenantId());
+
+        var invalid = new FoundrySettings { AzureTenantId = "tenant; rm -rf /" };
+        Assert.Contains("AZURE_TENANT_ID", Assert.Throws<McpException>(() => invalid.GetAzureTenantId()).Message);
     }
 
     [Fact]

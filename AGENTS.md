@@ -14,7 +14,8 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image and speech APIs 
 | `src/FoundryMediaMcp/ImageTools.cs` | `generate_image` and `edit_image` tools |
 | `src/FoundryMediaMcp/SpeechTools.cs` | `text_to_speech`, `list_voices`, and `speech_to_text` tools |
 | `src/FoundryMediaMcp/FoundrySettings.cs` | Environment variable loading and validation |
-| `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, retries, and error handling |
+| `src/FoundryMediaMcp/EntraTokenProvider.cs` | Per-scope Microsoft Entra ID token provider and request authentication models |
+| `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
 | `src/FoundryMediaMcp/FileStore.cs` | Input path restrictions and output file saving |
 | `src/FoundryMediaMcp/JsonModels.cs` | JSON models and source-generation context (`ToolJsonContext`) |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |

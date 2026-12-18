@@ -10,18 +10,19 @@ public sealed class InitCommandTests
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
         var console = new FakeConsole(
-            "https://image.example.com", "fake-foundry-key", "", "", "koreacentral", "fake-speech-key", "", "", "y");
+            "", "https://image.example.com", "fake-foundry-key", "", "", "koreacentral", "fake-speech-key", "", "", "y");
 
         var exit = InitCommand.Run([], console, () => path);
         var settings = FoundrySettings.FromSources(_ => null, FoundrySettings.ReadEnvFile(path));
 
         Assert.Equal(0, exit);
+        Assert.Equal(FoundryAuthMode.ApiKey, settings.GetAuthMode());
         Assert.Equal("https://image.example.com", settings.FoundryEndpoint);
         Assert.Equal("fake-foundry-key", settings.FoundryApiKey);
         Assert.Equal("MAI-Image-2.7", settings.ImageDeployment);
         Assert.Equal("koreacentral", settings.SpeechRegion);
         Assert.Equal("fake-speech-key", settings.SpeechKey);
-        Assert.Equal([false, true, false, false, false, true, false, false, false], console.SecretReads);
+        Assert.Equal([false, false, true, false, false, false, true, false, false, false], console.SecretReads);
         Assert.DoesNotContain("fake-foundry-key", console.Output);
         Assert.DoesNotContain("fake-speech-key", console.Output);
         Assert.Contains(path, console.Output);
@@ -31,6 +32,44 @@ public sealed class InitCommandTests
         {
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
         }
+    }
+
+    [Fact]
+    public void CreatesEntraConfigurationWithoutPromptingForApiKeysAndRepromptsInvalidAuthMode()
+    {
+        using var temp = new TestDirectory();
+        var path = Path.Combine(temp.Path, ".env");
+        File.WriteAllText(path, "FOUNDRY_API_KEY=existing-secret-key\n");
+        const string resourceId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.CognitiveServices/accounts/cog-test";
+        var console = new FakeConsole(
+            "invalid-mode",
+            "ENTRA",
+            "00000000-0000-0000-0000-000000000000",
+            "https://example.services.ai.azure.com",
+            "",
+            "https://example.cognitiveservices.azure.com",
+            resourceId,
+            "",
+            "",
+            "y");
+
+        var exit = InitCommand.Run([], console, () => path);
+        var settings = FoundrySettings.FromSources(_ => null, FoundrySettings.ReadEnvFile(path));
+
+        Assert.Equal(0, exit);
+        Assert.Equal(FoundryAuthMode.Entra, settings.GetAuthMode());
+        Assert.Equal("entra", settings.AuthMode);
+        Assert.Equal("00000000-0000-0000-0000-000000000000", settings.AzureTenantId);
+        Assert.Equal("https://example.services.ai.azure.com", settings.FoundryEndpoint);
+        Assert.Equal("https://example.cognitiveservices.azure.com", settings.SpeechEndpoint);
+        Assert.Equal(resourceId, settings.SpeechResourceId);
+        Assert.All(console.SecretReads, isSecret => Assert.False(isSecret));
+        Assert.Contains("must be 'apikey', 'entra', or empty", console.Output);
+        Assert.Contains("Existing API key entries in .env are unused", console.Output);
+        Assert.DoesNotContain("existing-secret-key", console.Output);
+        Assert.DoesNotContain("FOUNDRY_API_KEY [", console.Output);
+        Assert.DoesNotContain("SPEECH_KEY [", console.Output);
+        Assert.DoesNotContain("SPEECH_REGION [", console.Output);
     }
 
     [Fact]
@@ -45,7 +84,7 @@ public sealed class InitCommandTests
             FOUNDRY_API_KEY='existing-secret' # keep this note
             SPEECH_KEY=old-speech-secret
             """);
-        var console = new FakeConsole("", "", "", "", "koreacentral", "!clear", "", "", "yes");
+        var console = new FakeConsole("", "", "", "", "", "koreacentral", "!clear", "", "", "yes");
 
         Assert.Equal(0, InitCommand.Run([], console, () => path));
 
@@ -122,7 +161,7 @@ public sealed class InitCommandTests
     {
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
-        var console = new FakeConsole("", value, "replacement-key", "", "", "", "", "", "", "y");
+        var console = new FakeConsole("", "", value, "replacement-key", "", "", "", "", "", "", "y");
 
         Assert.Equal(0, InitCommand.Run([], console, () => path));
 
@@ -140,7 +179,7 @@ public sealed class InitCommandTests
         var path = Path.Combine(temp.Path, ".env");
         File.WriteAllText(path, "# original\r\nSPEECH_REGION=koreacentral\r\n");
         var original = File.ReadAllBytes(path);
-        var console = new FakeConsole("", "", "", "", "eastus", "", "", "", response);
+        var console = new FakeConsole("", "", "", "", "", "eastus", "", "", "", response);
 
         Assert.Equal(0, InitCommand.Run([], console, () => path));
 
@@ -171,7 +210,7 @@ public sealed class InitCommandTests
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
         File.WriteAllText(path, "SPEECH_REGION=original");
-        var console = new FakeConsole("", "", "", "", "eastus", "", "", "", "y")
+        var console = new FakeConsole("", "", "", "", "", "eastus", "", "", "", "y")
         {
             BeforeConfirmation = () => File.WriteAllText(path, "SPEECH_REGION=external")
         };
@@ -206,7 +245,7 @@ public sealed class InitCommandTests
     {
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, "missing", ".env");
-        var console = new FakeConsole("", "fake-key", "", "", "", "", "", "", "y");
+        var console = new FakeConsole("", "", "fake-key", "", "", "", "", "", "", "y");
 
         Assert.Equal(1, InitCommand.Run([], console, () => path));
 
@@ -265,8 +304,12 @@ public sealed class InitCommandTests
 
         foreach (var name in new[]
         {
-            "FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY", "MAI_IMAGE_DEPLOYMENT", "SPEECH_ENDPOINT",
-            "SPEECH_REGION", "SPEECH_KEY", "OUTPUT_DIR", "INPUT_ROOT"
+            "FOUNDRY_AUTH_MODE", "FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY", "MAI_IMAGE_DEPLOYMENT",
+            "SPEECH_ENDPOINT", "SPEECH_REGION", "SPEECH_KEY", "SPEECH_RESOURCE_ID",
+            "OUTPUT_DIR", "INPUT_ROOT",
+            "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET",
+            "AZURE_CLIENT_CERTIFICATE_PATH", "AZURE_CLIENT_CERTIFICATE_PASSWORD",
+            "AZURE_CLIENT_SEND_CERTIFICATE_CHAIN"
         })
         {
             start.Environment.Remove(name);
@@ -316,7 +359,7 @@ public sealed class InitCommandTests
             }
 
             SecretReads.Add(secret);
-            if (SecretReads.Count == 9)
+            if (input.Count == 1)
             {
                 BeforeConfirmation?.Invoke();
             }

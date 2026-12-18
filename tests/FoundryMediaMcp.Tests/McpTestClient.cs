@@ -39,8 +39,12 @@ internal sealed class McpTestClient : IAsyncDisposable
 
         foreach (var name in new[]
         {
-            "FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY", "MAI_IMAGE_DEPLOYMENT", "SPEECH_ENDPOINT",
-            "SPEECH_REGION", "SPEECH_KEY", "OUTPUT_DIR", "INPUT_ROOT"
+            "FOUNDRY_AUTH_MODE", "FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY", "MAI_IMAGE_DEPLOYMENT",
+            "SPEECH_ENDPOINT", "SPEECH_REGION", "SPEECH_KEY", "SPEECH_RESOURCE_ID",
+            "OUTPUT_DIR", "INPUT_ROOT",
+            "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET",
+            "AZURE_CLIENT_CERTIFICATE_PATH", "AZURE_CLIENT_CERTIFICATE_PASSWORD",
+            "AZURE_CLIENT_SEND_CERTIFICATE_CHAIN"
         })
         {
             start.Environment.Remove(name);

@@ -66,13 +66,13 @@ internal sealed class SpeechTools(ApiHttp http, FoundrySettings settings, FileSt
         };
 
         files.ValidateOutput(fileName, "speech");
-        var (endpoint, key) = settings.RequireTts();
+        var (endpoint, auth) = settings.RequireTts();
         using var response = await http.SendAsync(() => new HttpRequestMessage(
             HttpMethod.Post, new Uri(endpoint, "cognitiveservices/v1"))
         {
-            Headers = { { "Ocp-Apim-Subscription-Key", key }, { "X-Microsoft-OutputFormat", outputFormat } },
+            Headers = { { "X-Microsoft-OutputFormat", outputFormat } },
             Content = new StringContent(ssml, Encoding.UTF8, "application/ssml+xml")
-        }, "Azure Speech TTS", cancellationToken);
+        }, auth, "Azure Speech TTS", cancellationToken);
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
         if (bytes.Length == 0)
         {
@@ -94,12 +94,10 @@ internal sealed class SpeechTools(ApiHttp http, FoundrySettings settings, FileSt
             throw new McpException("Provide a locale, such as ko-KR.");
         }
 
-        var (endpoint, key) = settings.RequireTts();
+        var (endpoint, auth) = settings.RequireTts();
         using var response = await http.SendAsync(() => new HttpRequestMessage(
-            HttpMethod.Get, new Uri(endpoint, "cognitiveservices/voices/list"))
-        {
-            Headers = { { "Ocp-Apim-Subscription-Key", key } }
-        }, "Azure Speech voices", cancellationToken);
+            HttpMethod.Get, new Uri(endpoint, "cognitiveservices/voices/list")),
+            auth, "Azure Speech voices", cancellationToken);
 
         VoiceInfo[]? voices;
         try
@@ -135,11 +133,11 @@ internal sealed class SpeechTools(ApiHttp http, FoundrySettings settings, FileSt
             throw new McpException("Provide a locale, such as ko-KR.");
         }
 
-        var (endpoint, key) = settings.RequireStt();
+        var (endpoint, auth) = settings.RequireStt();
         var definition = JsonSerializer.Serialize(new TranscriptionDefinition([locale]), SpeechJson.Default.TranscriptionDefinition);
         using var response = await http.SendAsync(
-            () => CreateTranscriptionRequest(endpoint, key, audioPath, definition),
-            "Azure Speech STT", cancellationToken);
+            () => CreateTranscriptionRequest(endpoint, audioPath, definition),
+            auth, "Azure Speech STT", cancellationToken);
 
         TranscriptionResult? result;
         try
@@ -161,12 +159,11 @@ internal sealed class SpeechTools(ApiHttp http, FoundrySettings settings, FileSt
             : "(no speech recognized)";
     }
 
-    private HttpRequestMessage CreateTranscriptionRequest(Uri endpoint, string key, string path, string definition)
+    private HttpRequestMessage CreateTranscriptionRequest(Uri endpoint, string path, string definition)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(
             endpoint, "speechtotext/transcriptions:transcribe?api-version=2025-10-15"))
         {
-            Headers = { { "Ocp-Apim-Subscription-Key", key } },
             Content = new MultipartFormDataContent()
         };
         var complete = false;
