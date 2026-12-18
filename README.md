@@ -6,13 +6,24 @@ A local stdio MCP server powered by Microsoft Foundry MAI image models and Azure
 
 ## Prerequisites
 
-- [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) ([MAI Image Models](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image)): endpoint and API key
-- [GitHub CLI](https://cli.github.com/): required for the release installer scripts
-- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0): required only when building or running from source
+- [.NET SDK 11+](https://dotnet.microsoft.com/download/dotnet/11.0)
+- [Azure subscription](https://azure.microsoft.com/pricing/purchase-options/azure-account) for [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) access
+- [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/)
+- [Azure CLI](https://learn.microsoft.com/cli/azure/)
+- [GitHub CLI](https://cli.github.com/)
 
 ## Quickstart
 
-### 1. Install the latest release
+### 1. Provision Azure resources
+
+Provision a Microsoft Foundry resource (`MAI-Image-2.7` deployment and Azure Speech) with `azd`:
+
+```bash
+azd auth login
+azd init --template justinyoo/foundry-media-mcp-server --up
+```
+
+### 2. Install the latest release
 
 Run the script below to install the latest release binary to `$HOME/foundry-media-mcp`.
 
@@ -26,7 +37,7 @@ Run the script below to install the latest release binary to `$HOME/foundry-medi
 curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
 ```
 
-### 2. Initialize `.env`
+### 3. Initialize `.env`
 
 Run initial setup using the installed executable. This command does not start the MCP server or call any Azure APIs.
 
@@ -42,7 +53,7 @@ Run initial setup using the installed executable. This command does not start th
 
 See [Configuration](docs/configuration.md) for all environment variables, `.env` resolution rules, and manual setup.
 
-### 3. Register with GitHub Copilot CLI
+### 4. Register with GitHub Copilot CLI
 
 Add the server to `~/.copilot/mcp-config.json` (or run `/mcp add`), replacing `/path/to/foundry-media-mcp/foundry-media-mcp` with the actual executable path (`.exe` on Windows):
 

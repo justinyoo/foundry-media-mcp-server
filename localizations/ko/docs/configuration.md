@@ -26,6 +26,95 @@
 | `INPUT_ROOT` | 입력 파일을 추가로 읽을 수 있는 폴더의 절대 경로입니다. 선택 사항입니다. |
 | `FOUNDRY_MEDIA_MCP_ENV_FILE` | 읽을 `.env` 파일의 절대 경로입니다. 설정하면 기본 위치를 탐색하지 않습니다. 선택 사항입니다. |
 
+## `azd`로 Azure 리소스 프로비저닝
+
+이 저장소는 [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/azure-developer-cli/)로 필요한 Azure 리소스를 프로비저닝할 수 있도록 `azure.yaml`과 `infra/` 아래의 모듈형 Bicep 템플릿을 제공합니다. MCP 서버는 로컬 `stdio`로 실행되므로 `azd up`(또는 `azd provision`)은 인프라만 프로비저닝하며 별도의 Azure 호스팅 서비스는 배포하지 않습니다.
+
+### 사전 준비
+
+- **유료 Azure 구독** (MAI 이미지 모델은 무료 티어 0에서 RPM 쿼터가 `0`입니다)
+- Bicep이 데이터 플레인 RBAC 역할 할당을 생성할 수 있도록 대상 구독 또는 리소스 그룹의 **Owner** 또는 **User Access Administrator** 권한
+- [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) 및 [Azure CLI (`az`)](https://learn.microsoft.com/cli/azure/install-azure-cli)
+
+### 프로비저닝되는 리소스
+
+`azd up`을 실행하면 `AZURE_LOCATION`의 `rg-<environmentName>` 리소스 그룹 아래에 다음 리소스가 생성됩니다.
+
+- **Microsoft Foundry 계정** (`Microsoft.CognitiveServices/accounts`, `kind: 'AIServices'`, `S0`, `allowProjectManagement: true`, 사용자 지정 하위 도메인, System-assigned Managed Identity) — MAI 이미지 API와 Azure Speech API를 함께 제공
+- **기본 Microsoft Foundry 프로젝트** (`Microsoft.CognitiveServices/accounts/projects`, System-assigned Managed Identity) — Foundry 계정에 **Foundry User** 역할 자동 할당
+- **이미지 모델 배포** (`Microsoft.CognitiveServices/accounts/deployments`): `MAI-Image-2.7` (`format: 'Microsoft'`, `version: '2026-11-02'`, `GlobalStandard`, 용량 `1`)
+- **`AZURE_PRINCIPAL_ID`에 대한 데이터 플레인 RBAC 할당**: **Foundry User** (`53ca6127-db72-4b80-b1b0-d745d6d5456d`), **Cognitive Services User** (`a97b65f3-24c7-4388-baec-2e87135dc908`), **Cognitive Services Speech User** (`f2dc8367-1007-4938-bd23-fe263f013447`)
+
+### 지원 리전
+
+`AZURE_LOCATION`은 `MAI-Image-2.7`, Neural TTS, 빠른 전사(Fast Transcription)를 모두 지원하는 `eastus`, `swedencentral`, `westeurope`, `westus`로 제한됩니다. 구독 내 실제 모델 가용 여부는 `az cognitiveservices model list --location <region>`으로 확인하십시오.
+
+### 프로비저닝 및 파라미터 조정
+
+기본 설정으로 템플릿 초기화와 프로비저닝을 한 번에 실행합니다.
+
+```bash
+azd auth login
+azd init --template justinyoo/foundry-media-mcp-server --up
+```
+
+프로비저닝 전에 기본값을 변경하려면 `--up` 없이 초기화한 뒤 `azd env set`으로 변수를 지정하고 `azd up`을 실행합니다.
+
+```bash
+azd init --template justinyoo/foundry-media-mcp-server
+cd foundry-media-mcp-server
+azd env set MAI_IMAGE_MODEL_NAME MAI-Image-2.7-Flash
+azd up
+```
+
+사용 가능한 `azd` 환경 변수는 다음과 같습니다.
+
+| `azd` 환경 변수 | 기본값 | 설명 |
+|---|---|---|
+| `MAI_IMAGE_DEPLOYMENT` | `MAI-Image-2.7` | 이미지 모델 배포 이름 |
+| `MAI_IMAGE_MODEL_FORMAT` | `Microsoft` | 모델 카탈로그 공급자 포맷 |
+| `MAI_IMAGE_MODEL_NAME` | `MAI-Image-2.7` | 카탈로그 모델 이름 (예: `MAI-Image-2.7-Flash` 또는 `MAI-Image-2.6`) |
+| `MAI_IMAGE_MODEL_VERSION` | `2026-11-02` | 카탈로그 모델 버전 (예: `MAI-Image-2.6`의 경우 `2026-07-31`) |
+| `MAI_IMAGE_SKU_NAME` | `GlobalStandard` | 모델 배포 SKU 이름 |
+| `MAI_IMAGE_CAPACITY` | `1` | 모델 배포 용량 단위 |
+| `DISABLE_LOCAL_AUTH` | `false` | `true`로 설정하면 API 키 인증을 비활성화하고 Microsoft Entra ID 인증만 허용 |
+| `AZURE_PRINCIPAL_TYPE` | `User` | `AZURE_PRINCIPAL_ID` RBAC 할당 주체 유형 (`User` 또는 `ServicePrincipal`) |
+
+### 출력 값을 `.env`에 연결
+
+프로비저닝이 끝나면 초기화된 `foundry-media-mcp-server` 디렉터리에서 비민감 출력을 조회합니다.
+
+```bash
+cd foundry-media-mcp-server
+azd env get-values
+```
+
+출력된 `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION` 값을 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다.
+
+보안상 Bicep 출력은 `FOUNDRY_API_KEY`를 **절대** 내보내지 않습니다. API 키 인증을 사용할 때는 Azure 포털이나 Azure CLI(`azd env get-values`의 `AZURE_RESOURCE_GROUP`, `AZURE_AI_ACCOUNT_NAME` 사용)로 키를 조회하십시오. `SPEECH_KEY`를 비워 두면 `FOUNDRY_API_KEY`가 자동으로 재사용됩니다.
+
+```bash
+az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
+```
+
+`.azure/`와 `.env`는 로컬에만 보관하고 절대 커밋하지 마십시오(두 경로 모두 `.gitignore`에 포함되어 있습니다).
+
+### 프리뷰, 승인 및 비용 안내
+
+- `MAI-Image-2.7`은 SLA가 제공되지 않는 프리뷰 모델이며, 프리뷰 버전은 시간이 지나면 은퇴할 수 있습니다. 새 버전으로 전환할 때는 `MAI_IMAGE_MODEL_NAME`과 `MAI_IMAGE_MODEL_VERSION`을 업데이트하십시오.
+- 기본 Neural TTS, 내장 보이스, 빠른 전사(Fast Transcription), Voice Live는 별도 승인 없이 사용할 수 있으며, Custom Neural Voice·Personal Voice(인스턴트 보이스 클로닝)·Custom TTS Avatar는 Microsoft [Limited Access](https://aka.ms/customneural) 승인이 필요합니다.
+- 프로비저닝된 Foundry(`S0`) 계정으로 이미지나 음성 API를 호출하면 종량제 Azure 요금이 발생합니다.
+
+### 리소스 정리
+
+사용이 끝나면 프로비저닝한 리소스 그룹과 리소스를 삭제합니다.
+
+```bash
+azd down
+```
+
+같은 환경 이름으로 곧바로 다시 프로비저닝하려면 `--purge` 옵션(`azd down --purge`)을 함께 지정해 일시 삭제된 Cognitive Services 계정을 완전히 제거하십시오.
+
 ## `.env` 파일
 
 서버는 시작할 때 `.env` 파일을 한 번 읽고, 프로세스 환경 변수에 없거나 값이 비어 있는 항목을 채웁니다. 비어 있지 않은 프로세스 환경 변수는 `.env`의 값보다 우선합니다. 서버는 다음 순서로 파일을 탐색해 처음 발견한 파일 하나만 읽습니다.

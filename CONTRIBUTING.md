@@ -47,7 +47,14 @@ The published executable is located at `artifacts/publish/<RID>/foundry-media-mc
 
 ## CI and Releases
 
-Pushes to `main` and pull requests run builds and tests on Windows x64, macOS ARM64, and Ubuntu Linux x64.
+Pushes to `main` and pull requests run .NET builds and tests on Windows x64, macOS ARM64, and Ubuntu Linux x64, and validate the Bicep templates under `infra/` (`az bicep build` and `az bicep lint`) without live Azure credentials.
+
+To validate the Bicep templates locally without deploying to Azure:
+
+```sh
+az bicep build --file infra/main.bicep --stdout > /dev/null
+az bicep lint --file infra/main.bicep
+```
 
 Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-preview`) publishes a release in the following order:
 

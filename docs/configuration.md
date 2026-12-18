@@ -26,6 +26,95 @@
 | `INPUT_ROOT` | Optional absolute path to an additional directory from which input files can be read |
 | `FOUNDRY_MEDIA_MCP_ENV_FILE` | Optional absolute path to the `.env` file to read. When set, default locations are not searched |
 
+## Provisioning Azure Resources with `azd`
+
+This repository includes `azure.yaml` and modular Bicep templates under `infra/` so you can provision the required Azure resources with [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/azure-developer-cli/). Because the MCP server runs locally over `stdio`, `azd up` (or `azd provision`) provisions infrastructure only and does not deploy an Azure hosting service.
+
+### Prerequisites
+
+- A **paid Azure subscription** (MAI image models have `0` RPM quota on Free Tier 0)
+- **Owner** or **User Access Administrator** permissions on the target subscription or resource group so Bicep can create data-plane RBAC role assignments
+- [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) and [Azure CLI (`az`)](https://learn.microsoft.com/cli/azure/install-azure-cli)
+
+### Provisioned Resources
+
+Running `azd up` creates the following resources inside `rg-<environmentName>` in `AZURE_LOCATION`:
+
+- **Microsoft Foundry account** (`Microsoft.CognitiveServices/accounts`, `kind: 'AIServices'`, `S0`, `allowProjectManagement: true`, custom subdomain, System-assigned Managed Identity) — provides both MAI Image and Azure Speech APIs
+- **Default Microsoft Foundry project** (`Microsoft.CognitiveServices/accounts/projects`, System-assigned Managed Identity) with the **Foundry User** role on the Foundry account
+- **Image model deployment** (`Microsoft.CognitiveServices/accounts/deployments`): `MAI-Image-2.7` (`format: 'Microsoft'`, `version: '2026-11-02'`, `GlobalStandard`, capacity `1`)
+- **Data-plane RBAC assignments** for `AZURE_PRINCIPAL_ID`: **Foundry User** (`53ca6127-db72-4b80-b1b0-d745d6d5456d`), **Cognitive Services User** (`a97b65f3-24c7-4388-baec-2e87135dc908`), and **Cognitive Services Speech User** (`f2dc8367-1007-4938-bd23-fe263f013447`)
+
+### Supported Regions
+
+`AZURE_LOCATION` is restricted to regions that support `MAI-Image-2.7`, Neural TTS, and Fast Transcription together: `eastus`, `swedencentral`, `westeurope`, and `westus`. Confirm model availability in your subscription with `az cognitiveservices model list --location <region>`.
+
+### Provision and Customize Parameters
+
+Initialize the template and provision with default settings in one step:
+
+```bash
+azd auth login
+azd init --template justinyoo/foundry-media-mcp-server --up
+```
+
+To override defaults before provisioning, initialize without `--up`, set variables with `azd env set`, and then run `azd up`:
+
+```bash
+azd init --template justinyoo/foundry-media-mcp-server
+cd foundry-media-mcp-server
+azd env set MAI_IMAGE_MODEL_NAME MAI-Image-2.7-Flash
+azd up
+```
+
+Available `azd` environment variables:
+
+| `azd` Environment Variable | Default | Description |
+|---|---|---|
+| `MAI_IMAGE_DEPLOYMENT` | `MAI-Image-2.7` | Image model deployment name |
+| `MAI_IMAGE_MODEL_FORMAT` | `Microsoft` | Model catalog provider format |
+| `MAI_IMAGE_MODEL_NAME` | `MAI-Image-2.7` | Catalog model name (for example, `MAI-Image-2.7-Flash` or `MAI-Image-2.6`) |
+| `MAI_IMAGE_MODEL_VERSION` | `2026-11-02` | Catalog model version (for example, `2026-07-31` for `MAI-Image-2.6`) |
+| `MAI_IMAGE_SKU_NAME` | `GlobalStandard` | Model deployment SKU name |
+| `MAI_IMAGE_CAPACITY` | `1` | Model deployment capacity units |
+| `DISABLE_LOCAL_AUTH` | `false` | Set to `true` to disable API key authentication and require Microsoft Entra ID |
+| `AZURE_PRINCIPAL_TYPE` | `User` | Principal type for `AZURE_PRINCIPAL_ID` RBAC assignments (`User` or `ServicePrincipal`) |
+
+### Connect Outputs to `.env`
+
+Inspect non-secret outputs from the initialized `foundry-media-mcp-server` directory after provisioning:
+
+```bash
+cd foundry-media-mcp-server
+azd env get-values
+```
+
+Copy `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and `SPEECH_REGION` into `.env` (or pass them into `foundry-media-mcp init`).
+
+For security, Bicep outputs **never** emit `FOUNDRY_API_KEY`. When using API key authentication, retrieve the key from the Azure portal or with Azure CLI (using `AZURE_RESOURCE_GROUP` and `AZURE_AI_ACCOUNT_NAME` from `azd env get-values`). Leave `SPEECH_KEY` empty to reuse `FOUNDRY_API_KEY`:
+
+```bash
+az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
+```
+
+Keep `.azure/` and `.env` local and never commit them (both are listed in `.gitignore`).
+
+### Preview, Access, and Cost Notice
+
+- `MAI-Image-2.7` is a preview model without an SLA, and preview model versions can retire over time. Update `MAI_IMAGE_MODEL_NAME` and `MAI_IMAGE_MODEL_VERSION` when migrating to a newer version.
+- Standard Neural TTS, prebuilt voices, Fast Transcription, and Voice Live work without additional approval; Custom Neural Voice, Personal Voice (instant voice cloning), and Custom TTS Avatar require Microsoft [Limited Access](https://aka.ms/customneural) approval.
+- The provisioned Foundry (`S0`) account incurs pay-as-you-go Azure charges when you invoke image or speech APIs.
+
+### Teardown
+
+Remove the provisioned resource group and resources when you are done:
+
+```bash
+azd down
+```
+
+If you plan to recreate resources with the same environment name immediately, pass `--purge` (`azd down --purge`) so soft-deleted Cognitive Services accounts are permanently removed.
+
 ## `.env` File
 
 At startup, the server reads a `.env` file once and fills in any settings that are missing or empty in the process environment. Non-empty process environment variables take precedence over values in `.env`. The server searches the following locations in order and reads only the first file found:
