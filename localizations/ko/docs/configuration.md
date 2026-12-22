@@ -2,21 +2,29 @@
 
 ## 환경 변수
 
+### 인증
+
+| 변수 | 설명 |
+|---|---|
+| `FOUNDRY_AUTH_MODE` | 인증 모드입니다. `apikey`(기본값) 또는 `entra`(Microsoft Entra ID passwordless)를 지정합니다. |
+| `AZURE_TENANT_ID` | `entra` 모드에서 CLI 자격 증명에 전달할 선택적 Microsoft Entra 테넌트 ID 또는 도메인입니다(프로세스 환경 변수로 설정하면 `EnvironmentCredential`에서도 사용). |
+
 ### 이미지 API
 
 | 변수 | 설명 |
 |---|---|
 | `FOUNDRY_ENDPOINT` | 이미지 API 엔드포인트입니다. 예: `https://<resource>.services.ai.azure.com` |
-| `FOUNDRY_API_KEY` | 이미지 API 키입니다. `SPEECH_KEY`가 없으면 음성 API에도 사용합니다. |
+| `FOUNDRY_API_KEY` | 이미지 API 키입니다(`apikey` 모드). `SPEECH_KEY`가 없으면 음성 API에도 사용하며, `FOUNDRY_AUTH_MODE=entra`일 때는 사용하지 않습니다. |
 | `MAI_IMAGE_DEPLOYMENT` | 이미지 모델 배포 이름입니다. 기본값은 `MAI-Image-2.7`입니다. |
 
 ### 음성 API
 
 | 변수 | 설명 |
 |---|---|
-| `SPEECH_ENDPOINT` | Speech 리소스 엔드포인트입니다. 예: `https://<resource>.cognitiveservices.azure.com` |
-| `SPEECH_REGION` | `SPEECH_ENDPOINT`가 없을 때 사용하는 Azure 지역입니다. 예: `koreacentral` |
-| `SPEECH_KEY` | Speech API 키입니다. 생략하면 `FOUNDRY_API_KEY`를 사용합니다. |
+| `SPEECH_ENDPOINT` | Speech 사용자 지정 하위 도메인 엔드포인트입니다. `FOUNDRY_AUTH_MODE=entra`일 때 필수입니다. 예: `https://<resource>.cognitiveservices.azure.com` |
+| `SPEECH_REGION` | `SPEECH_ENDPOINT`가 없을 때 사용하는 Azure 지역입니다(`apikey` 모드 전용). `FOUNDRY_AUTH_MODE=entra`일 때는 단독으로 사용할 수 없습니다. 예: `koreacentral` |
+| `SPEECH_KEY` | Speech API 키입니다(`apikey` 모드). 생략하면 `FOUNDRY_API_KEY`를 사용하며, `FOUNDRY_AUTH_MODE=entra`일 때는 사용하지 않습니다. |
+| `SPEECH_RESOURCE_ID` | `entra` 모드에서 Speech TTS의 `aad#<resourceId>#<token>` Bearer 형식이 필요할 때 설정하는 선택적 Azure Cognitive Services 계정 ARM 리소스 ID입니다. 예: `/subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<name>` |
 
 ### 파일 경로 및 설정
 
@@ -25,6 +33,34 @@
 | `OUTPUT_DIR` | 출력 폴더의 절대 경로입니다. 기본값은 사용자 홈 디렉터리 아래의 `foundry-media-mcp-output`입니다. |
 | `INPUT_ROOT` | 입력 파일에 추가로 허용할 폴더의 절대 경로입니다. 선택 사항입니다. |
 | `FOUNDRY_MEDIA_MCP_ENV_FILE` | 읽을 `.env` 파일의 절대 경로입니다. 설정하면 기본 위치를 탐색하지 않습니다. 선택 사항입니다. |
+
+## Microsoft Entra ID (Passwordless) 인증
+
+평문 API 키 대신 Microsoft Entra ID(`Authorization: Bearer <token>`)로 인증하려면 `FOUNDRY_AUTH_MODE=entra`를 설정합니다. Azure 리소스에 `disableLocalAuth: true`가 적용된 환경에서도 동작합니다.
+
+### 자격 증명 체인
+
+서버가 `stdio`로 실행되므로 브라우저 팝업이 없는 경량 비대화형 `ChainedTokenCredential`을 다음 순서로 시도합니다.
+
+1. **`EnvironmentCredential`**: 프로세스 환경 변수(`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` 또는 `AZURE_CLIENT_CERTIFICATE_PATH`)의 서비스 주체 자격 증명을 사용합니다.
+2. **`AzureCliCredential`**: 활성화된 `az login` 세션을 사용합니다(`AZURE_TENANT_ID` 설정 시 반영).
+3. **`AzureDeveloperCliCredential`**: 활성화된 `azd auth login` 세션을 사용합니다(`AZURE_TENANT_ID` 설정 시 반영).
+
+토큰은 OAuth 스코프별(MAI 이미지 및 Azure Speech REST API는 `https://cognitiveservices.azure.com/.default`)로 메모리에 캐시되며 만료 전에 자동으로 갱신됩니다.
+
+### RBAC 사전 요구 사항
+
+로그인한 사용자 또는 서비스 주체에 대상 Microsoft Foundry / Cognitive Services 계정의 다음 Azure 데이터 플레인 역할을 부여해야 합니다(`AZURE_PRINCIPAL_ID`가 설정된 경우 `azd up`이 세 역할을 자동으로 할당합니다).
+
+- **Foundry User** (구 **Azure AI User**, `53ca6127-db72-4b80-b1b0-d745d6d5456d`)
+- **Cognitive Services User** (`a97b65f3-24c7-4388-baec-2e87135dc908`)
+- **Cognitive Services Speech User** (`f2dc8367-1007-4938-bd23-fe263f013447`)
+
+### Speech 사용자 지정 하위 도메인 및 `SPEECH_RESOURCE_ID`
+
+- Speech API에서 Microsoft Entra ID를 사용하려면 `SPEECH_ENDPOINT`에 사용자 지정 하위 도메인 엔드포인트(예: `https://<resource>.cognitiveservices.azure.com`)를 반드시 설정해야 합니다. `entra` 모드에서 `SPEECH_REGION`만 설정하거나 지역 호스트(`*.api.cognitive.microsoft.com`, `*.tts.speech.microsoft.com`, `*.stt.speech.microsoft.com`)를 입력하면 오류를 반환합니다.
+- 빠른 전사(`speech_to_text`)와 MAI 이미지 도구는 항상 `Authorization: Bearer <token>`을 전송합니다.
+- Speech TTS(`text_to_speech`, `list_voices`)는 기본적으로 `Authorization: Bearer <token>`을 전송합니다. 사용 중인 Speech TTS 리소스가 Azure Speech REST 문서의 `aad#` 복합 토큰 형식을 요구하는 경우 `SPEECH_RESOURCE_ID`에 계정의 ARM 리소스 ID를 설정하면 TTS 요청에 `Authorization: Bearer aad#<resourceId>#<token>`을 전송합니다.
 
 ## `azd`로 Azure 리소스 프로비저닝
 
@@ -89,9 +125,8 @@ cd foundry-media-mcp-server
 azd env get-values
 ```
 
-`FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION` 값을 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다.
-
-Bicep 출력은 `FOUNDRY_API_KEY`를 **절대** 내보내지 않습니다. API 키 인증을 사용하려면 Azure 포털이나 Azure CLI(`azd env get-values`의 `AZURE_RESOURCE_GROUP`과 `AZURE_AI_ACCOUNT_NAME` 사용)로 키를 조회하십시오(`SPEECH_KEY`를 비워 두면 `FOUNDRY_API_KEY`를 재사용합니다).
+- **Microsoft Entra ID passwordless 인증(`FOUNDRY_AUTH_MODE=entra`)**: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, 그리고 필요 시 `SPEECH_RESOURCE_ID`를 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. API 키는 필요하지 않으며, `azd up` 전에 `azd env set DISABLE_LOCAL_AUTH true`로 로컬 키 인증을 비활성화해 프로비저닝할 수 있습니다. 실행 전 `azd auth login` 또는 `az login`으로 로그인되어 있어야 합니다.
+- **API 키 인증(`FOUNDRY_AUTH_MODE=apikey`, 기본값)**: `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION` 값을 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. Bicep 출력은 `FOUNDRY_API_KEY`를 **절대** 내보내지 않으므로, Azure 포털이나 Azure CLI(`azd env get-values`의 `AZURE_RESOURCE_GROUP`과 `AZURE_AI_ACCOUNT_NAME` 사용)로 키를 조회하십시오(`SPEECH_KEY`를 비워 두면 `FOUNDRY_API_KEY`를 재사용합니다).
 
 ```bash
 az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
@@ -131,13 +166,13 @@ azd down
 대화형 터미널에서 `foundry-media-mcp init`을 실행해 `.env`를 만들거나 수정합니다(파이프와 입출력 리디렉션은 지원하지 않습니다). 명령 예시는 [빠른 시작](../README.md#빠른-시작) 또는 [Copilot 설정](copilot-setup.md#소스에서-빌드-및-게시)을 참고하십시오. 수동으로 설정하려면 [`.env.example`](../../../src/FoundryMediaMcp/.env.example)을 프로젝트 폴더나 게시된 실행 파일 폴더에 `.env`로 복사합니다.
 
 - **대상 파일**: 위 탐색 순서에서 처음 발견한 기존 파일을 수정합니다. 파일이 없으면 게시 바이너리는 실행 파일 폴더에, 소스 빌드와 `dotnet run`은 프로젝트 폴더에 `.env`를 생성합니다. `FOUNDRY_MEDIA_MCP_ENV_FILE`을 설정하면 파일이 아직 없더라도 해당 절대 경로에 저장하며, 부모 폴더는 미리 존재해야 합니다.
-- **프롬프트와 저장**: 각 프롬프트에는 `(Enter: keep, !clear: clear)`가 표시됩니다. 이미지와 음성 중 필요한 항목만 설정할 수 있습니다. 비밀 키(기존 값과 새 입력 모두)는 화면에 표시하지 않으며, 프로세스 환경 변수는 파일에 복사하지 않습니다. 마지막 확인 프롬프트에 `y` 또는 `yes`를 입력해야 저장됩니다(기본값은 저장하지 않으며, Escape·Ctrl+C·EOF로 취소할 수 있습니다).
+- **프롬프트와 저장**: `init`은 먼저 `FOUNDRY_AUTH_MODE`(`apikey` 또는 `entra`, 빈 값은 `apikey`)를 입력받은 뒤 선택한 모드에 필요한 항목만 표시합니다(`entra` 모드에서는 API 키와 `SPEECH_REGION` 프롬프트를 생략). 각 프롬프트에는 `(Enter: keep, !clear: clear)`가 표시됩니다. 이미지와 음성 중 필요한 항목만 설정할 수 있습니다. 비밀 키(기존 값과 새 입력 모두)는 화면에 표시하지 않으며, 프로세스 환경 변수는 파일에 복사하지 않습니다. 마지막 확인 프롬프트에 `y` 또는 `yes`를 입력해야 저장됩니다(기본값은 저장하지 않으며, Escape·Ctrl+C·EOF로 취소할 수 있습니다).
 - **구문과 검증**: 기존 주석과 다른 변수는 유지하지만, 여러 줄 값이나 `export`처럼 지원하지 않는 구문이 있으면 파일을 수정하지 않고 오류를 반환합니다. 줄바꿈·제어 문자·앞뒤 공백(읽기 시 제거)이 포함되어 있거나 서버가 동일한 값으로 다시 읽을 수 없는 입력은 거부되므로 다시 입력해야 합니다.
 
 ### 보안 및 파일 권한
 
 - **원자적 쓰기**: 저장 시 같은 폴더의 임시 파일에 기록한 뒤 `.env`를 원자적(Atomic)으로 교체합니다. Linux/macOS에서는 임시 파일과 최종 파일 모두 권한을 `600`으로 제한합니다.
 - **경로 안전성**: 심볼릭 링크(Symbolic link)나 junction이 포함된 저장 경로는 거부합니다. 다른 프로세스의 동시 경로 변경을 막기 위해 설정 폴더의 쓰기 권한도 신뢰할 수 있는 사용자로 제한하십시오.
-- **평문 키 보호**: `.env`는 `.gitignore`에 포함되어 있으며 키를 평문으로 저장합니다. 파일 접근 권한을 제한하고, 공유하거나 소스 코드·공유 설정 파일에 키를 넣지 말며, 로컬 자격 증명이 안전하게 보호되는지 확인하십시오.
-- **전송 보안**: 서버는 Foundry 및 Speech 서비스에 HTTPS로 연결합니다. HTTP는 로컬 모의 테스트의 루프백(Loopback) 주소에만 허용합니다.
-- **로그 기록**: 서버 기본 로그에는 키, 프롬프트, 음성 내용, 원격 오류 본문을 기록하지 않습니다.
+- **평문 키 보호**: `.env`는 `.gitignore`에 포함되어 있으며 `apikey` 모드에서는 API 키를 평문으로 저장합니다. 로컬 정적 키를 보관하지 않으려면 `FOUNDRY_AUTH_MODE=entra` 사용을 권장합니다. 파일 접근 권한을 제한하고, `.env`를 공유하거나 소스 코드·공유 설정 파일에 키를 넣지 말며, 로컬 자격 증명이 안전하게 보호되는지 확인하십시오.
+- **전송 보안**: 서버는 Foundry 및 Speech 서비스에 HTTPS로 연결합니다. HTTP는 로컬 모의 테스트의 루프백(Loopback) 주소에만 허용합니다. 자동 HTTP 리디렉션은 비활성화(`AllowAutoRedirect = false`)되어 있으며, 리디렉션 헬퍼는 다른 호스트로 이동할 때 `Authorization`, `api-key`, `Ocp-Apim-Subscription-Key` 헤더를 제거합니다.
+- **로그 기록**: 서버 기본 로그와 MCP 오류 메시지에는 API 키, Bearer 토큰, 프롬프트, 음성 내용, 원시 CLI 자격 증명 출력, 원격 오류 본문을 기록하지 않습니다.

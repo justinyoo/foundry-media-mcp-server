@@ -4,7 +4,7 @@ namespace FoundryMediaMcp;
 
 internal static class InitCommand
 {
-    private static readonly (string Name, bool Secret, string Hint)[] Fields =
+    private static readonly (string Name, bool Secret, string Hint)[] ApiKeyFields =
     [
         ("FOUNDRY_ENDPOINT", false, "optional image HTTPS endpoint"),
         ("FOUNDRY_API_KEY", true, "optional image key; also used when SPEECH_KEY is empty"),
@@ -12,6 +12,17 @@ internal static class InitCommand
         ("SPEECH_ENDPOINT", false, "optional Speech HTTPS endpoint"),
         ("SPEECH_REGION", false, "used when SPEECH_ENDPOINT is empty"),
         ("SPEECH_KEY", true, "empty uses FOUNDRY_API_KEY"),
+        ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
+        ("INPUT_ROOT", false, "optional absolute input directory")
+    ];
+
+    private static readonly (string Name, bool Secret, string Hint)[] EntraFields =
+    [
+        ("AZURE_TENANT_ID", false, "optional Microsoft Entra tenant ID; empty uses CLI default"),
+        ("FOUNDRY_ENDPOINT", false, "optional image HTTPS endpoint"),
+        ("MAI_IMAGE_DEPLOYMENT", false, "empty uses MAI-Image-2.7"),
+        ("SPEECH_ENDPOINT", false, "Speech custom subdomain HTTPS endpoint; required for Speech with Entra ID"),
+        ("SPEECH_RESOURCE_ID", false, "optional Speech ARM resource ID for TTS aad# bearer format"),
         ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
         ("INPUT_ROOT", false, "optional absolute input directory")
     ];
@@ -43,7 +54,19 @@ internal static class InitCommand
             console.WriteLine($"Configuration file: {path}");
             console.WriteLine("Escape or Ctrl+C cancels without saving.");
             console.WriteLine("Process environment variables still take precedence over this file.");
-            foreach (var (name, secret, hint) in Fields)
+            var authMode = PromptAuthMode(document, console);
+            values["FOUNDRY_AUTH_MODE"] = authMode;
+
+            var isEntra = authMode.Equals("entra", StringComparison.OrdinalIgnoreCase);
+            if (isEntra
+                && (!string.IsNullOrEmpty(document.Values.GetValueOrDefault("FOUNDRY_API_KEY"))
+                    || !string.IsNullOrEmpty(document.Values.GetValueOrDefault("SPEECH_KEY"))))
+            {
+                console.WriteLine("Note: Existing API key entries in .env are unused when FOUNDRY_AUTH_MODE=entra.");
+            }
+
+            var fields = isEntra ? EntraFields : ApiKeyFields;
+            foreach (var (name, secret, hint) in fields)
             {
                 var current = document.Values.GetValueOrDefault(name, "");
                 var display = secret ? (current.Length == 0 ? "empty" : "set, hidden") : current;
@@ -98,6 +121,44 @@ internal static class InitCommand
             // Exception messages can contain file content or secret input.
             console.WriteError("Could not initialize the .env file. Check its absolute path, permissions and single-line dotenv syntax; links are not supported.");
             return 1;
+        }
+    }
+
+    private static string PromptAuthMode(EnvFileDocument document, IInitConsole console)
+    {
+        var current = document.Values.GetValueOrDefault("FOUNDRY_AUTH_MODE", "");
+        while (true)
+        {
+            console.WriteLine($"FOUNDRY_AUTH_MODE [{current}] (apikey or entra; empty uses apikey) (Enter: keep, !clear: clear)");
+            var input = console.ReadLine(secret: false);
+            if (input is null)
+            {
+                throw new OperationCanceledException();
+            }
+
+            var value = input == "" ? current : input == "!clear" ? "" : input;
+            if (!EnvFileDocument.TryEncodeValue(value, out _))
+            {
+                console.WriteLine("Value cannot be saved losslessly as a single .env line. Enter a different value.");
+                continue;
+            }
+
+            if (value.Length == 0)
+            {
+                return "";
+            }
+
+            if (value.Equals("apikey", StringComparison.OrdinalIgnoreCase))
+            {
+                return "apikey";
+            }
+
+            if (value.Equals("entra", StringComparison.OrdinalIgnoreCase))
+            {
+                return "entra";
+            }
+
+            console.WriteLine("FOUNDRY_AUTH_MODE must be 'apikey', 'entra', or empty.");
         }
     }
 

@@ -14,6 +14,7 @@ builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogL
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
 builder.Services.AddSingleton(FoundrySettings.FromEnvironment());
+builder.Services.AddSingleton<IEntraTokenProvider, AzureEntraTokenProvider>();
 builder.Services.AddSingleton<ApiHttp>();
 builder.Services.AddSingleton<FileStore>();
 builder.Services.AddHttpClient(ApiHttp.ClientName, client =>

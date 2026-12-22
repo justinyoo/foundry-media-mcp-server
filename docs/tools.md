@@ -21,17 +21,20 @@ Text-to-speech output is capped at 10 minutes by the service.
 - Input files must reside within `OUTPUT_DIR` or an explicitly configured `INPUT_ROOT`. If `INPUT_ROOT` is not set, only the output directory is allowed.
 - Paths are normalized, and the resolved targets of symbolic links and Windows junctions are verified to remain inside the allowed directories.
 - This check is not a sandbox that replaces OS permissions. Because a race condition remains where another process could swap a file or link between path validation and file open, grant write access on allowed directories only to trusted users.
-- Only HTTP 429 responses are retried, up to 3 total attempts. `Retry-After` delays are clamped to 0–60 seconds and respect cancellation. Network errors with uncertain outcomes are not automatically retried to avoid duplicate generation and billing.
-- Service errors return the status code and troubleshooting guidance without exposing the remote error body.
+- Only HTTP 429 responses are retried, up to 3 total attempts. `Retry-After` delays are clamped to 0–60 seconds and respect cancellation. Network errors with uncertain outcomes and HTTP 401/403 responses are not automatically retried to avoid duplicate generation and billing (on HTTP 401 in `entra` mode, the cached token for that OAuth scope is invalidated so the next call requests a fresh token).
+- Automatic HTTP redirects are disabled by default, and credential headers (`Authorization`, `api-key`, `Ocp-Apim-Subscription-Key`) are never forwarded across different hosts.
+- In `entra` mode, MAI Image and Azure Speech REST calls request Microsoft Entra ID tokens scoped to `https://cognitiveservices.azure.com/.default`. Service and authentication errors return sanitized troubleshooting guidance without exposing Bearer tokens, API keys, raw CLI output, or remote error bodies.
 
 ## Verification Status
 
-Mock MCP integration tests have been run against published Native AOT executables on Windows x64 and Linux x64. macOS ARM64 has not yet been published or run locally.
+Mock MCP integration tests (including both API key and Microsoft Entra ID modes) have been run against published Native AOT executables on Windows x64, and CI builds and tests on Windows x64, Linux x64, and macOS ARM64. macOS ARM64 Native AOT binaries are published and tested in CI release workflows.
 
-Real Azure integration has not yet been verified. In particular, image request payload format, transparent background support, multipart fields, voice listing, and reusing a Foundry key for Speech should be confirmed against live resources.
+Real Azure integration has not yet been verified. In particular, image request payload format, transparent background support, multipart fields, voice listing, reusing a Foundry key for Speech, and live Microsoft Entra ID authentication (including whether Speech TTS REST on custom subdomains accepts plain `Authorization: Bearer <token>` or requires `SPEECH_RESOURCE_ID` for `aad#<resourceId>#<token>`) should be confirmed against live resources.
 
 ### References
 
 - [MAI Image Models](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image)
 - [Speech TTS REST API](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech)
 - [Fast Transcription API](https://learn.microsoft.com/azure/ai-services/speech-service/fast-transcription-create)
+- [Authenticate requests to Foundry Tools with Microsoft Entra ID](https://learn.microsoft.com/azure/ai-services/authentication#authenticate-with-microsoft-entra-id)
+- [Role-based access control for Speech resources](https://learn.microsoft.com/azure/ai-services/speech-service/role-based-access-control)

@@ -39,7 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 ### 3. Initialize `.env`
 
-Run initial setup using the installed executable. This command does not start the MCP server or call any Azure APIs.
+Run initial setup using the installed executable. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). This command does not start the MCP server or call any Azure APIs.
 
 ```powershell
 # Windows
@@ -51,7 +51,7 @@ Run initial setup using the installed executable. This command does not start th
 "$HOME/foundry-media-mcp/foundry-media-mcp" init
 ```
 
-See [Configuration](docs/configuration.md) for all environment variables, `.env` resolution rules, and manual setup.
+See [Configuration](docs/configuration.md) for all environment variables, Microsoft Entra ID RBAC prerequisites, `.env` resolution rules, and manual setup.
 
 ### 4. Register with GitHub Copilot CLI
 

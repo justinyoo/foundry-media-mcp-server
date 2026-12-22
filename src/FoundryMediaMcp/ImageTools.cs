@@ -34,15 +34,14 @@ internal sealed class ImageTools(ApiHttp http, FoundrySettings settings, FileSto
         }
 
         files.ValidateOutput(fileName, "image");
-        var (endpoint, key) = settings.RequireImage();
+        var (endpoint, auth) = settings.RequireImage();
         var body = new ImageGenerationRequest(
             settings.ImageDeployment, prompt, width, height, transparentBackground ? "transparent" : null);
         using var response = await http.SendAsync(() => new HttpRequestMessage(
             HttpMethod.Post, new Uri(endpoint, "mai/v1/images/generations"))
         {
-            Headers = { { "api-key", key } },
             Content = JsonContent.Create(body, ImageJson.Default.ImageGenerationRequest)
-        }, "MAI image", cancellationToken);
+        }, auth, "MAI image", cancellationToken);
         return await SaveImageAsync(response, fileName, includePreview, cancellationToken);
     }
 
@@ -66,17 +65,16 @@ internal sealed class ImageTools(ApiHttp http, FoundrySettings settings, FileSto
         }
 
         files.ValidateOutput(fileName, "image");
-        var (endpoint, key) = settings.RequireImage();
+        var (endpoint, auth) = settings.RequireImage();
         using var response = await http.SendAsync(
-            () => CreateEditRequest(endpoint, key, prompt, imagePaths), "MAI image", cancellationToken);
+            () => CreateEditRequest(endpoint, prompt, imagePaths), auth, "MAI image", cancellationToken);
         return await SaveImageAsync(response, fileName, includePreview, cancellationToken);
     }
 
-    private HttpRequestMessage CreateEditRequest(Uri endpoint, string key, string prompt, string[] paths)
+    private HttpRequestMessage CreateEditRequest(Uri endpoint, string prompt, string[] paths)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(endpoint, "mai/v1/images/edits"))
         {
-            Headers = { { "api-key", key } },
             Content = new MultipartFormDataContent()
         };
         var complete = false;

@@ -5,14 +5,23 @@ using ModelContextProtocol;
 
 namespace FoundryMediaMcp;
 
+internal enum FoundryAuthMode
+{
+    ApiKey,
+    Entra
+}
+
 internal sealed class FoundrySettings
 {
+    public string? AuthMode { get; set; }
+    public string? AzureTenantId { get; set; }
     public string? FoundryEndpoint { get; set; }
     public string? FoundryApiKey { get; set; }
     public string ImageDeployment { get; set; } = "MAI-Image-2.7";
     public string? SpeechEndpoint { get; set; }
     public string? SpeechRegion { get; set; }
     public string? SpeechKey { get; set; }
+    public string? SpeechResourceId { get; set; }
     public string? OutputDir { get; set; }
     public string? InputRoot { get; set; }
 
@@ -40,12 +49,15 @@ internal sealed class FoundrySettings
 
         return new()
         {
+            AuthMode = Get("FOUNDRY_AUTH_MODE"),
+            AzureTenantId = Get("AZURE_TENANT_ID"),
             FoundryEndpoint = Get("FOUNDRY_ENDPOINT"),
             FoundryApiKey = Get("FOUNDRY_API_KEY"),
             ImageDeployment = Get("MAI_IMAGE_DEPLOYMENT") ?? "MAI-Image-2.7",
             SpeechEndpoint = Get("SPEECH_ENDPOINT"),
             SpeechRegion = Get("SPEECH_REGION"),
             SpeechKey = Get("SPEECH_KEY"),
+            SpeechResourceId = Get("SPEECH_RESOURCE_ID"),
             OutputDir = Get("OUTPUT_DIR"),
             InputRoot = Get("INPUT_ROOT")
         };
@@ -128,34 +140,124 @@ internal sealed class FoundrySettings
         }
     }
 
-    public (Uri Endpoint, string Key) RequireImage()
+    public FoundryAuthMode GetAuthMode()
     {
+        if (string.IsNullOrWhiteSpace(AuthMode))
+        {
+            return FoundryAuthMode.ApiKey;
+        }
+
+        if (AuthMode.Equals("apikey", StringComparison.OrdinalIgnoreCase))
+        {
+            return FoundryAuthMode.ApiKey;
+        }
+
+        if (AuthMode.Equals("entra", StringComparison.OrdinalIgnoreCase))
+        {
+            return FoundryAuthMode.Entra;
+        }
+
+        throw new McpException("FOUNDRY_AUTH_MODE must be 'apikey' or 'entra'.");
+    }
+
+    public string? GetAzureTenantId()
+    {
+        if (string.IsNullOrWhiteSpace(AzureTenantId))
+        {
+            return null;
+        }
+
+        if (AzureTenantId.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '.'))
+        {
+            throw new McpException("AZURE_TENANT_ID must be a valid Microsoft Entra tenant ID or domain.");
+        }
+
+        return AzureTenantId;
+    }
+
+    public string? GetSpeechResourceId()
+    {
+        if (string.IsNullOrWhiteSpace(SpeechResourceId))
+        {
+            return null;
+        }
+
+        if (SpeechResourceId.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '#' or '?')
+            || !SpeechResourceId.StartsWith('/'))
+        {
+            throw new McpException(
+                "SPEECH_RESOURCE_ID must be an Azure Cognitive Services account resource ID (/subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<name>).");
+        }
+
+        var segments = SpeechResourceId.Split('/');
+        if (segments.Length != 9
+            || segments[0].Length != 0
+            || !segments[1].Equals("subscriptions", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrEmpty(segments[2])
+            || !segments[3].Equals("resourceGroups", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrEmpty(segments[4])
+            || !segments[5].Equals("providers", StringComparison.OrdinalIgnoreCase)
+            || !segments[6].Equals("Microsoft.CognitiveServices", StringComparison.OrdinalIgnoreCase)
+            || !segments[7].Equals("accounts", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrEmpty(segments[8]))
+        {
+            throw new McpException(
+                "SPEECH_RESOURCE_ID must be an Azure Cognitive Services account resource ID (/subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<name>).");
+        }
+
+        return SpeechResourceId;
+    }
+
+    public (Uri Endpoint, RequestAuth Auth) RequireImage()
+    {
+        var mode = GetAuthMode();
         var endpoint = RequireEndpoint(FoundryEndpoint, "FOUNDRY_ENDPOINT");
-        var key = RequireKey(FoundryApiKey, "FOUNDRY_API_KEY");
         if (string.IsNullOrWhiteSpace(ImageDeployment))
         {
             throw new McpException("MAI_IMAGE_DEPLOYMENT must not be empty.");
         }
 
-        return (endpoint, key);
+        if (mode == FoundryAuthMode.Entra)
+        {
+            return (endpoint, RequestAuth.FromEntra(EntraScopes.CognitiveServices));
+        }
+
+        var key = RequireKey(FoundryApiKey, "FOUNDRY_API_KEY");
+        return (endpoint, RequestAuth.FromApiKey("api-key", key));
     }
 
-    public (Uri Endpoint, string Key) RequireTts()
+    public (Uri Endpoint, RequestAuth Auth) RequireTts()
     {
+        var mode = GetAuthMode();
+        if (mode == FoundryAuthMode.Entra)
+        {
+            var customEndpoint = RequireSpeechCustomSubdomainEndpoint();
+            var resourceId = GetSpeechResourceId();
+            var prefix = resourceId is null ? null : $"aad#{resourceId}#";
+            return (new Uri(customEndpoint, "tts/"), RequestAuth.FromEntra(EntraScopes.CognitiveServices, prefix));
+        }
+
         var key = RequireSpeechKey();
         var endpoint = SpeechEndpoint is not null
             ? new Uri(RequireEndpoint(SpeechEndpoint, "SPEECH_ENDPOINT"), "tts/")
             : RegionEndpoint("tts");
-        return (endpoint, key);
+        return (endpoint, RequestAuth.FromApiKey("Ocp-Apim-Subscription-Key", key));
     }
 
-    public (Uri Endpoint, string Key) RequireStt()
+    public (Uri Endpoint, RequestAuth Auth) RequireStt()
     {
+        var mode = GetAuthMode();
+        if (mode == FoundryAuthMode.Entra)
+        {
+            var customEndpoint = RequireSpeechCustomSubdomainEndpoint();
+            return (customEndpoint, RequestAuth.FromEntra(EntraScopes.CognitiveServices));
+        }
+
         var key = RequireSpeechKey();
         var endpoint = SpeechEndpoint is not null
             ? RequireEndpoint(SpeechEndpoint, "SPEECH_ENDPOINT")
             : RegionEndpoint("api.cognitive");
-        return (endpoint, key);
+        return (endpoint, RequestAuth.FromApiKey("Ocp-Apim-Subscription-Key", key));
     }
 
     public string RequireOutputDirectory()
@@ -180,6 +282,42 @@ internal sealed class FoundrySettings
 
     private string RequireSpeechKey() =>
         RequireKey(SpeechKey ?? FoundryApiKey, "SPEECH_KEY or FOUNDRY_API_KEY");
+
+    private Uri RequireSpeechCustomSubdomainEndpoint()
+    {
+        if (string.IsNullOrWhiteSpace(SpeechEndpoint))
+        {
+            if (!string.IsNullOrWhiteSpace(SpeechRegion))
+            {
+                throw new McpException(
+                    "SPEECH_ENDPOINT must be set to a custom subdomain endpoint (such as https://<resource>.cognitiveservices.azure.com) when FOUNDRY_AUTH_MODE=entra; SPEECH_REGION alone is not supported with Microsoft Entra ID.");
+            }
+
+            throw new McpException(
+                "SPEECH_ENDPOINT must be set to a custom subdomain endpoint (such as https://<resource>.cognitiveservices.azure.com) when FOUNDRY_AUTH_MODE=entra.");
+        }
+
+        var endpoint = RequireEndpoint(SpeechEndpoint, "SPEECH_ENDPOINT");
+        if (!endpoint.IsLoopback && IsRegionalSpeechHost(endpoint.Host))
+        {
+            throw new McpException(
+                "SPEECH_ENDPOINT must be a custom subdomain endpoint (such as https://<resource>.cognitiveservices.azure.com) when FOUNDRY_AUTH_MODE=entra; regional Speech endpoints are not supported.");
+        }
+
+        return endpoint;
+    }
+
+    private static bool IsRegionalSpeechHost(string host) =>
+        host.EndsWith(".api.cognitive.microsoft.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".tts.speech.microsoft.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".stt.speech.microsoft.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".voice.speech.microsoft.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".api.cognitive.microsoft.us", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".tts.speech.azure.us", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".stt.speech.azure.us", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".api.cognitive.azure.cn", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".tts.speech.azure.cn", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".stt.speech.azure.cn", StringComparison.OrdinalIgnoreCase);
 
     private static string RequireKey(string? value, string name)
     {

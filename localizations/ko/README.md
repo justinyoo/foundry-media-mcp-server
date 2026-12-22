@@ -39,7 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 ### 3. `.env` 초기화
 
-설치한 실행 파일로 초기 설정을 진행합니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
+설치한 실행 파일로 초기 설정을 진행합니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
 
 ```powershell
 # Windows
@@ -51,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 "$HOME/foundry-media-mcp/foundry-media-mcp" init
 ```
 
-전체 환경 변수, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
+전체 환경 변수, Microsoft Entra ID RBAC 사전 요구 사항, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
 
 ### 4. GitHub Copilot CLI에 등록
 

@@ -2,21 +2,29 @@
 
 ## Environment Variables
 
+### Authentication
+
+| Variable | Description |
+|---|---|
+| `FOUNDRY_AUTH_MODE` | Authentication mode: `apikey` (default) or `entra` (Microsoft Entra ID passwordless) |
+| `AZURE_TENANT_ID` | Optional Microsoft Entra tenant ID or domain passed to CLI credentials in `entra` mode (and used by `EnvironmentCredential` when set in the process environment) |
+
 ### Image API
 
 | Variable | Description |
 |---|---|
 | `FOUNDRY_ENDPOINT` | Image API endpoint. Example: `https://<resource>.services.ai.azure.com` |
-| `FOUNDRY_API_KEY` | Image API key. Also used for Speech APIs when `SPEECH_KEY` is not set |
+| `FOUNDRY_API_KEY` | Image API key (`apikey` mode). Also used for Speech APIs when `SPEECH_KEY` is not set. Unused when `FOUNDRY_AUTH_MODE=entra` |
 | `MAI_IMAGE_DEPLOYMENT` | Image model deployment name. Defaults to `MAI-Image-2.7` |
 
 ### Speech API
 
 | Variable | Description |
 |---|---|
-| `SPEECH_ENDPOINT` | Speech resource endpoint. Example: `https://<resource>.cognitiveservices.azure.com` |
-| `SPEECH_REGION` | Azure region used when `SPEECH_ENDPOINT` is not set. Example: `koreacentral` |
-| `SPEECH_KEY` | Speech API key. Falls back to `FOUNDRY_API_KEY` if omitted |
+| `SPEECH_ENDPOINT` | Speech custom subdomain endpoint. Required when `FOUNDRY_AUTH_MODE=entra`. Example: `https://<resource>.cognitiveservices.azure.com` |
+| `SPEECH_REGION` | Azure region used when `SPEECH_ENDPOINT` is not set (`apikey` mode only). Not supported alone when `FOUNDRY_AUTH_MODE=entra`. Example: `koreacentral` |
+| `SPEECH_KEY` | Speech API key (`apikey` mode). Falls back to `FOUNDRY_API_KEY` if omitted. Unused when `FOUNDRY_AUTH_MODE=entra` |
+| `SPEECH_RESOURCE_ID` | Optional Azure Cognitive Services account ARM resource ID for Speech TTS `aad#<resourceId>#<token>` Bearer format in `entra` mode. Example: `/subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.CognitiveServices/accounts/<name>` |
 
 ### File Paths and Configuration
 
@@ -25,6 +33,34 @@
 | `OUTPUT_DIR` | Absolute path to the output directory. Defaults to `foundry-media-mcp-output` under the user's home directory |
 | `INPUT_ROOT` | Optional absolute path to an additional allowed directory for input files |
 | `FOUNDRY_MEDIA_MCP_ENV_FILE` | Optional absolute path to the `.env` file to read. When set, default locations are not searched |
+
+## Microsoft Entra ID (Passwordless) Authentication
+
+Set `FOUNDRY_AUTH_MODE=entra` to authenticate with Microsoft Entra ID (`Authorization: Bearer <token>`) instead of plaintext API keys. This works even when the Azure resource sets `disableLocalAuth: true`.
+
+### Credential Chain
+
+Because the server runs over `stdio`, it uses a lightweight, non-interactive `ChainedTokenCredential` without browser popups, evaluated in this order:
+
+1. **`EnvironmentCredential`**: Reads service principal credentials from process environment variables (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET` or `AZURE_CLIENT_CERTIFICATE_PATH`).
+2. **`AzureCliCredential`**: Uses an active `az login` session (honoring `AZURE_TENANT_ID` when set).
+3. **`AzureDeveloperCliCredential`**: Uses an active `azd auth login` session (honoring `AZURE_TENANT_ID` when set).
+
+Tokens are cached in memory per OAuth scope (`https://cognitiveservices.azure.com/.default` for MAI Image and Azure Speech REST APIs) and refreshed ahead of expiration.
+
+### RBAC Prerequisites
+
+Assign the following Azure data-plane roles to the signed-in user or service principal on the Microsoft Foundry / Cognitive Services account (`azd up` assigns all three automatically when `AZURE_PRINCIPAL_ID` is set):
+
+- **Foundry User** (formerly **Azure AI User**, `53ca6127-db72-4b80-b1b0-d745d6d5456d`)
+- **Cognitive Services User** (`a97b65f3-24c7-4388-baec-2e87135dc908`)
+- **Cognitive Services Speech User** (`f2dc8367-1007-4938-bd23-fe263f013447`)
+
+### Speech Custom Subdomain and `SPEECH_RESOURCE_ID`
+
+- Microsoft Entra ID for Speech APIs requires a custom subdomain endpoint in `SPEECH_ENDPOINT` (such as `https://<resource>.cognitiveservices.azure.com`). Configuring only `SPEECH_REGION` or a regional host (`*.api.cognitive.microsoft.com`, `*.tts.speech.microsoft.com`, `*.stt.speech.microsoft.com`) returns an error in `entra` mode.
+- Fast Transcription (`speech_to_text`) and MAI Image tools always send `Authorization: Bearer <token>`.
+- For Speech TTS (`text_to_speech`, `list_voices`), the server sends `Authorization: Bearer <token>` by default. If your Speech TTS resource requires the `aad#` composite token format documented in the Azure Speech REST reference, set `SPEECH_RESOURCE_ID` to the account's ARM resource ID; the server will then send `Authorization: Bearer aad#<resourceId>#<token>` for TTS requests.
 
 ## Provisioning Azure Resources with `azd`
 
@@ -89,9 +125,8 @@ cd foundry-media-mcp-server
 azd env get-values
 ```
 
-Copy `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and `SPEECH_REGION` into `.env` (or pass them to `foundry-media-mcp init`).
-
-Bicep outputs **never** emit `FOUNDRY_API_KEY`. For API key authentication, retrieve the key from the Azure portal or Azure CLI using `AZURE_RESOURCE_GROUP` and `AZURE_AI_ACCOUNT_NAME` from `azd env get-values` (leave `SPEECH_KEY` empty to reuse `FOUNDRY_API_KEY`):
+- **For passwordless Microsoft Entra ID (`FOUNDRY_AUTH_MODE=entra`)**: Copy `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and optionally `SPEECH_RESOURCE_ID` into `.env` (or enter them in `foundry-media-mcp init`). No API keys are needed, and you can provision with `azd env set DISABLE_LOCAL_AUTH true` before `azd up`. Ensure you are signed in with `azd auth login` or `az login`.
+- **For API key authentication (`FOUNDRY_AUTH_MODE=apikey`, default)**: Copy `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and `SPEECH_REGION` into `.env` (or pass them to `foundry-media-mcp init`). Bicep outputs **never** emit `FOUNDRY_API_KEY`, so retrieve the key from the Azure portal or Azure CLI using `AZURE_RESOURCE_GROUP` and `AZURE_AI_ACCOUNT_NAME` from `azd env get-values` (leave `SPEECH_KEY` empty to reuse `FOUNDRY_API_KEY`):
 
 ```bash
 az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
@@ -131,13 +166,13 @@ At startup, the server reads a `.env` file once to fill in missing or empty sett
 Run `foundry-media-mcp init` in an interactive terminal (pipes and redirected input/output are not supported) to create or update `.env`. See the [Quickstart](../README.md#quickstart) or [Copilot Setup](copilot-setup.md#building-and-publishing-from-source) for command examples. To configure `.env` manually, copy [`.env.example`](../src/FoundryMediaMcp/.env.example) to the project directory or published executable directory.
 
 - **Target file**: Updates the first existing file in the search order above. If none exists, creates `.env` in the executable directory (published binaries) or project directory (source builds and `dotnet run`). When `FOUNDRY_MEDIA_MCP_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
-- **Prompts and saving**: Each prompt shows `(Enter: keep, !clear: clear)`. Configure only the image or speech settings you need. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
+- **Prompts and saving**: `init` first prompts for `FOUNDRY_AUTH_MODE` (`apikey` or `entra`; empty uses `apikey`) and then shows only the fields relevant to the selected mode (skipping API key and `SPEECH_REGION` prompts in `entra` mode). Each prompt shows `(Enter: keep, !clear: clear)`. Configure only the image or speech settings you need. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
 - **Syntax and validation**: Existing comments and other variables are preserved, while unsupported syntax (such as multiline values or `export`) fails without modifying the file. Values containing newlines, control characters, leading or trailing whitespace (trimmed on read), or content that cannot round-trip back to the same value are rejected and must be re-entered.
 
 ### Security and File Permissions
 
 - **Atomic writes**: Saving writes to a temporary file in the same directory and atomically replaces `.env`; on Linux/macOS, both files are restricted to mode `600`.
 - **Path safety**: Save paths containing symbolic links or junctions are rejected. Restrict write permissions on the configuration directory to trusted users to guard against concurrent path changes.
-- **Plaintext keys**: `.env` is listed in `.gitignore` and stores keys in plaintext. Restrict file permissions, never share it or commit keys to source code or shared configs, and verify how local credentials are protected.
-- **Transport**: The server connects to Foundry and Speech over HTTPS; HTTP is permitted only for loopback addresses during local mock testing.
-- **Logging**: Default server logs omit keys, prompts, speech content, and remote error bodies.
+- **Plaintext keys**: `.env` is listed in `.gitignore` and stores API keys in plaintext when using `apikey` mode. Prefer `FOUNDRY_AUTH_MODE=entra` to avoid local static keys. Restrict file permissions, never share `.env` or commit keys to source code or shared configs, and verify how local credentials are protected.
+- **Transport**: The server connects to Foundry and Speech over HTTPS; HTTP is permitted only for loopback addresses during local mock testing. Automatic HTTP redirects are disabled (`AllowAutoRedirect = false`), and redirect helpers strip `Authorization`, `api-key`, and `Ocp-Apim-Subscription-Key` headers on cross-origin targets.
+- **Logging**: Default server logs and MCP error messages omit API keys, Bearer tokens, prompts, speech content, raw CLI credential output, and remote error bodies.
