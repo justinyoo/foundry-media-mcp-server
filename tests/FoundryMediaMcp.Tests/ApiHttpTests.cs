@@ -225,6 +225,128 @@ public sealed class ApiHttpTests
             HttpMethod.Get, origin, new Uri("https://user:pass@other.example/file"), source.Headers));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DownloadDropsCredentialsAtAnotherOriginAndNeverRestoresThem(bool entra)
+    {
+        var endpoint = new Uri("https://example.services.ai.azure.com/");
+        var source = new Uri(endpoint, "assets/video");
+        var seen = new List<(string Url, bool HasCredentials)>();
+        var api = new ApiHttp(new TestHttpClientFactory((request, _) =>
+        {
+            seen.Add((request.RequestUri!.AbsoluteUri,
+                request.Headers.Authorization is not null || request.Headers.Contains("api-key")));
+            return Task.FromResult(request.RequestUri.AbsolutePath switch
+            {
+                "/assets/video" => Redirect("/assets/moved"),
+                "/assets/moved" => Redirect("https://cdn.example.net/file"),
+                "/file" => Redirect("https://example.services.ai.azure.com/assets/final"),
+                _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("video") }
+            });
+        }), new FakeEntraTokenProvider("secret-token"));
+
+        var body = await api.DownloadAsync(endpoint, source,
+            entra ? RequestAuth.FromEntra(EntraScopes.CognitiveServices) : DefaultApiKeyAuth,
+            "test service", ReadTextAsync, TestContext.Current.CancellationToken);
+
+        Assert.Equal("video", body);
+        Assert.Equal(
+        [
+            ("https://example.services.ai.azure.com/assets/video", true),
+            ("https://example.services.ai.azure.com/assets/moved", true),
+            ("https://cdn.example.net/file", false),
+            ("https://example.services.ai.azure.com/assets/final", false)
+        ], seen);
+    }
+
+    [Fact]
+    public async Task DownloadFromAnotherOriginNeverRequestsOrSendsCredentials()
+    {
+        var tokens = new FakeEntraTokenProvider("secret-token");
+        var api = new ApiHttp(new TestHttpClientFactory((request, _) =>
+        {
+            Assert.Null(request.Headers.Authorization);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("video") });
+        }), tokens);
+
+        var body = await api.DownloadAsync(
+            new Uri("https://example.services.ai.azure.com/"), new Uri("https://cdn.example.net/file"),
+            RequestAuth.FromEntra(EntraScopes.CognitiveServices), "test service", ReadTextAsync,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("video", body);
+        Assert.Empty(tokens.RequestedScopes);
+    }
+
+    [Fact]
+    public async Task DownloadCountsRateLimitsAcrossRedirectsTowardThreeAttempts()
+    {
+        var sourceCalls = 0;
+        var targetCalls = 0;
+        var api = new ApiHttp(new TestHttpClientFactory((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/source")
+            {
+                sourceCalls++;
+                return Task.FromResult(Redirect("/target"));
+            }
+
+            targetCalls++;
+            var limited = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+            limited.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero);
+            return Task.FromResult(limited);
+        }), new FakeEntraTokenProvider("unused"));
+
+        var error = await Assert.ThrowsAsync<McpException>(() => api.DownloadAsync(
+            new Uri("https://example.com/"), new Uri("https://example.com/source"), DefaultApiKeyAuth,
+            "test service", ReadTextAsync, TestContext.Current.CancellationToken));
+
+        Assert.Contains("429", error.Message);
+        Assert.Equal(3, sourceCalls);
+        Assert.Equal(3, targetCalls);
+    }
+
+    [Fact]
+    public async Task DownloadStopsAtTheRedirectLimitAndRejectsUnsafeLocations()
+    {
+        var calls = 0;
+        var location = "/loop";
+        var api = new ApiHttp(new TestHttpClientFactory((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Redirect(location));
+        }), new FakeEntraTokenProvider("unused"));
+        Task<string> DownloadAsync(string source) => api.DownloadAsync(
+            new Uri("https://example.com/"), new Uri(source), DefaultApiKeyAuth,
+            "test service", ReadTextAsync, TestContext.Current.CancellationToken);
+
+        var loop = await Assert.ThrowsAsync<McpException>(() => DownloadAsync("https://example.com/loop"));
+        Assert.Contains("too many times", loop.Message);
+        Assert.Equal(6, calls);
+
+        calls = 0;
+        location = "http://example.com/downgrade";
+        await Assert.ThrowsAsync<McpException>(() => DownloadAsync("https://example.com/start"));
+        Assert.Equal(1, calls);
+
+        await Assert.ThrowsAsync<McpException>(() => DownloadAsync("http://example.com/insecure"));
+        Assert.Equal(1, calls);
+    }
+
+    private static HttpResponseMessage Redirect(string location)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.TemporaryRedirect);
+        response.Headers.Location = new Uri(location, UriKind.RelativeOrAbsolute);
+        return response;
+    }
+
+    private static async Task<string> ReadTextAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync(cancellationToken);
+    }
+
     private sealed class FakeEntraTokenProvider(string token) : IEntraTokenProvider
     {
         public List<string> RequestedScopes { get; } = [];
