@@ -177,11 +177,20 @@ internal sealed class FileStore(FoundrySettings settings)
         _ = OutputStem(fileName, prefix);
     }
 
-    public async Task<string> SaveAsync(
+    public Task<string> SaveAsync(
         string? fileName,
         string prefix,
         string extension,
         ReadOnlyMemory<byte> bytes,
+        CancellationToken cancellationToken) =>
+        SaveAsync(fileName, prefix, extension,
+            async (stream, token) => await stream.WriteAsync(bytes, token), cancellationToken);
+
+    private async Task<string> SaveAsync(
+        string? fileName,
+        string prefix,
+        string extension,
+        Func<Stream, CancellationToken, Task> writeAsync,
         CancellationToken cancellationToken)
     {
         var output = settings.RequireOutputDirectory();
@@ -220,7 +229,7 @@ internal sealed class FileStore(FoundrySettings settings)
             {
                 await using (stream)
                 {
-                    await stream.WriteAsync(bytes, cancellationToken);
+                    await writeAsync(stream, cancellationToken);
                     await stream.FlushAsync(cancellationToken);
                 }
 
