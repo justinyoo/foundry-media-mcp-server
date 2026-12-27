@@ -85,7 +85,7 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 | `list_voices` | 특정 로케일(Locale)에서 사용할 수 있는 Azure Speech 음성 목록을 조회합니다. |
 | `speech_to_text` | 빠른 전사(Fast Transcription) API로 로컬 오디오 파일을 전사합니다. |
 
-동영상 도구를 사용하려면 fal 모델 배포가 필요하며, 기본 `azd` 구성에는 포함되지 않습니다. 데이터가 Microsoft 외부의 fal로 전송된다는 점을 비롯한 사전 준비 사항은 [동영상 API](docs/configuration.md#동영상-api)를 참고하십시오.
+동영상 도구를 사용하려면 fal 모델 배포가 필요하며, `azd`에서는 [옵션을 켠 경우](docs/configuration.md#fal-동영상-모델-배포)에만 만듭니다. 데이터가 Microsoft 외부의 fal로 전송된다는 점을 비롯한 사전 준비 사항은 [동영상 API](docs/configuration.md#동영상-api)를 참고하십시오.
 
 기본값, 지원 형식과 제한 사항, 파일 경로 제한 및 재시도 정책은 [도구와 동작](docs/tools.md)을 참고하십시오.
 

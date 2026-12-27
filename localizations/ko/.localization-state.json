@@ -3,13 +3,13 @@
   "files": {
     "README.md": {
       "source_commit": null,
-      "source_sha256": "9367869e7e09ca86f721cc6d99bc7028f02eb264584df57e13954cef8f1276a2",
-      "localized_sha256": "fc680381fd5352caad169d89eba1e257fcd68eca9f692ce84c4e436d68bee46d"
+      "source_sha256": "93970de1cc23fede8adc4aee81df8aafc2566e01502a7ab1e9262b6c36db4b17",
+      "localized_sha256": "e9461c448a22b1c5b5deb6fb8ccfa8b98f3cb2acca03d8348f40eb8381624cb9"
     },
     "docs/configuration.md": {
       "source_commit": null,
-      "source_sha256": "ff9b4f4c6ab930e263968e0d8a741cca05973dc4c232727042118ed1baa6cc43",
-      "localized_sha256": "a5df7805f3acc0d53904ecc1ce2558fd0b7ce879c2b23a83364bc417c9ee21e3"
+      "source_sha256": "0fdd5a2f93855988609dd7d0c6d2702af326699ff5c73035f5d782fae75523f3",
+      "localized_sha256": "ef462b42a7511a0e2c1efa941f5d8acbfab3eef3e4dc6bb1ebe2907b43cc97f3"
     },
     "docs/copilot-setup.md": {
       "source_commit": null,

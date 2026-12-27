@@ -85,7 +85,7 @@ See [Copilot Setup](docs/copilot-setup.md) for running from source (`dotnet run`
 | `list_voices` | List available Azure Speech voices for a locale |
 | `speech_to_text` | Transcribe a local audio file with Fast Transcription |
 
-The video tools need a fal model deployment, which is not part of the default `azd` setup. See [Video API](docs/configuration.md#video-api) for prerequisites, including sending data to fal outside Microsoft.
+The video tools need fal model deployments, which `azd` creates only when you [turn them on](docs/configuration.md#deploy-fal-video-models). See [Video API](docs/configuration.md#video-api) for prerequisites, including sending data to fal outside Microsoft.
 
 See [Tools and Behavior](docs/tools.md) for defaults, supported formats and limits, file path restrictions, and retry policies.
 

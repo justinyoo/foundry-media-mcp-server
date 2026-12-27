@@ -33,7 +33,7 @@ Before using the video tools:
 
 - Review the [fal Terms of Service](https://fal.ai/legal). fal runs these preview models outside Microsoft, so prompts and input images leave Microsoft and your Microsoft customer agreements do not cover them. Deploying a model accepts the terms on behalf of your organization.
 - Register the `Fal.EnableDeploy` preview feature as a subscription Owner or Contributor. It can take up to 30 minutes.
-- Deploy the models you want to use. You only need deployments for the models you call. See [Fal models on Microsoft Foundry](https://learn.microsoft.com/azure/foundry/how-to/fal-ai-models/enable-fal-models).
+- Deploy the models you want to use, either [with `azd`](#deploy-fal-video-models) or in the Foundry portal. You only need deployments for the models you call. See [Fal models on Microsoft Foundry](https://learn.microsoft.com/azure/foundry/how-to/fal-ai-models/enable-fal-models).
 
 ### Speech API
 
@@ -101,6 +101,8 @@ Use [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/az
 - **Image model deployment** (`Microsoft.CognitiveServices/accounts/deployments`): `MAI-Image-2.7` (`format: 'Microsoft'`, `version: '2026-11-02'`, `GlobalStandard`, capacity `1`)
 - **Data-plane RBAC for `AZURE_PRINCIPAL_ID`**: **Foundry User** (`53ca6127-db72-4b80-b1b0-d745d6d5456d`), **Cognitive Services User** (`a97b65f3-24c7-4388-baec-2e87135dc908`), and **Cognitive Services Speech User** (`f2dc8367-1007-4938-bd23-fe263f013447`)
 
+When `DEPLOY_FAL_VIDEO=true`, it also creates a second Foundry account and project in `eastus2` with the five fal video models. See [Deploy fal Video Models](#deploy-fal-video-models).
+
 ### Supported Regions
 
 `AZURE_LOCATION` is limited to regions supporting `MAI-Image-2.7`, Neural TTS, and Fast Transcription together: `eastus`, `swedencentral`, `westeurope`, and `westus`. Verify model availability in your subscription with `az cognitiveservices model list --location <region>`.
@@ -135,6 +137,26 @@ Available `azd` environment variables:
 | `MAI_IMAGE_CAPACITY` | `1` | Model deployment capacity units |
 | `DISABLE_LOCAL_AUTH` | `false` | Set to `true` to disable API key authentication and require Microsoft Entra ID |
 | `AZURE_PRINCIPAL_TYPE` | `User` | Principal type for `AZURE_PRINCIPAL_ID` RBAC assignments (`User` or `ServicePrincipal`) |
+| `DEPLOY_FAL_VIDEO` | `false` | Set to `true` to create a separate Foundry account with the fal video models |
+| `AZURE_VIDEO_LOCATION` | `eastus2` | Region for the fal video account. Only `eastus2` is allowed because it offers all five models |
+
+### Deploy fal Video Models
+
+fal models are not available in most regions that support the image and speech models, so the template puts them in a separate Foundry account. Review the prerequisites in [Video API](#video-api) first: deploying these models accepts the [fal Terms of Service](https://fal.ai/legal) on behalf of your organization. The template does not register the preview feature.
+
+```bash
+az feature register --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy
+az feature show --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy --query properties.state
+```
+
+After the state changes to `Registered`, turn on the option and provision:
+
+```bash
+azd env set DEPLOY_FAL_VIDEO true
+azd up
+```
+
+Each model is deployed under its default name with capacity `2` (2 requests per minute). You pay for the videos you generate. Setting `DEPLOY_FAL_VIDEO` back to `false` does not delete resources that already exist.
 
 ### Connect Outputs to `.env`
 
@@ -145,8 +167,8 @@ cd foundry-media-mcp-server
 azd env get-values
 ```
 
-- **For passwordless Microsoft Entra ID (`FOUNDRY_AUTH_MODE=entra`)**: Copy `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and optionally `SPEECH_RESOURCE_ID` into `.env` (or enter them in `foundry-media-mcp init`). No API keys are needed, and you can provision with `azd env set DISABLE_LOCAL_AUTH true` before `azd up`. Ensure you are signed in with `azd auth login` or `az login`.
-- **For API key authentication (`FOUNDRY_AUTH_MODE=apikey`, default)**: Copy `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and `SPEECH_REGION` into `.env` (or pass them to `foundry-media-mcp init`). Bicep outputs **never** emit `FOUNDRY_API_KEY`, so retrieve the key from the Azure portal or Azure CLI using `AZURE_RESOURCE_GROUP` and `AZURE_AI_ACCOUNT_NAME` from `azd env get-values` (leave `SPEECH_KEY` empty to reuse `FOUNDRY_API_KEY`):
+- **For passwordless Microsoft Entra ID (`FOUNDRY_AUTH_MODE=entra`)**: Copy `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and optionally `SPEECH_RESOURCE_ID` and `VIDEO_ENDPOINT` into `.env` (or enter them in `foundry-media-mcp init`). No API keys are needed, and you can provision with `azd env set DISABLE_LOCAL_AUTH true` before `azd up`. Ensure you are signed in with `azd auth login` or `az login`.
+- **For API key authentication (`FOUNDRY_AUTH_MODE=apikey`, default)**: Copy `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and `SPEECH_REGION` into `.env` (or pass them to `foundry-media-mcp init`). Bicep outputs **never** emit `FOUNDRY_API_KEY`, so retrieve the key from the Azure portal or Azure CLI using `AZURE_RESOURCE_GROUP` and `AZURE_AI_ACCOUNT_NAME` from `azd env get-values` (leave `SPEECH_KEY` empty to reuse `FOUNDRY_API_KEY`). If you deployed the fal models, also copy `VIDEO_ENDPOINT` and set `VIDEO_KEY` to the key of the account in `AZURE_AI_VIDEO_ACCOUNT_NAME`:
 
 ```bash
 az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
@@ -158,7 +180,7 @@ Keep `.azure/` and `.env` local (both are listed in `.gitignore`).
 
 - `MAI-Image-2.7` is a preview model with no SLA, and preview versions can retire over time; update `MAI_IMAGE_MODEL_NAME` and `MAI_IMAGE_MODEL_VERSION` when migrating.
 - Standard Neural TTS, prebuilt voices, Fast Transcription, and Voice Live require no extra approval; Custom Neural Voice, Personal Voice (instant voice cloning), and Custom TTS Avatar require Microsoft [Limited Access](https://aka.ms/customneural) approval.
-- The Foundry (`S0`) account incurs pay-as-you-go Azure charges when you call image or speech APIs.
+- The Foundry (`S0`) account incurs pay-as-you-go Azure charges when you call image, video, or speech APIs.
 
 ### Teardown
 

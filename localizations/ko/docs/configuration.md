@@ -33,7 +33,7 @@
 
 - [fal 서비스 약관](https://fal.ai/legal)을 검토하십시오. 이 프리뷰 모델은 fal이 Microsoft 외부에서 운영하므로 프롬프트와 입력 이미지가 Microsoft 외부로 전송되며, Microsoft 고객 계약이 적용되지 않습니다. 모델을 배포하면 조직을 대신해 약관에 동의하게 됩니다.
 - 구독의 Owner 또는 Contributor 권한으로 `Fal.EnableDeploy` 프리뷰 기능을 등록하십시오. 등록에는 최대 30분이 걸릴 수 있습니다.
-- 사용할 모델을 배포하십시오. 호출할 모델만 배포하면 됩니다. 자세한 내용은 [Microsoft Foundry의 fal 모델](https://learn.microsoft.com/azure/foundry/how-to/fal-ai-models/enable-fal-models)을 참고하십시오.
+- [`azd`](#fal-동영상-모델-배포)나 Foundry 포털에서 사용할 모델을 배포하십시오. 호출할 모델만 배포하면 됩니다. 자세한 내용은 [Microsoft Foundry의 fal 모델](https://learn.microsoft.com/azure/foundry/how-to/fal-ai-models/enable-fal-models)을 참고하십시오.
 
 ### 음성 API
 
@@ -101,6 +101,8 @@
 - **이미지 모델 배포** (`Microsoft.CognitiveServices/accounts/deployments`): `MAI-Image-2.7` (`format: 'Microsoft'`, `version: '2026-11-02'`, `GlobalStandard`, 용량 `1`)
 - **`AZURE_PRINCIPAL_ID`용 데이터 플레인 RBAC**: **Foundry User** (`53ca6127-db72-4b80-b1b0-d745d6d5456d`), **Cognitive Services User** (`a97b65f3-24c7-4388-baec-2e87135dc908`), **Cognitive Services Speech User** (`f2dc8367-1007-4938-bd23-fe263f013447`)
 
+`DEPLOY_FAL_VIDEO=true`로 설정하면 `eastus2`에 두 번째 Foundry 계정과 프로젝트, fal 동영상 모델 5개도 생성합니다. [fal 동영상 모델 배포](#fal-동영상-모델-배포)를 참고하십시오.
+
 ### 지원 지역
 
 `AZURE_LOCATION`은 `MAI-Image-2.7`, Neural TTS, 빠른 전사(Fast Transcription)를 모두 지원하는 `eastus`, `swedencentral`, `westeurope`, `westus`로 제한됩니다. 구독 내 모델 가용 여부는 `az cognitiveservices model list --location <region>`으로 확인하십시오.
@@ -135,6 +137,26 @@ azd up
 | `MAI_IMAGE_CAPACITY` | `1` | 모델 배포 용량 단위 |
 | `DISABLE_LOCAL_AUTH` | `false` | `true`로 설정하면 API 키 인증을 비활성화하고 Microsoft Entra ID 인증만 허용 |
 | `AZURE_PRINCIPAL_TYPE` | `User` | `AZURE_PRINCIPAL_ID` RBAC 할당 주체 유형 (`User` 또는 `ServicePrincipal`) |
+| `DEPLOY_FAL_VIDEO` | `false` | `true`로 설정하면 fal 동영상 모델을 배포한 별도 Foundry 계정을 생성 |
+| `AZURE_VIDEO_LOCATION` | `eastus2` | fal 동영상 계정의 지역. 다섯 모델을 모두 제공하는 `eastus2`만 허용 |
+
+### fal 동영상 모델 배포
+
+이미지와 음성 모델을 지원하는 지역 대부분에서는 fal 모델을 제공하지 않으므로, 템플릿은 fal 모델을 별도 Foundry 계정에 배포합니다. 먼저 [동영상 API](#동영상-api)의 준비 사항을 검토하십시오. 이 모델을 배포하면 조직을 대신해 [fal 서비스 약관](https://fal.ai/legal)에 동의하게 됩니다. 프리뷰 기능은 템플릿이 등록하지 않으므로 직접 등록해야 합니다.
+
+```bash
+az feature register --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy
+az feature show --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy --query properties.state
+```
+
+상태가 `Registered`로 바뀌면 옵션을 켜고 프로비저닝합니다.
+
+```bash
+azd env set DEPLOY_FAL_VIDEO true
+azd up
+```
+
+각 모델은 기본 이름과 용량 `2`(분당 요청 2회)로 배포됩니다. 요금은 생성한 동영상만큼 발생합니다. `DEPLOY_FAL_VIDEO`를 다시 `false`로 바꾸어도 이미 만든 리소스는 삭제되지 않습니다.
 
 ### 출력 값을 `.env`에 연결
 
@@ -145,8 +167,8 @@ cd foundry-media-mcp-server
 azd env get-values
 ```
 
-- **Microsoft Entra ID passwordless 인증(`FOUNDRY_AUTH_MODE=entra`)**: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, 그리고 필요 시 `SPEECH_RESOURCE_ID`를 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. API 키는 필요하지 않으며, `azd up` 전에 `azd env set DISABLE_LOCAL_AUTH true`로 로컬 키 인증을 비활성화해 프로비저닝할 수 있습니다. 실행 전 `azd auth login` 또는 `az login`으로 로그인되어 있어야 합니다.
-- **API 키 인증(`FOUNDRY_AUTH_MODE=apikey`, 기본값)**: `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION` 값을 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. Bicep 출력은 `FOUNDRY_API_KEY`를 **절대** 내보내지 않으므로, Azure 포털이나 Azure CLI(`azd env get-values`의 `AZURE_RESOURCE_GROUP`과 `AZURE_AI_ACCOUNT_NAME` 사용)로 키를 조회하십시오(`SPEECH_KEY`를 비워 두면 `FOUNDRY_API_KEY`를 재사용합니다).
+- **Microsoft Entra ID passwordless 인증(`FOUNDRY_AUTH_MODE=entra`)**: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, 그리고 필요 시 `SPEECH_RESOURCE_ID`와 `VIDEO_ENDPOINT`를 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. API 키는 필요하지 않으며, `azd up` 전에 `azd env set DISABLE_LOCAL_AUTH true`로 로컬 키 인증을 비활성화해 프로비저닝할 수 있습니다. 실행 전 `azd auth login` 또는 `az login`으로 로그인되어 있어야 합니다.
+- **API 키 인증(`FOUNDRY_AUTH_MODE=apikey`, 기본값)**: `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION` 값을 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. Bicep 출력은 `FOUNDRY_API_KEY`를 **절대** 내보내지 않으므로, Azure 포털이나 Azure CLI(`azd env get-values`의 `AZURE_RESOURCE_GROUP`과 `AZURE_AI_ACCOUNT_NAME` 사용)로 키를 조회하십시오(`SPEECH_KEY`를 비워 두면 `FOUNDRY_API_KEY`를 재사용합니다). fal 모델을 배포했다면 `VIDEO_ENDPOINT`도 복사하고, `AZURE_AI_VIDEO_ACCOUNT_NAME` 계정의 키를 `VIDEO_KEY`에 설정하십시오.
 
 ```bash
 az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
@@ -158,7 +180,7 @@ az cognitiveservices account keys list --name <ai-account-name> --resource-group
 
 - `MAI-Image-2.7`은 SLA가 없는 프리뷰 모델이며, 프리뷰 버전은 시간이 지나면 은퇴할 수 있습니다. 마이그레이션 시 `MAI_IMAGE_MODEL_NAME`과 `MAI_IMAGE_MODEL_VERSION`을 업데이트하십시오.
 - 기본 Neural TTS, 내장 보이스, 빠른 전사(Fast Transcription), Voice Live는 별도 승인 없이 사용할 수 있습니다. Custom Neural Voice, Personal Voice(인스턴트 보이스 클로닝), Custom TTS Avatar는 Microsoft [Limited Access](https://aka.ms/customneural) 승인이 필요합니다.
-- Foundry(`S0`) 계정은 이미지나 음성 API를 호출할 때 종량제 Azure 요금이 발생합니다.
+- Foundry(`S0`) 계정은 이미지, 동영상, 음성 API를 호출할 때 종량제 Azure 요금이 발생합니다.
 
 ### 리소스 정리
 
