@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added `generate_video`, `get_video_status`, and `download_video` for fal video models on Microsoft Foundry (Kling v3 Pro, LTX 2.5 Fast and Pro, MiniMax H3 Max and Max Turbo), with API key and Microsoft Entra ID authentication. New settings: `VIDEO_ENDPOINT`, `VIDEO_KEY`, and `FAL_*_DEPLOYMENT`.
 - Added the `foundry-media-mcp init` command to create or update `.env` in an interactive terminal without echoing keys. Preserves existing values and comments, asks for confirmation before saving, and restricts file permissions to 600 on Linux/macOS.
 
 ### Changed

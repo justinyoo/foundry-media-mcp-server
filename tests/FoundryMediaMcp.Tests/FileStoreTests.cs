@@ -200,6 +200,62 @@ public sealed class FileStoreTests
     }
 
     [Fact]
+    public async Task Mp4StreamIsSavedInFullWithoutOverwriting()
+    {
+        using var temp = new TestDirectory();
+        var output = temp.CreateDirectory("output");
+        var existing = Path.Combine(output, "clip.mp4");
+        await File.WriteAllTextAsync(existing, "original", TestContext.Current.CancellationToken);
+        var store = new FileStore(new FoundrySettings { OutputDir = output });
+        var video = CreateMp4(200_000);
+
+        var (path, length) = await store.SaveMp4Async(
+            "clip", "video", new UnreliableStream(video, chunk: 5), TestContext.Current.CancellationToken);
+
+        Assert.Equal(Path.Combine(output, "clip-1.mp4"), path);
+        Assert.Equal(video.Length, length);
+        Assert.Equal(video, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+        Assert.Equal("original", await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task InvalidOrInterruptedMp4StreamLeavesNoFile()
+    {
+        using var temp = new TestDirectory();
+        var output = temp.CreateDirectory("output");
+        var store = new FileStore(new FoundrySettings { OutputDir = output });
+
+        foreach (var invalid in new byte[][] { [], CreateMp4(100)[..11], new byte[100] })
+        {
+            var error = await Assert.ThrowsAsync<McpException>(() => store.SaveMp4Async(
+                "clip", "video", new MemoryStream(invalid), TestContext.Current.CancellationToken));
+            Assert.Contains("MP4", error.Message);
+        }
+
+        var interrupted = await Assert.ThrowsAsync<McpException>(() => store.SaveMp4Async(
+            "clip", "video", new UnreliableStream(CreateMp4(200_000), chunk: 65536, failAt: 131_072),
+            TestContext.Current.CancellationToken));
+        Assert.Contains("interrupted", interrupted.Message);
+        Assert.DoesNotContain("private network detail", interrupted.Message);
+        Assert.Empty(Directory.GetFiles(output));
+    }
+
+    private static byte[] CreateMp4(int length)
+    {
+        var bytes = Enumerable.Range(0, length).Select(i => (byte)i).ToArray();
+        "ftypisom"u8.CopyTo(bytes.AsSpan(4));
+        return bytes;
+    }
+
+    private sealed class UnreliableStream(byte[] content, int chunk, int failAt = int.MaxValue) : MemoryStream(content)
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Position >= failAt
+                ? throw new IOException("private network detail")
+                : base.ReadAsync(buffer[..Math.Min(chunk, buffer.Length)], cancellationToken);
+    }
+
+    [Fact]
     public void ImageExtensionMustMatchFileContents()
     {
         using var temp = new TestDirectory();

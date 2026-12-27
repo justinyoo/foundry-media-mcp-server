@@ -16,9 +16,10 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         Func<HttpRequestMessage> createRequest,
         RequestAuth auth,
         string service,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        Func<HttpResponseMessage, CancellationToken, Task<string?>>? describeError = null) =>
         RunAsync(service, (client, token) => SendWithRetryAsync(
-            client, createRequest, auth, service, followRedirects: false, token), cancellationToken);
+            client, createRequest, auth, service, followRedirects: false, describeError, token), cancellationToken);
 
     /// <summary>
     /// Streams a file that the service linked to. Credentials are sent only while every hop stays on the
@@ -30,7 +31,8 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         RequestAuth auth,
         string service,
         Func<Stream, CancellationToken, Task<T>> consume,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<HttpResponseMessage, CancellationToken, Task<string?>>? describeError = null)
     {
         EnsureSafeTarget(endpoint, source);
         RequestAuth? sourceAuth = IsSameOrigin(endpoint, source) ? auth : null;
@@ -38,7 +40,7 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         {
             using var response = await SendWithRetryAsync(
                 client, () => new HttpRequestMessage(HttpMethod.Get, source), sourceAuth, service,
-                followRedirects: true, token);
+                followRedirects: true, describeError, token);
             await using var content = await response.Content.ReadAsStreamAsync(token);
             return await consume(content, token);
         }, cancellationToken);
@@ -73,6 +75,7 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         RequestAuth? auth,
         string service,
         bool followRedirects,
+        Func<HttpResponseMessage, CancellationToken, Task<string?>>? describeError,
         CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
@@ -96,13 +99,18 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
             }
 
             var status = (int)response.StatusCode;
-            response.Dispose();
+            string? description;
+            using (response)
+            {
+                description = describeError is null ? null : await describeError(response, cancellationToken);
+            }
+
             if (status == 401 && auth is { IsEntra: true } entra)
             {
                 tokenProvider.Invalidate(entra.EntraScope!, appliedToken);
             }
 
-            var hint = status switch
+            var hint = description ?? status switch
             {
                 400 => "Check the request parameters.",
                 401 or 403 when auth is { IsEntra: true } => "Check Microsoft Entra ID sign-in, Azure RBAC roles, and custom subdomain endpoint.",

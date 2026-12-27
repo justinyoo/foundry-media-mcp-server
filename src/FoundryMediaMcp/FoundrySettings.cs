@@ -18,6 +18,9 @@ internal sealed class FoundrySettings
     public string? FoundryEndpoint { get; set; }
     public string? FoundryApiKey { get; set; }
     public string ImageDeployment { get; set; } = "MAI-Image-2.7";
+    public string? VideoEndpoint { get; set; }
+    public string? VideoKey { get; set; }
+    public IReadOnlyDictionary<VideoModel, string> VideoDeployments { get; set; } = new Dictionary<VideoModel, string>();
     public string? SpeechEndpoint { get; set; }
     public string? SpeechRegion { get; set; }
     public string? SpeechKey { get; set; }
@@ -54,6 +57,12 @@ internal sealed class FoundrySettings
             FoundryEndpoint = Get("FOUNDRY_ENDPOINT"),
             FoundryApiKey = Get("FOUNDRY_API_KEY"),
             ImageDeployment = Get("MAI_IMAGE_DEPLOYMENT") ?? "MAI-Image-2.7",
+            VideoEndpoint = Get("VIDEO_ENDPOINT"),
+            VideoKey = Get("VIDEO_KEY"),
+            VideoDeployments = VideoModelSpec.All
+                .Select(spec => (spec.Model, Name: Get(spec.DeploymentVariable)))
+                .Where(item => item.Name is not null)
+                .ToDictionary(item => item.Model, item => item.Name!),
             SpeechEndpoint = Get("SPEECH_ENDPOINT"),
             SpeechRegion = Get("SPEECH_REGION"),
             SpeechKey = Get("SPEECH_KEY"),
@@ -223,6 +232,25 @@ internal sealed class FoundrySettings
         }
 
         var key = RequireKey(FoundryApiKey, "FOUNDRY_API_KEY");
+        return (endpoint, RequestAuth.FromApiKey("api-key", key));
+    }
+
+    public (Uri Endpoint, RequestAuth Auth) RequireVideo()
+    {
+        var mode = GetAuthMode();
+        var hasOwnEndpoint = !string.IsNullOrWhiteSpace(VideoEndpoint);
+        var endpoint = hasOwnEndpoint
+            ? RequireEndpoint(VideoEndpoint, "VIDEO_ENDPOINT")
+            : RequireEndpoint(FoundryEndpoint, "VIDEO_ENDPOINT or FOUNDRY_ENDPOINT");
+        if (mode == FoundryAuthMode.Entra)
+        {
+            return (endpoint, RequestAuth.FromEntra(EntraScopes.CognitiveServices));
+        }
+
+        // A separate endpoint is usually another resource, so its requests must not carry FOUNDRY_API_KEY.
+        var key = hasOwnEndpoint
+            ? RequireKey(VideoKey, "VIDEO_KEY (required with VIDEO_ENDPOINT)")
+            : RequireKey(VideoKey ?? FoundryApiKey, "VIDEO_KEY or FOUNDRY_API_KEY");
         return (endpoint, RequestAuth.FromApiKey("api-key", key));
     }
 

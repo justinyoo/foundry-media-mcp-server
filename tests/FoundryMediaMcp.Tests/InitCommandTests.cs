@@ -10,7 +10,8 @@ public sealed class InitCommandTests
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
         var console = new FakeConsole(
-            "", "https://image.example.com", "fake-foundry-key", "", "", "koreacentral", "fake-speech-key", "", "", "y");
+            "", "https://image.example.com", "fake-foundry-key", "", "", "koreacentral", "fake-speech-key",
+            "https://video.example.com", "fake-video-key", "", "", "y");
 
         var exit = InitCommand.Run([], console, () => path);
         var settings = FoundrySettings.FromSources(_ => null, FoundrySettings.ReadEnvFile(path));
@@ -22,8 +23,11 @@ public sealed class InitCommandTests
         Assert.Equal("MAI-Image-2.7", settings.ImageDeployment);
         Assert.Equal("koreacentral", settings.SpeechRegion);
         Assert.Equal("fake-speech-key", settings.SpeechKey);
-        Assert.Equal([false, false, true, false, false, false, true, false, false, false], console.SecretReads);
+        Assert.Equal("https://video.example.com", settings.VideoEndpoint);
+        Assert.Equal("fake-video-key", settings.VideoKey);
+        Assert.Equal([false, false, true, false, false, false, true, false, true, false, false, false], console.SecretReads);
         Assert.DoesNotContain("fake-foundry-key", console.Output);
+        Assert.DoesNotContain("fake-video-key", console.Output);
         Assert.DoesNotContain("fake-speech-key", console.Output);
         Assert.Contains(path, console.Output);
         Assert.Empty(console.Errors);
@@ -49,6 +53,7 @@ public sealed class InitCommandTests
             "",
             "https://example.cognitiveservices.azure.com",
             resourceId,
+            "https://video.example.com",
             "",
             "",
             "y");
@@ -69,7 +74,9 @@ public sealed class InitCommandTests
         Assert.DoesNotContain("existing-secret-key", console.Output);
         Assert.DoesNotContain("FOUNDRY_API_KEY [", console.Output);
         Assert.DoesNotContain("SPEECH_KEY [", console.Output);
+        Assert.DoesNotContain("VIDEO_KEY [", console.Output);
         Assert.DoesNotContain("SPEECH_REGION [", console.Output);
+        Assert.Equal("https://video.example.com", settings.VideoEndpoint);
     }
 
     [Fact]
@@ -84,7 +91,7 @@ public sealed class InitCommandTests
             FOUNDRY_API_KEY='existing-secret' # keep this note
             SPEECH_KEY=old-speech-secret
             """);
-        var console = new FakeConsole("", "", "", "", "", "koreacentral", "!clear", "", "", "yes");
+        var console = new FakeConsole("", "", "", "", "", "koreacentral", "!clear", "", "", "", "", "yes");
 
         Assert.Equal(0, InitCommand.Run([], console, () => path));
 
@@ -161,7 +168,7 @@ public sealed class InitCommandTests
     {
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
-        var console = new FakeConsole("", "", value, "replacement-key", "", "", "", "", "", "", "y");
+        var console = new FakeConsole("", "", value, "replacement-key", "", "", "", "", "", "", "", "", "y");
 
         Assert.Equal(0, InitCommand.Run([], console, () => path));
 
@@ -179,7 +186,7 @@ public sealed class InitCommandTests
         var path = Path.Combine(temp.Path, ".env");
         File.WriteAllText(path, "# original\r\nSPEECH_REGION=koreacentral\r\n");
         var original = File.ReadAllBytes(path);
-        var console = new FakeConsole("", "", "", "", "", "eastus", "", "", "", response);
+        var console = new FakeConsole("", "", "", "", "", "eastus", "", "", "", "", "", response);
 
         Assert.Equal(0, InitCommand.Run([], console, () => path));
 
@@ -210,7 +217,7 @@ public sealed class InitCommandTests
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
         File.WriteAllText(path, "SPEECH_REGION=original");
-        var console = new FakeConsole("", "", "", "", "", "eastus", "", "", "", "y")
+        var console = new FakeConsole("", "", "", "", "", "eastus", "", "", "", "", "", "y")
         {
             BeforeConfirmation = () => File.WriteAllText(path, "SPEECH_REGION=external")
         };
@@ -245,7 +252,7 @@ public sealed class InitCommandTests
     {
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, "missing", ".env");
-        var console = new FakeConsole("", "", "fake-key", "", "", "", "", "", "", "y");
+        var console = new FakeConsole("", "", "fake-key", "", "", "", "", "", "", "", "", "y");
 
         Assert.Equal(1, InitCommand.Run([], console, () => path));
 
@@ -305,6 +312,8 @@ public sealed class InitCommandTests
         foreach (var name in new[]
         {
             "FOUNDRY_AUTH_MODE", "FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY", "MAI_IMAGE_DEPLOYMENT",
+            "VIDEO_ENDPOINT", "VIDEO_KEY", "FAL_KLING_V3_PRO_DEPLOYMENT", "FAL_LTX_2_5_FAST_DEPLOYMENT",
+            "FAL_LTX_2_5_PRO_DEPLOYMENT", "FAL_MINIMAX_H3_MAX_DEPLOYMENT", "FAL_MINIMAX_H3_MAX_TURBO_DEPLOYMENT",
             "SPEECH_ENDPOINT", "SPEECH_REGION", "SPEECH_KEY", "SPEECH_RESOURCE_ID",
             "OUTPUT_DIR", "INPUT_ROOT",
             "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET",

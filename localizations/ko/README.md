@@ -2,7 +2,7 @@
 
 [English](../../README.md) | 한국어
 
-Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬 stdio MCP 서버입니다. 별도의 스킬 없이 이미지를 생성하거나 편집하고, 음성을 합성하거나 전사하며, 사용 가능한 음성 목록을 조회할 수 있습니다.
+Microsoft Foundry의 MAI 이미지 모델과 fal 동영상 모델, Azure Speech를 사용하는 로컬 stdio MCP 서버입니다. 별도의 스킬 없이 이미지를 생성하거나 편집하고, 동영상을 생성하고, 음성을 합성하거나 전사하며, 사용 가능한 음성 목록을 조회할 수 있습니다.
 
 ## 사전 준비
 
@@ -78,9 +78,14 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 |---|---|
 | `generate_image` | 프롬프트로 PNG 이미지를 생성합니다. |
 | `edit_image` | PNG 또는 JPEG 이미지 1~5개를 편집하거나 조합해 PNG로 저장합니다. |
+| `generate_video` | 텍스트나 이미지로 동영상 생성 작업을 시작하고 작업 ID를 반환합니다. |
+| `get_video_status` | 동영상 작업의 상태를 조회합니다. |
+| `download_video` | 완료된 동영상 작업의 MP4를 저장합니다. |
 | `text_to_speech` | 텍스트를 MP3 또는 WAV 오디오 파일로 합성합니다. |
 | `list_voices` | 특정 로케일(Locale)에서 사용할 수 있는 Azure Speech 음성 목록을 조회합니다. |
 | `speech_to_text` | 빠른 전사(Fast Transcription) API로 로컬 오디오 파일을 전사합니다. |
+
+동영상 도구를 사용하려면 fal 모델 배포가 필요하며, 기본 `azd` 구성에는 포함되지 않습니다. 데이터가 Microsoft 외부의 fal로 전송된다는 점을 비롯한 사전 준비 사항은 [동영상 API](docs/configuration.md#동영상-api)를 참고하십시오.
 
 기본값, 지원 형식과 제한 사항, 파일 경로 제한 및 재시도 정책은 [도구와 동작](docs/tools.md)을 참고하십시오.
 

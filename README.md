@@ -2,7 +2,7 @@
 
 English | [한국어](localizations/ko/README.md)
 
-A local stdio MCP server powered by Microsoft Foundry MAI image models and Azure Speech. Generate or edit images, synthesize or transcribe speech, and list available voices without separate skills.
+A local stdio MCP server powered by Microsoft Foundry MAI image models, fal video models on Microsoft Foundry, and Azure Speech. Generate or edit images, generate videos, synthesize or transcribe speech, and list available voices without separate skills.
 
 ## Prerequisites
 
@@ -78,9 +78,14 @@ See [Copilot Setup](docs/copilot-setup.md) for running from source (`dotnet run`
 |---|---|
 | `generate_image` | Generate a PNG image from a prompt |
 | `edit_image` | Edit or combine 1–5 PNG or JPEG images and save a PNG |
+| `generate_video` | Start a text-to-video or image-to-video job and return a job ID |
+| `get_video_status` | Check the status of a video job |
+| `download_video` | Save the MP4 of a completed video job |
 | `text_to_speech` | Synthesize text to an MP3 or WAV audio file |
 | `list_voices` | List available Azure Speech voices for a locale |
 | `speech_to_text` | Transcribe a local audio file with Fast Transcription |
+
+The video tools need a fal model deployment, which is not part of the default `azd` setup. See [Video API](docs/configuration.md#video-api) for prerequisites, including sending data to fal outside Microsoft.
 
 See [Tools and Behavior](docs/tools.md) for defaults, supported formats and limits, file path restrictions, and retry policies.
 

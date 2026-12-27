@@ -6,12 +6,14 @@ internal static class InitCommand
 {
     private static readonly (string Name, bool Secret, string Hint)[] ApiKeyFields =
     [
-        ("FOUNDRY_ENDPOINT", false, "optional image HTTPS endpoint"),
-        ("FOUNDRY_API_KEY", true, "optional image key; also used when SPEECH_KEY is empty"),
+        ("FOUNDRY_ENDPOINT", false, "optional image and video HTTPS endpoint"),
+        ("FOUNDRY_API_KEY", true, "optional image and video key; also used when SPEECH_KEY is empty"),
         ("MAI_IMAGE_DEPLOYMENT", false, "empty uses MAI-Image-2.7"),
         ("SPEECH_ENDPOINT", false, "optional Speech HTTPS endpoint"),
         ("SPEECH_REGION", false, "used when SPEECH_ENDPOINT is empty"),
         ("SPEECH_KEY", true, "empty uses FOUNDRY_API_KEY"),
+        ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
+        ("VIDEO_KEY", true, "required with VIDEO_ENDPOINT; otherwise empty uses FOUNDRY_API_KEY"),
         ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
         ("INPUT_ROOT", false, "optional absolute input directory")
     ];
@@ -19,10 +21,11 @@ internal static class InitCommand
     private static readonly (string Name, bool Secret, string Hint)[] EntraFields =
     [
         ("AZURE_TENANT_ID", false, "optional Microsoft Entra tenant ID; empty uses CLI default"),
-        ("FOUNDRY_ENDPOINT", false, "optional image HTTPS endpoint"),
+        ("FOUNDRY_ENDPOINT", false, "optional image and video HTTPS endpoint"),
         ("MAI_IMAGE_DEPLOYMENT", false, "empty uses MAI-Image-2.7"),
         ("SPEECH_ENDPOINT", false, "Speech custom subdomain HTTPS endpoint; required for Speech with Entra ID"),
         ("SPEECH_RESOURCE_ID", false, "optional Speech ARM resource ID for TTS aad# bearer format"),
+        ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
         ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
         ("INPUT_ROOT", false, "optional absolute input directory")
     ];
@@ -60,7 +63,8 @@ internal static class InitCommand
             var isEntra = authMode.Equals("entra", StringComparison.OrdinalIgnoreCase);
             if (isEntra
                 && (!string.IsNullOrEmpty(document.Values.GetValueOrDefault("FOUNDRY_API_KEY"))
-                    || !string.IsNullOrEmpty(document.Values.GetValueOrDefault("SPEECH_KEY"))))
+                    || !string.IsNullOrEmpty(document.Values.GetValueOrDefault("SPEECH_KEY"))
+                    || !string.IsNullOrEmpty(document.Values.GetValueOrDefault("VIDEO_KEY"))))
             {
                 console.WriteLine("Note: Existing API key entries in .env are unused when FOUNDRY_AUTH_MODE=entra.");
             }

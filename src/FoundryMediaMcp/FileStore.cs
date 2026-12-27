@@ -5,6 +5,7 @@ namespace FoundryMediaMcp;
 internal sealed class FileStore(FoundrySettings settings)
 {
     private const long AudioLimitBytes = 500_000_000;
+    private const int Mp4HeaderBytes = 12;
 
     public string ResolveInput(string path)
     {
@@ -185,6 +186,45 @@ internal sealed class FileStore(FoundrySettings settings)
         CancellationToken cancellationToken) =>
         SaveAsync(fileName, prefix, extension,
             async (stream, token) => await stream.WriteAsync(bytes, token), cancellationToken);
+
+    /// <summary>Streams an MP4 into OUTPUT_DIR and removes it again if it is invalid or incomplete.</summary>
+    public async Task<(string Path, long Length)> SaveMp4Async(
+        string? fileName,
+        string prefix,
+        Stream source,
+        CancellationToken cancellationToken)
+    {
+        long length = 0;
+        var path = await SaveAsync(fileName, prefix, ".mp4", async (stream, token) =>
+        {
+            var buffer = new byte[81920];
+            var read = await ReadAsync(buffer, minimum: Mp4HeaderBytes, token);
+            if (read < Mp4HeaderBytes || !buffer.AsSpan(4, 4).SequenceEqual("ftyp"u8))
+            {
+                throw new McpException("The video service did not return an MP4 file.");
+            }
+
+            while (read > 0)
+            {
+                await stream.WriteAsync(buffer.AsMemory(0, read), token);
+                length += read;
+                read = await ReadAsync(buffer, minimum: 1, token);
+            }
+        }, cancellationToken);
+        return (path, length);
+
+        async Task<int> ReadAsync(byte[] buffer, int minimum, CancellationToken token)
+        {
+            try
+            {
+                return await source.ReadAtLeastAsync(buffer, minimum, throwOnEndOfStream: false, token);
+            }
+            catch (IOException)
+            {
+                throw new McpException("The video download was interrupted. Try download_video again.");
+            }
+        }
+    }
 
     private async Task<string> SaveAsync(
         string? fileName,

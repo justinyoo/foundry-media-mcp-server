@@ -29,12 +29,14 @@ builder.Services.AddHttpClient(ApiHttp.ClientName, client =>
 
 builder.Services
     .AddMcpServer(options => options.ServerInstructions = """
-        Image and speech tools backed by Microsoft Foundry and Azure Speech.
+        Image, video, and speech tools backed by Microsoft Foundry and Azure Speech.
+        Video generation takes minutes: call generate_video, poll get_video_status, then call download_video.
         Generated files are saved in OUTPUT_DIR; tools return absolute file paths.
         Input files must be inside INPUT_ROOT or OUTPUT_DIR. Request inline image previews only when needed.
         """)
     .WithStdioServerTransport()
     .WithTools<ImageTools>(serializerOptions: ToolJson.Mcp)
+    .WithTools<VideoTools>(serializerOptions: ToolJson.Mcp)
     .WithTools<SpeechTools>(serializerOptions: ToolJson.Mcp);
 
 await builder.Build().RunAsync();

@@ -6,12 +6,14 @@ Always use `/` as the path separator in documentation and commands regardless of
 
 ## 1. Project Overview
 
-A .NET 11 stdio MCP server that exposes Microsoft Foundry image and speech APIs as MCP tools.
+A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and speech APIs as MCP tools.
 
 | Path | Role |
 | --- | --- |
 | `src/FoundryMediaMcp/Program.cs` | Host setup, logging, and MCP tool registration |
 | `src/FoundryMediaMcp/ImageTools.cs` | `generate_image` and `edit_image` tools |
+| `src/FoundryMediaMcp/VideoTools.cs` | `generate_video`, `get_video_status`, and `download_video` tools |
+| `src/FoundryMediaMcp/VideoModelSpec.cs` | fal video model routes, deployment names, limits, and job ID format |
 | `src/FoundryMediaMcp/SpeechTools.cs` | `text_to_speech`, `list_voices`, and `speech_to_text` tools |
 | `src/FoundryMediaMcp/FoundrySettings.cs` | Environment variable loading and validation |
 | `src/FoundryMediaMcp/EntraTokenProvider.cs` | Per-scope Microsoft Entra ID token provider and request authentication models |

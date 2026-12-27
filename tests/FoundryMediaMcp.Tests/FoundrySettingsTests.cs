@@ -56,6 +56,36 @@ public sealed class FoundrySettingsTests
         Assert.Equal("https://example.cognitiveservices.azure.com/", sttEndpoint.AbsoluteUri);
     }
 
+    [Fact]
+    public void VideoFallsBackToFoundrySettingsButNeverSendsTheFoundryKeyToASeparateEndpoint()
+    {
+        var settings = new FoundrySettings
+        {
+            FoundryEndpoint = "https://foundry.services.ai.azure.com",
+            FoundryApiKey = "foundry-key"
+        };
+        var (endpoint, auth) = settings.RequireVideo();
+        Assert.Equal("https://foundry.services.ai.azure.com/", endpoint.AbsoluteUri);
+        Assert.Equal("api-key", auth.HeaderName);
+        Assert.Equal("foundry-key", auth.ApiKey);
+
+        settings.VideoEndpoint = "https://video.services.ai.azure.com";
+        var error = Assert.Throws<McpException>(() => settings.RequireVideo());
+        Assert.Contains("VIDEO_KEY", error.Message);
+
+        settings.VideoKey = "video-key";
+        (endpoint, auth) = settings.RequireVideo();
+        Assert.Equal("https://video.services.ai.azure.com/", endpoint.AbsoluteUri);
+        Assert.Equal("video-key", auth.ApiKey);
+
+        settings.AuthMode = "entra";
+        settings.VideoKey = null;
+        (endpoint, auth) = settings.RequireVideo();
+        Assert.Equal("https://video.services.ai.azure.com/", endpoint.AbsoluteUri);
+        Assert.Equal(EntraScopes.CognitiveServices, auth.EntraScope);
+        Assert.Null(auth.ApiKey);
+    }
+
     [Theory]
     [InlineData(null, false)]
     [InlineData("", false)]
