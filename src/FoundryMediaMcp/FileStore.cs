@@ -172,10 +172,34 @@ internal sealed class FileStore(FoundrySettings settings)
         }
     }
 
+    /// <summary>Confirms that a result can be saved. Call this before any request that is billed.</summary>
     public void ValidateOutput(string? fileName, string prefix)
     {
-        _ = settings.RequireOutputDirectory();
         _ = OutputStem(fileName, prefix);
+        var probe = Path.Combine(PrepareOutputDirectory(), $".write-test-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            using var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1,
+                FileOptions.DeleteOnClose);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new McpException("OUTPUT_DIR is not writable.");
+        }
+    }
+
+    private string PrepareOutputDirectory()
+    {
+        var output = settings.RequireOutputDirectory();
+        try
+        {
+            Directory.CreateDirectory(output);
+            return ResolveExistingPath(output);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            throw new McpException("OUTPUT_DIR cannot be created or accessed safely.");
+        }
     }
 
     public Task<string> SaveAsync(
@@ -233,17 +257,7 @@ internal sealed class FileStore(FoundrySettings settings)
         Func<Stream, CancellationToken, Task> writeAsync,
         CancellationToken cancellationToken)
     {
-        var output = settings.RequireOutputDirectory();
-        try
-        {
-            Directory.CreateDirectory(output);
-            output = ResolveExistingPath(output);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            throw new McpException("OUTPUT_DIR cannot be created or accessed safely.");
-        }
-
+        var output = PrepareOutputDirectory();
         var stem = OutputStem(fileName, prefix);
         for (var suffix = 0; ; suffix++)
         {

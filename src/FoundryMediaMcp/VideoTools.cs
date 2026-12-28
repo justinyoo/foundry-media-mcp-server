@@ -27,6 +27,8 @@ internal sealed class VideoTools(ApiHttp http, FoundrySettings settings, FileSto
         CancellationToken cancellationToken = default)
     {
         var spec = VideoModelSpec.Get(model);
+        // download_video saves the file later, but a bad folder must be found before the job is billed.
+        files.ValidateOutput(fileName: null, "video");
         var image = string.IsNullOrWhiteSpace(imagePath) ? null : await ReadImageAsync(imagePath, cancellationToken);
         var deployment = settings.VideoDeployments.GetValueOrDefault(model, spec.DefaultDeployment);
         var body = spec.CreateRequest(deployment, prompt, image, durationSeconds, resolution, aspectRatio, generateAudio);

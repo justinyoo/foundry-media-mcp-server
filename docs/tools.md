@@ -29,6 +29,7 @@ Generation usually takes 1–5 minutes, so it is split into three calls: start a
 - When `resolution` or `aspectRatio` is omitted, the service uses the model's default. Price depends on the model, length, and resolution.
 - `imagePath` accepts a PNG or JPEG file of up to 10 MB and uses it as the first frame. With an image, only the LTX models accept `aspectRatio` (including `auto`); the other models follow the shape of the image.
 - Videos include sound unless `generateAudio` is `false`. The MiniMax models always add sound, so they reject `false`.
+- `generate_video` checks that `OUTPUT_DIR` is writable before it starts the job, so a wrong folder does not cost anything.
 - Every `generate_video` call starts a new billable job, even if the video is never downloaded. If the call fails with a timeout or network error, the job may still have started.
 - Download finished videos soon, because the service may delete them later.
 - Sora, reference-to-video, end frames, multi-shot prompts, and job cancellation are not supported.

@@ -216,6 +216,32 @@ public sealed class VideoToolsTests
         Assert.DoesNotContain(Private, await client.StopAsync());
     }
 
+    [Fact]
+    public async Task UnusableOutputFolderIsReportedBeforeTheJobIsBilled()
+    {
+        using var temp = new TestDirectory();
+        var file = Path.Combine(temp.Path, "not-a-folder");
+        await File.WriteAllTextAsync(file, "", TestContext.Current.CancellationToken);
+        await using var mock = new MockAzureServer(_ => Job("IN_QUEUE"));
+        foreach (var output in new[] { "relative/folder", file })
+        {
+            await using var client = await StartAsync(mock, output);
+
+            var error = await client.CallToolAsync("generate_video", new { prompt = "boat", model = "Ltx25Fast" });
+
+            Assert.True(IsError(error));
+            Assert.Contains("OUTPUT_DIR", Text(error));
+        }
+
+        Assert.Empty(mock.Requests);
+
+        var usable = Path.Combine(temp.Path, "new", "folder");
+        await using var working = await StartAsync(mock, usable);
+        var submitted = await working.CallToolAsync("generate_video", new { prompt = "boat", model = "Ltx25Fast" });
+        Assert.False(IsError(submitted), Text(submitted));
+        Assert.Empty(Directory.GetFileSystemEntries(usable));
+    }
+
     [Theory]
     [InlineData(nameof(VideoModel.KlingV3Pro), "\"5\"", "start_image_url", false)]
     [InlineData(nameof(VideoModel.Ltx25Fast), "6", "image_url", false)]
