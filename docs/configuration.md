@@ -164,7 +164,9 @@ Each model is deployed under its default name with capacity `2` (2 requests per 
 
 ### Connect Outputs to `.env`
 
-Read non-secret outputs from the initialized `foundry-media-mcp-server` directory:
+Run `fmmcp init` from the initialized `foundry-media-mcp-server` directory. It reads the non-secret outputs of the current `azd` environment and offers them as defaults. See [Interactive Setup with `init`](#interactive-setup-with-init).
+
+To copy the values yourself, list them with:
 
 ```bash
 cd foundry-media-mcp-server
@@ -213,7 +215,8 @@ At startup, the server reads a `.env` file once to fill in missing or empty sett
 Run `fmmcp init` in an interactive terminal (pipes and redirected input/output are not supported) to create or update `.env`. See the [Quickstart](../README.md#quickstart) or [Copilot Setup](copilot-setup.md#building-and-publishing-from-source) for command examples. To configure `.env` manually, copy [`.env.example`](../src/FoundryMediaMcp/.env.example) to `~/.fmmcp/.env`.
 
 - **Target file**: Creates or updates `~/.fmmcp/.env`. If that file does not exist yet but an earlier version left a `.env` next to the executable, in the project directory, or in `~/foundry-media-mcp`, `init` starts from its values and leaves the old file unchanged. When `FOUNDRY_MEDIA_MCP_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
-- **Prompts and saving**: `init` first prompts for `FOUNDRY_AUTH_MODE` (`apikey` or `entra`; empty uses `apikey`) and then shows only the fields relevant to the selected mode (skipping API key and `SPEECH_REGION` prompts in `entra` mode). Each prompt shows `(Enter: keep, !clear: clear)`. Configure only the image, video, or speech settings you need. fal deployment names are not prompted for; add them to the file directly if yours differ from the defaults. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
+- **Defaults from `azd`**: `init` runs `azd env get-values` in the current directory and offers these values as defaults: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION`, `SPEECH_RESOURCE_ID`, and `VIDEO_ENDPOINT`. Values already saved in `.env` are kept; if any of them differ, `init` asks once whether to use the `azd` values instead. When `DISABLE_LOCAL_AUTH` is `true`, the default authentication mode is `entra`. API keys are never read from `azd`. If `azd` is not installed or the directory has no environment, `init` continues without these defaults.
+- **Prompts and saving**: `init` first prompts for `FOUNDRY_AUTH_MODE` (`apikey` or `entra`; empty uses `apikey`) and then shows only the fields relevant to the selected mode (skipping API key and `SPEECH_REGION` prompts in `entra` mode). Each prompt shows the current or suggested value and `(Enter: keep, !clear: clear)`. Configure only the image, video, or speech settings you need. fal deployment names are not prompted for; add them to the file directly if yours differ from the defaults. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
 - **Folders**: `OUTPUT_DIR` and `INPUT_ROOT` are saved as absolute paths. `init` shows the converted path and asks again if a path is not valid.
 - **Syntax and validation**: Existing comments and other variables are preserved, while unsupported syntax (such as multiline values or `export`) fails without modifying the file. Values containing newlines, control characters, leading or trailing whitespace (trimmed on read), or content that cannot round-trip back to the same value are rejected and must be re-entered.
 

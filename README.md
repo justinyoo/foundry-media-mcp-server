@@ -39,15 +39,17 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 ### 3. Initialize settings
 
-Run initial setup using the installed executable. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). Settings are saved to `~/.fmmcp/.env`, where the server reads them. This command does not start the MCP server or call any Azure APIs.
+Run initial setup from the folder that `azd` created. `init` reads the endpoints of your `azd` environment and offers them as defaults, so you can press Enter to accept each value or type a different one. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). Settings are saved to `~/.fmmcp/.env`, where the server reads them. This command does not start the MCP server or call any Azure APIs.
 
 ```powershell
 # Windows
+cd foundry-media-mcp-server
 & "$HOME/.fmmcp/bin/fmmcp.exe" init
 ```
 
 ```bash
 # macOS/Linux
+cd foundry-media-mcp-server
 "$HOME/.fmmcp/bin/fmmcp" init
 ```
 

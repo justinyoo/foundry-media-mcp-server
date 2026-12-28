@@ -39,15 +39,17 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 ### 3. 설정 초기화
 
-설치한 실행 파일로 초기 설정을 진행합니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 설정은 `~/.fmmcp/.env`에 저장되며 서버도 이 파일을 읽습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
+`azd`가 만든 폴더에서 초기 설정을 진행합니다. `init`이 `azd` 환경의 엔드포인트를 읽어 기본값으로 보여 주므로, 각 값은 Enter를 눌러 그대로 쓰거나 다른 값을 입력해 바꿀 수 있습니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 설정은 `~/.fmmcp/.env`에 저장되며 서버도 이 파일을 읽습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
 
 ```powershell
 # Windows
+cd foundry-media-mcp-server
 & "$HOME/.fmmcp/bin/fmmcp.exe" init
 ```
 
 ```bash
 # macOS/Linux
+cd foundry-media-mcp-server
 "$HOME/.fmmcp/bin/fmmcp" init
 ```
 

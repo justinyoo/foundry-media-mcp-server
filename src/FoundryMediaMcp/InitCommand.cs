@@ -31,7 +31,11 @@ internal static class InitCommand
         ("INPUT_ROOT", false, "optional input directory; absolute path or ~")
     ];
 
-    internal static int Run(string[] args, IInitConsole console, Func<InitPaths>? resolvePaths = null)
+    internal static int Run(
+        string[] args,
+        IInitConsole console,
+        Func<InitPaths>? resolvePaths = null,
+        Func<AzdEnvironment?>? readAzd = null)
     {
         if (args.Length != 0)
         {
@@ -65,7 +69,17 @@ internal static class InitCommand
 
             console.WriteLine("Escape or Ctrl+C cancels without saving.");
             console.WriteLine("Process environment variables still take precedence over this file.");
-            var authMode = PromptAuthMode(document, console);
+            var azd = readAzd?.Invoke();
+            if (azd is not null)
+            {
+                console.WriteLine($"Found the azd environment '{azd.Name}'. Its values are offered as defaults; change any of them as you go.");
+            }
+            else if (readAzd is not null)
+            {
+                console.WriteLine("No azd environment found. To fill in values automatically, run init from your azd project folder.");
+            }
+
+            var authMode = PromptAuthMode(document, console, azd);
             values["FOUNDRY_AUTH_MODE"] = authMode;
 
             var isEntra = authMode.Equals("entra", StringComparison.OrdinalIgnoreCase);
@@ -78,13 +92,28 @@ internal static class InitCommand
             }
 
             var fields = isEntra ? EntraFields : ApiKeyFields;
+            var replaceSaved = azd is not null && ConfirmReplacingSavedValues(document, console, azd, fields);
+            if (azd is not null && !isEntra)
+            {
+                console.WriteLine("azd does not provide API keys. Copy them from the Azure portal or 'az cognitiveservices account keys list'.");
+            }
+
             foreach (var (name, secret, hint) in fields)
             {
                 var current = document.Values.GetValueOrDefault(name, "");
+                var fromAzd = false;
+                if (!secret && azd?.Values.GetValueOrDefault(name) is { } suggested
+                    && suggested != current && (current.Length == 0 || replaceSaved))
+                {
+                    current = suggested;
+                    fromAzd = true;
+                }
+
                 var display = secret ? (current.Length == 0 ? "empty" : "set, hidden") : current;
+                var (source, enter) = fromAzd ? (" from azd", "use") : ("", "keep");
                 while (true)
                 {
-                    console.WriteLine($"{name} [{display}] ({hint}) (Enter: keep, !clear: clear)");
+                    console.WriteLine($"{name} [{display}]{source} ({hint}) (Enter: {enter}, !clear: clear)");
                     var input = console.ReadLine(secret);
                     if (input is null)
                     {
@@ -129,8 +158,7 @@ internal static class InitCommand
                 throw new OperationCanceledException();
             }
 
-            if (!confirmation.Equals("y", StringComparison.OrdinalIgnoreCase)
-                && !confirmation.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            if (!IsYes(confirmation))
             {
                 console.WriteLine("Not saved.");
                 return 0;
@@ -159,9 +187,39 @@ internal static class InitCommand
         }
     }
 
-    private static string PromptAuthMode(EnvFileDocument document, IInitConsole console)
+    private static bool ConfirmReplacingSavedValues(
+        EnvFileDocument document,
+        IInitConsole console,
+        AzdEnvironment azd,
+        (string Name, bool Secret, string Hint)[] fields)
+    {
+        var different = fields.Select(field => field.Name)
+            .Where(name => azd.Values.TryGetValue(name, out var value)
+                && document.Values.GetValueOrDefault(name, "") is { Length: > 0 } saved
+                && saved != value)
+            .ToArray();
+        if (different.Length == 0)
+        {
+            return false;
+        }
+
+        console.WriteLine($"Saved settings differ from azd: {string.Join(", ", different)}. Use the azd values as defaults instead? [y/N]");
+        return IsYes(console.ReadLine(secret: false) ?? throw new OperationCanceledException());
+    }
+
+    private static bool IsYes(string input) =>
+        input.Equals("y", StringComparison.OrdinalIgnoreCase) || input.Equals("yes", StringComparison.OrdinalIgnoreCase);
+
+    private static string PromptAuthMode(EnvFileDocument document, IInitConsole console, AzdEnvironment? azd)
     {
         var current = document.Values.GetValueOrDefault("FOUNDRY_AUTH_MODE", "");
+        if (current.Length == 0
+            && string.Equals(azd?.Values.GetValueOrDefault(AzdEnvironment.DisableLocalAuth), "true", StringComparison.OrdinalIgnoreCase))
+        {
+            console.WriteLine("The azd environment turns off API keys, so the default is entra.");
+            current = "entra";
+        }
+
         while (true)
         {
             console.WriteLine($"FOUNDRY_AUTH_MODE [{current}] (apikey or entra; empty uses apikey) (Enter: keep, !clear: clear)");

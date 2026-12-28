@@ -178,6 +178,93 @@ public sealed class InitCommandTests
     }
 
     [Fact]
+    public void AzdValuesBecomeDefaultsThatCanBeAcceptedChangedOrCleared()
+    {
+        using var temp = new TestDirectory();
+        var path = Path.Combine(temp.Path, ".env");
+        var azd = AzdEnvironment.Parse("""
+            {"AZURE_ENV_NAME":"media","DISABLE_LOCAL_AUTH":"true","AZURE_TENANT_ID":"contoso.onmicrosoft.com",
+             "FOUNDRY_ENDPOINT":"https://image.example.com","MAI_IMAGE_DEPLOYMENT":"MAI-Image-2.7",
+             "SPEECH_ENDPOINT":"https://speech.example.com","SPEECH_RESOURCE_ID":"/subscriptions/s","VIDEO_ENDPOINT":"",
+             "FOUNDRY_API_KEY":"azd-secret","OUTPUT_DIR":"/from/azd"}
+            """);
+        var console = new FakeConsole("", "", "", "my-image", "", "!clear", "", "", "", "y");
+
+        Assert.Equal(0, InitCommand.Run([], console, () => new(path), () => azd));
+
+        var values = FoundrySettings.ReadEnvFile(path);
+        Assert.Equal("entra", values["FOUNDRY_AUTH_MODE"]);
+        Assert.Equal("contoso.onmicrosoft.com", values["AZURE_TENANT_ID"]);
+        Assert.Equal("https://image.example.com", values["FOUNDRY_ENDPOINT"]);
+        Assert.Equal("my-image", values["MAI_IMAGE_DEPLOYMENT"]);
+        Assert.Equal("https://speech.example.com", values["SPEECH_ENDPOINT"]);
+        Assert.Equal("", values["SPEECH_RESOURCE_ID"]);
+        Assert.Equal("", values["VIDEO_ENDPOINT"]);
+        Assert.Equal("", values["OUTPUT_DIR"]);
+        Assert.DoesNotContain("FOUNDRY_API_KEY", values.Keys);
+        Assert.Contains("Found the azd environment 'media'", console.Output);
+        Assert.Contains("FOUNDRY_ENDPOINT [https://image.example.com] from azd", console.Output);
+        Assert.DoesNotContain("azd-secret", console.Output);
+    }
+
+    [Theory]
+    [InlineData("", "https://saved.example.com")]
+    [InlineData("y", "https://azd.example.com")]
+    public void SavedValuesAreReplacedByAzdOnlyAfterConfirmation(string answer, string expected)
+    {
+        using var temp = new TestDirectory();
+        var path = Path.Combine(temp.Path, ".env");
+        File.WriteAllText(path, "FOUNDRY_AUTH_MODE=entra\nFOUNDRY_ENDPOINT=https://saved.example.com\n");
+        var azd = AzdEnvironment.Parse(
+            """{"FOUNDRY_ENDPOINT":"https://azd.example.com","VIDEO_ENDPOINT":"https://video.example.com"}""");
+        var console = new FakeConsole("", answer, "", "", "", "", "", "", "", "", "y");
+
+        Assert.Equal(0, InitCommand.Run([], console, () => new(path), () => azd));
+
+        var values = FoundrySettings.ReadEnvFile(path);
+        Assert.Equal(expected, values["FOUNDRY_ENDPOINT"]);
+        Assert.Equal("https://video.example.com", values["VIDEO_ENDPOINT"]);
+        Assert.Contains("Saved settings differ from azd: FOUNDRY_ENDPOINT.", console.Output);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("[]")]
+    [InlineData("not json")]
+    [InlineData("""{"AZURE_TENANT_ID":"from-another-app"}""")]
+    [InlineData("""{"FOUNDRY_ENDPOINT":"https://example.com\u001b[2J"}""")]
+    public void UnusableAzdOutputIsIgnored(string output) => Assert.Null(AzdEnvironment.Parse(output));
+
+    [Fact]
+    public void AzdIsRunInTheProjectFolderAndItsFailuresAreIgnored()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var temp = new TestDirectory();
+        var bin = temp.CreateDirectory("bin");
+        var project = temp.CreateDirectory("project");
+        Assert.Null(AzdEnvironment.Read(bin, project));
+
+        var azd = Path.Combine(bin, "azd");
+        File.WriteAllText(azd, """
+            #!/bin/sh
+            [ -f here ] || { echo "ERROR: no project exists"; exit 1; }
+            echo "WARNING: update available" >&2
+            printf '{"AZURE_ENV_NAME":"%s","FOUNDRY_ENDPOINT":"https://example.com"}' "$*"
+            """.ReplaceLineEndings("\n"));
+        File.SetUnixFileMode(azd, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        Assert.Null(AzdEnvironment.Read(bin, project));
+
+        File.WriteAllText(Path.Combine(project, "here"), "");
+        var environment = AzdEnvironment.Read($"relative{Path.PathSeparator}{bin}", project);
+        Assert.Equal("env get-values --output json --no-prompt", environment?.Name);
+        Assert.Equal("https://example.com", environment?.Values["FOUNDRY_ENDPOINT"]);
+    }
+
+    [Fact]
     public void FoldersAreSavedAsAbsolutePathsAndInvalidOnesAreAskedAgain()
     {
         using var temp = new TestDirectory();

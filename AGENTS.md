@@ -16,6 +16,8 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `src/FoundryMediaMcp/VideoModelSpec.cs` | fal video model routes, deployment names, limits, and job ID format |
 | `src/FoundryMediaMcp/SpeechTools.cs` | `text_to_speech`, `list_voices`, and `speech_to_text` tools |
 | `src/FoundryMediaMcp/FoundrySettings.cs` | Environment variable loading and validation |
+| `src/FoundryMediaMcp/InitCommand.cs` | Interactive `init` command that writes `~/.fmmcp/.env` |
+| `src/FoundryMediaMcp/AzdEnvironment.cs` | `azd` environment values used as `init` defaults |
 | `src/FoundryMediaMcp/EntraTokenProvider.cs` | Per-scope Microsoft Entra ID token provider and request authentication models |
 | `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
 | `src/FoundryMediaMcp/FileStore.cs` | Input path restrictions and output file saving |

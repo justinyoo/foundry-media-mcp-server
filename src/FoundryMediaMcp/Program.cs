@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 if (args.Length > 0 && args[0] == "init")
 {
-    Environment.ExitCode = InitCommand.Run(args[1..], new TerminalInitConsole());
+    Environment.ExitCode = InitCommand.Run(args[1..], new TerminalInitConsole(), readAzd: AzdEnvironment.Read);
     return;
 }
 
