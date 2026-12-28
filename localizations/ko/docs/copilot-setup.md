@@ -28,6 +28,8 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
+컴퓨터의 아키텍처가 다르면 런타임 식별자(`win-x64`, `linux-x64`, `osx-arm64`)를 바꿔서 실행합니다. 지원하는 런타임 식별자는 `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`입니다.
+
 게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media`에 위치하며, Windows에서는 `.exe` 확장자가 붙습니다.
 
 직접 게시한 실행 파일도 `init` 인자로 설정할 수 있습니다. MCP 클라이언트에 서버를 등록할 때는 `init` 인자를 전달하지 마십시오.
@@ -38,9 +40,56 @@ Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](../../
 
 GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 편집하거나 `/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 설정을 저장해 두므로 실행할 때마다 다시 입력할 필요가 없습니다.
 
+서버를 등록하기 전에 `init`을 한 번 실행합니다. 설치 방법별 명령은 [빠른 시작](../README.md#3-설정-초기화)을 참고하십시오. 어떤 방법을 사용하든 서버는 `~/.foundry-media/.env`에서 설정을 읽습니다.
+
+### npm 패키지 등록
+
+[Node.js 22+](https://nodejs.org/)가 필요합니다. `npx`는 처음 실행할 때 서버를 다운로드하고, 그 뒤로는 항상 최신 버전을 사용합니다.
+
+```json
+{
+  "mcpServers": {
+    "foundry-media": {
+      "type": "local",
+      "command": "npx",
+      "args": ["-y", "foundry-media"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+- 특정 버전을 계속 사용하려면 `foundry-media@<version>`으로 지정합니다.
+- 첫 정식 버전이 나올 때까지는 프리뷰를 `latest` 태그로 게시합니다. 그 뒤에 프리뷰를 받으려면 `foundry-media@next`를 사용합니다.
+
+### NuGet 패키지 등록
+
+[.NET SDK 10+](https://dotnet.microsoft.com/download)가 필요합니다. `dnx`는 처음 실행할 때 서버를 다운로드합니다. 그 뒤로는 시작할 때마다 새 버전을 확인하지만, nuget.org가 바로 응답하지 않으면 다운로드해 둔 버전을 사용합니다.
+
+```json
+{
+  "mcpServers": {
+    "foundry-media": {
+      "type": "local",
+      "command": "dnx",
+      "args": ["foundry-media", "--prerelease", "--yes", "--verbosity", "quiet"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+- 프리뷰 버전만 있는 동안에는 `--prerelease`가 필요합니다. 이 옵션이 없으면 `dnx`가 패키지를 찾을 수 없다고 표시합니다.
+- `--verbosity quiet`는 MCP 메시지 전용인 표준 출력에 `dnx`의 메시지가 섞이지 않게 합니다.
+- 특정 버전을 계속 사용하려면 `foundry-media@<version>`으로 지정하고 `--prerelease`를 뺍니다. 두 가지를 함께 사용할 수 없습니다.
+
+### 설치한 명령 등록
+
+서버를 시작할 때마다 새 버전을 확인하지 않게 하려면 `npm install --global foundry-media` 또는 `dotnet tool install --global foundry-media --prerelease`로 명령을 설치합니다. 그런 다음 `command`를 `foundry-media`로, `args`를 `[]`로 설정합니다.
+
 ### AOT 바이너리 등록
 
-네이티브 바이너리를 등록할 때는 아래 설정의 `/path/to/home`을 홈 디렉터리의 전체 경로로 바꾸거나, 직접 게시한 실행 파일의 경로를 사용하십시오. Windows에서는 `.exe` 파일 경로를 지정합니다. 서버는 `~/.foundry-media/.env`에서 설정을 읽습니다.
+네이티브 바이너리를 등록할 때는 아래 설정의 `/path/to/home`을 홈 디렉터리의 전체 경로로 바꾸거나, 직접 게시한 실행 파일의 경로를 사용하십시오. Windows에서는 `.exe` 파일 경로를 지정합니다.
 
 ```json
 {
@@ -57,7 +106,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 ### 소스 프로젝트 등록
 
-소스에서 `dotnet run`으로 실행하려면 다음 설정을 사용합니다. 서버는 `~/.foundry-media/.env`에서 설정을 읽습니다.
+소스에서 `dotnet run`으로 실행하려면 다음 설정을 사용합니다.
 
 ```json
 {
@@ -81,5 +130,7 @@ Speech 전용 키나 다른 입력 폴더를 사용하려면 `.env`에 `SPEECH_K
 사용자 설정에 키를 직접 입력하면 평문으로 저장될 수 있습니다. 설정 파일을 공유하지 말고 접근을 제한하십시오. Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서만 적용됩니다.
 
 이미지 생성과 음성 전사는 오래 걸릴 수 있습니다. 서버의 전체 요청 제한 시간은 5분이므로 클라이언트 타임아웃은 그보다 넉넉하게 설정하십시오.
+
+`npx`나 `dnx`를 사용하면 처음 시작할 때 약 10MB를 다운로드합니다. 다운로드가 끝나기 전에 클라이언트가 대기를 중단하면, 터미널에서 `init`이나 서버 실행 명령을 한 번 실행해 서버를 미리 캐시에 저장하십시오.
 
 Copilot CLI의 `copilot mcp add`는 `--timeout 360000`처럼 밀리초 단위 타임아웃을 지원합니다. 위 설정 예시에는 별도의 타임아웃 설정이 포함되어 있지 않습니다. 등록 방식과 폴더 신뢰에 관한 자세한 내용은 [CLI MCP 설정 문서](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)를 참고하십시오.

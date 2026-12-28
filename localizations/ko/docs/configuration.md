@@ -214,7 +214,7 @@ azd down
 
 ### `init`을 통한 대화형 설정
 
-대화형 터미널에서 `foundry-media init`을 실행해 `.env`를 만들거나 수정합니다(파이프와 입출력 리디렉션은 지원하지 않습니다). 명령 예시는 [빠른 시작](../README.md#빠른-시작) 또는 [Copilot 설정](copilot-setup.md#소스에서-빌드-및-게시)을 참고하십시오. 수동으로 설정하려면 [`.env.example`](../../../src/FoundryMediaMcp/.env.example)을 `~/.foundry-media/.env`로 복사합니다.
+대화형 터미널에서 `foundry-media init`을 실행해 `.env`를 만들거나 수정합니다(파이프와 입출력 리디렉션은 지원하지 않습니다). npm 패키지에서는 `npx -y foundry-media init`, NuGet 패키지에서는 `dnx foundry-media --prerelease --yes init`을 실행합니다. 명령 예시는 [빠른 시작](../README.md#빠른-시작) 또는 [Copilot 설정](copilot-setup.md#소스에서-빌드-및-게시)을 참고하십시오. 수동으로 설정하려면 [`.env.example`](../../../src/FoundryMediaMcp/.env.example)을 `~/.foundry-media/.env`로 복사합니다.
 
 - **대상 파일**: `~/.foundry-media/.env`를 만들거나 수정합니다. `FOUNDRY_MEDIA_ENV_FILE`을 설정하면 파일이 아직 없더라도 해당 절대 경로에 저장하며, 부모 폴더는 미리 존재해야 합니다.
 - **`azd` 기본값**: `init`은 현재 폴더에서 `azd env get-values`를 실행해 `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION`, `SPEECH_RESOURCE_ID`, `VIDEO_ENDPOINT` 값을 기본값으로 보여 줍니다. `.env`에 이미 저장된 값은 유지하며, `azd` 값과 다른 항목이 있으면 `azd` 값으로 바꿀지 한 번 물어봅니다. `DISABLE_LOCAL_AUTH`가 `true`이면 인증 모드의 기본값은 `entra`입니다. API 키는 `azd`에서 읽지 않습니다. `azd`가 설치되어 있지 않거나 현재 폴더에 환경이 없으면 이 기본값 없이 계속합니다.

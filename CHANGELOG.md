@@ -4,6 +4,9 @@
 
 ### Added
 
+- Published the server to nuget.org and npmjs.com as `foundry-media`, so that `dnx foundry-media --prerelease --yes` and `npx -y foundry-media` run it without a separate installation. Both packages contain the Native AOT executable and read the same settings as the installed one.
+- Added Windows ARM64, macOS x64, and Linux ARM64 to the release archives and install scripts. The new packages support the same six platforms.
+- Added build provenance attestations for packages and release archives.
 - Added `generate_video`, `get_video_status`, and `download_video` for fal video models on Microsoft Foundry (Kling v3 Pro, LTX 2.5 Fast and Pro, MiniMax H3 Max and Max Turbo), with API key and Microsoft Entra ID authentication. New settings: `VIDEO_ENDPOINT`, `VIDEO_KEY`, and `FAL_*_DEPLOYMENT`.
 - Added the `DEPLOY_FAL_VIDEO` option (off by default) to the `azd` template, which creates a separate Microsoft Foundry account in `eastus2` with the fal video models.
 - `init` offers the values of the current `azd` environment as defaults.
@@ -17,6 +20,9 @@
 - `FOUNDRY_MEDIA_OUTPUT_DIR` and `FOUNDRY_MEDIA_INPUT_DIR` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
 - Tools that save files check that `FOUNDRY_MEDIA_OUTPUT_DIR` is writable before they send a billable request.
 - Translated project documentation, issue and PR templates, and `.env.example` into English, moved detailed documentation from `README.md` into `docs/`, and added Korean localizations under `localizations/ko/`.
+- Releases wait for approval, publish to nuget.org and npmjs.com, and then create the GitHub release. If a registry fails, rerunning the failed jobs publishes only what is missing.
+- `scripts/install.ps1` installs the ARM64 executable instead of the x64 one on Windows ARM64.
+- The Windows executable no longer contains the path of the build folder.
 - Publish `-preview` and `-preview.*` tags as the latest full release instead of prereleases. Other prerelease tags continue to be published as prereleases.
 - Fixed the Korean spelling of "locale" ("로캘" to "로케일") in the README.
 

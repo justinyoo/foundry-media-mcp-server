@@ -3,23 +3,23 @@
   "files": {
     "README.md": {
       "source_commit": null,
-      "source_sha256": "c10be6c917b8fb4e36c0994cff635ffd9989a36cec0814689c89d0e33bce47c6",
-      "localized_sha256": "9bea8300387e1385be1aa32d12bbc7bac0f66640029ccf31f26b3c6414ae1167"
+      "source_sha256": "ecb3e2422c704c301ce65addc288ad6e1c2c77817a841fa175bb2df814960f24",
+      "localized_sha256": "e2a214fd7946f34bb36396a5b8ca5fe2a8403eccc688e5e704c33a42168de973"
     },
     "docs/configuration.md": {
       "source_commit": null,
-      "source_sha256": "4f94253dafee1a09d60227d219872194ac7d1eb95006fd76740bcab2e156c497",
-      "localized_sha256": "988f859d54381d26dddb5f8e0941b1e8679bb7b910d8577308587219943806b9"
+      "source_sha256": "4494e6d1c1bb3d41d0f3ae05d8ab5f963305bde07d83fa005d3ec81d4441739a",
+      "localized_sha256": "2b67f4355b5bc88e0f2de22b48dd15f49c3be338c51b8b676a5e05c0c52adf6e"
     },
     "docs/copilot-setup.md": {
       "source_commit": null,
-      "source_sha256": "46bd4dbb5b315e509bebf33654d1530dc249d0e9b109ff15166b3af372fb6a4d",
-      "localized_sha256": "298c930087648deac932938faa4e2cebc7e4d12644936d93d59853e610b254d1"
+      "source_sha256": "d6027e3128796df0c7768123585ca01762dd3394761ebb1badbdd90c1a71187a",
+      "localized_sha256": "acec2fa2bdbce860b18a4b96b5a83f3c543ab4d47578ebfc4b4c88b3f8c87f44"
     },
     "docs/tools.md": {
       "source_commit": null,
-      "source_sha256": "45911b01bae9c5af4b350d1d930be950b39fd26dba78ce330212fabc67877eee",
-      "localized_sha256": "5b6a9b72ae6c4358ca7fb382a7a621a5a58bea1dfe099fb838aba64167273b51"
+      "source_sha256": "8a3ecbb8646e259d866931fba90677df033ab5a09e722a04f2945b5f37ea294f",
+      "localized_sha256": "ea3df9ed3fbf1a90663ec92eaf4d9058e4ff639f66ea395a6918cff6fa08097b"
     }
   }
 }

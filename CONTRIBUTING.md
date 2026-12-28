@@ -26,11 +26,19 @@ Do not pass real Azure credentials to test processes. Calling live Foundry or Sp
 
 To run integration tests against a published Native AOT executable, set `FOUNDRY_MEDIA_TEST_EXECUTABLE` to the absolute path of the executable and run the tests.
 
+On macOS, set `TMPDIR` to its physical path (under `/private/var`) before you run the tests. The default path contains a symbolic link, which makes tests that compare paths fail.
+
+The npm launcher and the packaging scripts need [Node.js](https://nodejs.org/) 22 or later and have their own tests:
+
+```sh
+node --test "npm/tests/*.test.mjs"
+```
+
 ## Native AOT Publishing
 
 Publishing a Native AOT binary locally requires the native compilation tools for the target OS (release binaries are built by CI). See [.NET Native AOT prerequisites](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) for details.
 
-Run each command on its corresponding OS. Native AOT is not intended for cross-compiling from a different OS.
+Run each command on its corresponding OS. Native AOT is not intended for cross-compiling from a different OS. The supported runtime identifiers are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, and `osx-arm64`.
 
 ```sh
 # Windows
@@ -45,23 +53,100 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm6
 
 The published executable is located at `artifacts/publish/<RID>/foundry-media` (with a `.exe` extension on Windows).
 
+## NuGet and npm Packages
+
+Each registry has a main package named `foundry-media` and one package per platform with the Native AOT executable. The main package selects the package for the user's computer.
+
+| Registry | Main package | Platform packages |
+|---|---|---|
+| NuGet | `foundry-media` | `foundry-media.<RID>`, such as `foundry-media.osx-arm64` |
+| npm | `foundry-media` | `foundry-media-<os>-<cpu>`, such as `foundry-media-darwin-arm64` |
+
+The runtime identifiers are listed in `src/FoundryMediaMcp/FoundryMediaMcp.csproj` for NuGet and in `npm/foundry-media/platforms.json` for npm. The package pages show `src/FoundryMediaMcp/README.md` and `npm/foundry-media/README.md`, so links in these files must be absolute URLs.
+
+To create and test the packages for your own computer, run the following commands from the repository root. This example is for macOS ARM64:
+
+```sh
+rid=osx-arm64
+version=0.0.0-dev
+project=src/FoundryMediaMcp/FoundryMediaMcp.csproj
+
+# Platform packages and the release archive
+dotnet publish $project -c Release -r $rid --self-contained true -p:Version=$version -o artifacts/publish/$rid
+dotnet pack $project -c Release -r $rid -p:Version=$version -o artifacts/packages/nuget
+node npm/scripts/pack.mjs --version $version --output artifacts/packages/npm --rid $rid --executable artifacts/publish/$rid/foundry-media
+mkdir -p artifacts/packages/release
+tar -czf artifacts/packages/release/foundry-media-$rid.tar.gz -C artifacts/publish/$rid .
+
+# Main packages
+dotnet pack $project -c Release -p:Version=$version -o artifacts/packages/nuget
+node npm/scripts/pack.mjs --version $version --output artifacts/packages/npm
+
+# Check for build paths and debug symbols, and then install with every method and run the test suite
+node tests/packaging/contents.mjs artifacts/packages/nuget/* artifacts/packages/npm/*
+dotnet build tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
+node tests/packaging/install.mjs --version $version --packages artifacts/packages
+```
+
+`install.mjs` uses temporary folders and a local npm registry. It publishes nothing and does not change an installed server, except in CI on Windows.
+
 ## CI and Releases
 
-Pushes to `main` and pull requests run .NET builds and tests on Windows x64, macOS ARM64, and Ubuntu Linux x64, and validate the Bicep templates under `infra/` (`az bicep build` and `az bicep lint`) without live Azure credentials.
+| Workflow | Runs on | Purpose |
+|---|---|---|
+| `_build-and-verify.yml` | Called by the other two | Builds, tests, packs, and installs the server on all six platforms, and validates the Bicep templates |
+| `ci.yml` | Pushes to `main` and pull requests | Runs `_build-and-verify.yml` |
+| `release.yml` | Tags | Runs `_build-and-verify.yml`, and then publishes the release |
 
-To validate the Bicep templates locally without deploying to Azure:
+The Bicep templates under `infra/` are validated with `az bicep build` and `az bicep lint`, without live Azure credentials. To validate them locally without deploying to Azure:
 
 ```sh
 az bicep build --file infra/main.bicep --stdout > /dev/null
 az bicep lint --file infra/main.bicep
 ```
 
-Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-preview`) publishes a release in the following order:
+### Releasing a Version
 
-1. Publish and test the Native AOT executable on each operating system.
-2. Once all builds and tests pass, package the Windows executable as a ZIP archive and the macOS and Linux executables as `tar.gz` archives, and publish them to GitHub Releases.
+Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-preview`) publishes a release in the following order. The packages use the version in the tag.
 
-`-preview` and `-preview.*` tags retain their names but are published as the latest full release on GitHub. Other prerelease tags are marked as prereleases, and malformed tags do not create a release.
+1. Build and test the Native AOT executables on all six platforms, and then install and test the packages there.
+2. Record the build provenance of the packages and archives.
+3. Wait for approval in the `release` environment. On the page of the workflow run, approve the deployment for both `Publish to nuget.org` and `Publish to npmjs.com`.
+4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
+5. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
+
+The tag determines how the version is published:
+
+| Tag | npm tag | GitHub release |
+|---|---|---|
+| Stable, such as `v1.0.0` | `latest` | Latest |
+| `-preview` or `-preview.*` | `latest` until a stable version is on npm, then `next` | Latest |
+| Other prereleases, such as `v1.0.0-beta.1` | `next` | Prerelease |
+| With build metadata, such as `v1.0.0+build-1` | Not published to nuget.org or npmjs.com | Same as without build metadata |
+
+Malformed tags do not create a release.
+
+**If publishing fails**, select **Re-run failed jobs** on the page of the workflow run. Versions that are already published are skipped, and the GitHub release is created only after both registries succeed. Do not select **Re-run all jobs**: it builds the packages again, and npm publishing stops if a published version has different content. A published version cannot be replaced, so release a new version if a package itself has a problem.
+
+### Setting Up Trusted Publishing
+
+This is needed only once, before the first release. No API keys or npm tokens are stored in the repository.
+
+1. **npm names**: Trusted publishing works only for packages that already exist, so publish a placeholder version of all seven npm packages manually.
+2. **GitHub**: Create an environment named `release`. Add required reviewers, allow only `v*` tags to deploy, and add the secret `NUGET_USER` with the profile name of the nuget.org account.
+3. **nuget.org**: Under **Trusted Publishing**, add a policy with the owner `justinyoo`, the repository `foundry-media-mcp-server`, the workflow file `release.yml`, and the environment `release`. Allow new packages and new versions for `foundry-media*`.
+4. **npm**: Register the workflow for each package. This requires npm 11.15.0 or later and two-factor authentication. A registration expires if nothing is published within two days, so do this right before you push the tag.
+
+   ```sh
+   for package in foundry-media foundry-media-{win32,darwin,linux}-{x64,arm64}; do
+     npm trust github "$package" --repo justinyoo/foundry-media-mcp-server --file release.yml --env release --allow-publish --yes
+     sleep 2
+   done
+   ```
+
+5. After the first release succeeds, open the settings of each npm package and set **Publishing access** to **Require two-factor authentication and disallow tokens**.
+
+If you rename `release.yml` or the `release` environment, register the new name in both registries.
 
 ## Submitting Changes
 

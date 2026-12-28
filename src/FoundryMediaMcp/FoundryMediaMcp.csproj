@@ -3,15 +3,41 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <PublishAot>true</PublishAot>
-    <AssemblyName Condition="'$(_IsPublishing)' == 'true' and '$(PublishAot)' == 'true'">foundry-media</AssemblyName>
+    <AssemblyName Condition="('$(_IsPublishing)' == 'true' or '$(_IsPacking)' == 'true') and '$(PublishAot)' == 'true'">foundry-media</AssemblyName>
   </PropertyGroup>
+
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>foundry-media</ToolCommandName>
+    <PackageId>foundry-media</PackageId>
+    <PackageType>McpServer</PackageType>
+    <Title>Foundry Media MCP Server</Title>
+    <Authors>Justin Yoo</Authors>
+    <Description>MCP server that generates images and videos with Microsoft Foundry and converts text and speech with Azure Speech.</Description>
+    <PackageTags>mcp;mcp-server;microsoft-foundry;azure-speech;image-generation;video-generation;text-to-speech;speech-to-text</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/justinyoo/foundry-media-mcp-server</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/justinyoo/foundry-media-mcp-server</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <ToolPackageRuntimeIdentifiers>win-x64;win-arm64;osx-x64;osx-arm64;linux-x64;linux-arm64</ToolPackageRuntimeIdentifiers>
+    <!-- Native AOT needs each platform's own OS, so packing without a runtime identifier creates only the package that points to the others. -->
+    <CreateRidSpecificToolPackages Condition="'$(RuntimeIdentifier)' == ''">false</CreateRidSpecificToolPackages>
+    <CopyOutputSymbolsToPublishDirectory Condition="'$(_IsPacking)' == 'true'">false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <!-- The linker otherwise stores the full path of the .pdb file, including the build folder, in the executable. -->
+    <LinkerArg Include="/PDBALTPATH:%25_PDB%25" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="FoundryMediaMcp.Tests" />
   </ItemGroup>
 
   <!-- Lets builds and dotnet run read .env from this folder; published binaries only use their own folder. -->
-  <ItemGroup Condition="'$(_IsPublishing)' != 'true'">
+  <ItemGroup Condition="'$(_IsPublishing)' != 'true' and '$(_IsPacking)' != 'true'">
     <AssemblyMetadata Include="FoundryMediaMcp.ProjectDirectory" Value="$(MSBuildProjectDirectory)" />
   </ItemGroup>
 
@@ -22,5 +48,18 @@
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
+
+  <Target Name="AddMcpServerManifest" BeforeTargets="_GetPackageFiles" Condition="'$(RuntimeIdentifier)' == ''">
+    <PropertyGroup>
+      <McpServerManifest>$(IntermediateOutputPath)server.json</McpServerManifest>
+    </PropertyGroup>
+    <WriteLinesToFile
+      File="$(McpServerManifest)"
+      Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/.mcp/server.json').Replace('{version}', '$(PackageVersion)'))"
+      Overwrite="true" />
+    <ItemGroup>
+      <None Include="$(McpServerManifest)" Pack="true" PackagePath="/.mcp/server.json" />
+    </ItemGroup>
+  </Target>
 
 </Project>

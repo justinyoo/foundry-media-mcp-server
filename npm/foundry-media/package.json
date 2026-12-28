@@ -1,0 +1,38 @@
+{
+  "name": "foundry-media",
+  "version": "0.0.0-dev",
+  "description": "MCP server that generates images and videos with Microsoft Foundry and converts text and speech with Azure Speech.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "microsoft-foundry",
+    "azure-speech",
+    "image-generation",
+    "video-generation",
+    "text-to-speech",
+    "speech-to-text"
+  ],
+  "license": "MIT",
+  "author": "Justin Yoo",
+  "homepage": "https://github.com/justinyoo/foundry-media-mcp-server#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justinyoo/foundry-media-mcp-server.git",
+    "directory": "npm/foundry-media"
+  },
+  "bugs": {
+    "url": "https://github.com/justinyoo/foundry-media-mcp-server/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "foundry-media": "launcher.js"
+  },
+  "files": [
+    "launcher.js",
+    "resolve.js",
+    "platforms.json"
+  ]
+}

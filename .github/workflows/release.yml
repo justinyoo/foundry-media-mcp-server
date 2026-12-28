@@ -1,0 +1,203 @@
+name: Release
+
+on:
+  push:
+    tags: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Read version
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      publish: ${{ steps.tag.outputs.publish }}
+    steps:
+      - name: Read version from tag
+        id: tag
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-((0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(\+([0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*))?$'
+          if [[ ! "$RELEASE_TAG" =~ $pattern ]]; then
+            echo "::error::Release tags must start with v followed by a valid SemVer 2.0.0 version."
+            exit 1
+          fi
+          # nuget.org and npmjs.com ignore build metadata, so a tag that has it would repeat an existing version there.
+          publish=true
+          if [[ "$RELEASE_TAG" == *+* ]]; then
+            publish=false
+          fi
+          version="${RELEASE_TAG#v}"
+          printf 'version=%s\npublish=%s\n' "${version%%+*}" "$publish" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: version
+    uses: ./.github/workflows/_build-and-verify.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  attest:
+    name: Attest build provenance
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts/packages
+          pattern: packages-*
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: artifacts/packages/*/*
+
+  publish-nuget:
+    name: Publish to nuget.org
+    needs: [version, attest]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: release
+      url: https://www.nuget.org/packages/foundry-media
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts/packages
+          pattern: packages-*
+          merge-multiple: true
+      - name: Check NUGET_USER
+        shell: bash
+        env:
+          NUGET_USER: ${{ secrets.NUGET_USER }}
+        run: |
+          if [[ -z "$NUGET_USER" ]]; then
+            echo "::error::Set the NUGET_USER secret of the release environment to the nuget.org profile name."
+            exit 1
+          fi
+      - name: Get a temporary nuget.org API key
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Push NuGet packages
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # The main package goes last, so it never refers to platform packages that are not available yet.
+          packages=()
+          for name in foundry-media.{win-x64,win-arm64,osx-x64,osx-arm64,linux-x64,linux-arm64} foundry-media; do
+            package="artifacts/packages/nuget/$name.$VERSION.nupkg"
+            if [[ ! -s "$package" ]]; then
+              echo "::error::Missing or empty package: $package"
+              exit 1
+            fi
+            packages+=("$package")
+          done
+          for package in "${packages[@]}"; do
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+
+  publish-npm:
+    name: Publish to npmjs.com
+    needs: [version, attest]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: release
+      url: https://www.npmjs.com/package/foundry-media
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts/packages
+          pattern: packages-*
+          merge-multiple: true
+      - name: Publish npm packages
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: node npm/scripts/publish.mjs --version "$VERSION" --packages artifacts/packages/npm
+
+  github-release:
+    name: Create GitHub release
+    needs: [verify, publish-nuget, publish-npm]
+    # The publish jobs are skipped for tags with build metadata, but a failed or rejected publish job stops the release.
+    if: ${{ !failure() && !cancelled() && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts/packages
+          pattern: packages-*
+          merge-multiple: true
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          assets=(
+            "artifacts/packages/release/foundry-media-win-x64.zip"
+            "artifacts/packages/release/foundry-media-win-arm64.zip"
+            "artifacts/packages/release/foundry-media-osx-x64.tar.gz"
+            "artifacts/packages/release/foundry-media-osx-arm64.tar.gz"
+            "artifacts/packages/release/foundry-media-linux-x64.tar.gz"
+            "artifacts/packages/release/foundry-media-linux-arm64.tar.gz"
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then
+              echo "::error::Missing or empty release asset: $asset"
+              exit 1
+            fi
+          done
+          options=(--verify-tag --draft --title "$RELEASE_TAG" --generate-notes)
+          publish_options=(--draft=false)
+          version_without_metadata="${RELEASE_TAG%%+*}"
+          if [[ "$version_without_metadata" == *-* ]]; then
+            prerelease="${version_without_metadata#*-}"
+            if [[ "$prerelease" == preview || "$prerelease" == preview.* ]]; then
+              publish_options+=(--latest)
+            else
+              options+=(--prerelease)
+            fi
+          fi
+          gh release create "$RELEASE_TAG" "${assets[@]}" "${options[@]}"
+          gh release edit "$RELEASE_TAG" "${publish_options[@]}"
