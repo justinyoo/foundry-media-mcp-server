@@ -48,9 +48,13 @@ Before using the video tools:
 
 | Variable | Description |
 |---|---|
-| `OUTPUT_DIR` | Absolute path to the output directory. Defaults to `foundry-media-mcp-output` under the user's home directory |
-| `INPUT_ROOT` | Optional absolute path to an additional allowed directory for input files |
+| `OUTPUT_DIR` | Absolute path to the output directory, or a path that starts with a [home directory expression](#home-directory-expressions). Defaults to `foundry-media-mcp-output` under the user's home directory |
+| `INPUT_ROOT` | Optional additional allowed directory for input files. Accepts the same kinds of path as `OUTPUT_DIR` |
 | `FOUNDRY_MEDIA_MCP_ENV_FILE` | Optional absolute path to the `.env` file to read. When set, default locations are not searched |
+
+#### Home Directory Expressions
+
+`OUTPUT_DIR` and `INPUT_ROOT` can start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`, for example `~/videos`. All of them work on every operating system and are replaced with the absolute path of your home directory. Other variables, `~name`, and relative paths are not supported.
 
 ## Microsoft Entra ID (Passwordless) Authentication
 
@@ -201,7 +205,7 @@ At startup, the server reads a `.env` file once to fill in missing or empty sett
 3. `src/FoundryMediaMcp/.env` (when building from source or running via `dotnet run`)
 
 - If `FOUNDRY_MEDIA_MCP_ENV_FILE` points to a missing file, the server logs a warning to standard error and starts without `.env` values.
-- `${VAR}` references inside values are used verbatim without expansion.
+- `${VAR}` references inside values are used verbatim without expansion, except for a [home directory expression](#home-directory-expressions) at the start of `OUTPUT_DIR` or `INPUT_ROOT`.
 
 ### Interactive Setup with `init`
 
@@ -209,6 +213,7 @@ Run `foundry-media-mcp init` in an interactive terminal (pipes and redirected in
 
 - **Target file**: Updates the first existing file in the search order above. If none exists, creates `.env` in the executable directory (published binaries) or project directory (source builds and `dotnet run`). When `FOUNDRY_MEDIA_MCP_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
 - **Prompts and saving**: `init` first prompts for `FOUNDRY_AUTH_MODE` (`apikey` or `entra`; empty uses `apikey`) and then shows only the fields relevant to the selected mode (skipping API key and `SPEECH_REGION` prompts in `entra` mode). Each prompt shows `(Enter: keep, !clear: clear)`. Configure only the image, video, or speech settings you need. fal deployment names are not prompted for; add them to the file directly if yours differ from the defaults. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
+- **Folders**: `OUTPUT_DIR` and `INPUT_ROOT` are saved as absolute paths. `init` shows the converted path and asks again if a path is not valid.
 - **Syntax and validation**: Existing comments and other variables are preserved, while unsupported syntax (such as multiline values or `export`) fails without modifying the file. Values containing newlines, control characters, leading or trailing whitespace (trimmed on read), or content that cannot round-trip back to the same value are rejected and must be re-entered.
 
 ### Security and File Permissions

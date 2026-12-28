@@ -29,6 +29,8 @@ internal sealed class FoundrySettings
     public string? InputRoot { get; set; }
 
     internal const string EnvFileVariable = "FOUNDRY_MEDIA_MCP_ENV_FILE";
+    private static readonly string[] HomeExpressions =
+        ["~", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE", "$env:HOME"];
     private const string ProjectDirectoryMetadata = "FoundryMediaMcp.ProjectDirectory";
 
     public static FoundrySettings FromEnvironment()
@@ -293,7 +295,7 @@ internal sealed class FoundrySettings
         var output = OutputDir;
         if (output is null)
         {
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var home = GetHomeDirectory();
             if (string.IsNullOrWhiteSpace(home))
             {
                 throw new McpException("Set OUTPUT_DIR to an absolute directory path.");
@@ -307,6 +309,31 @@ internal sealed class FoundrySettings
 
     public string? GetInputRoot() =>
         InputRoot is null ? null : RequireAbsolutePath(InputRoot, "INPUT_ROOT");
+
+    private static string GetHomeDirectory() => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>Replaces a leading home directory expression, whichever shell or OS it comes from.</summary>
+    internal static string ExpandHome(string value, string home)
+    {
+        foreach (var expression in HomeExpressions)
+        {
+            if (value.StartsWith(expression, StringComparison.OrdinalIgnoreCase) && home.Length > 0)
+            {
+                var rest = value[expression.Length..];
+                if (rest.Length == 0)
+                {
+                    return home;
+                }
+
+                if (rest[0] == Path.DirectorySeparatorChar || rest[0] == Path.AltDirectorySeparatorChar)
+                {
+                    return Path.Join(home, rest);
+                }
+            }
+        }
+
+        return value;
+    }
 
     private string RequireSpeechKey() =>
         RequireKey(SpeechKey ?? FoundryApiKey, "SPEECH_KEY or FOUNDRY_API_KEY");
@@ -402,11 +429,12 @@ internal sealed class FoundrySettings
         return builder.Uri;
     }
 
-    private static string RequireAbsolutePath(string value, string name)
+    internal static string RequireAbsolutePath(string value, string name)
     {
+        value = ExpandHome(value, GetHomeDirectory());
         if (string.IsNullOrWhiteSpace(value) || !Path.IsPathFullyQualified(value))
         {
-            throw new McpException($"{name} must be an absolute directory path.");
+            throw new McpException($"{name} must be an absolute directory path or start with ~.");
         }
 
         try

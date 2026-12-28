@@ -1,4 +1,5 @@
 using System.Text;
+using ModelContextProtocol;
 
 namespace FoundryMediaMcp;
 
@@ -14,8 +15,8 @@ internal static class InitCommand
         ("SPEECH_KEY", true, "empty uses FOUNDRY_API_KEY"),
         ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
         ("VIDEO_KEY", true, "required with VIDEO_ENDPOINT; otherwise empty uses FOUNDRY_API_KEY"),
-        ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
-        ("INPUT_ROOT", false, "optional absolute input directory")
+        ("OUTPUT_DIR", false, "absolute path or ~; empty uses ~/foundry-media-mcp-output"),
+        ("INPUT_ROOT", false, "optional input directory; absolute path or ~")
     ];
 
     private static readonly (string Name, bool Secret, string Hint)[] EntraFields =
@@ -26,8 +27,8 @@ internal static class InitCommand
         ("SPEECH_ENDPOINT", false, "Speech custom subdomain HTTPS endpoint; required for Speech with Entra ID"),
         ("SPEECH_RESOURCE_ID", false, "optional Speech ARM resource ID for TTS aad# bearer format"),
         ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
-        ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
-        ("INPUT_ROOT", false, "optional absolute input directory")
+        ("OUTPUT_DIR", false, "absolute path or ~; empty uses ~/foundry-media-mcp-output"),
+        ("INPUT_ROOT", false, "optional input directory; absolute path or ~")
     ];
 
     internal static int Run(string[] args, IInitConsole console, Func<string>? resolvePath = null)
@@ -88,6 +89,24 @@ internal static class InitCommand
                     {
                         console.WriteLine("Value cannot be saved losslessly as a single .env line. Enter a different value.");
                         continue;
+                    }
+
+                    if (name is "OUTPUT_DIR" or "INPUT_ROOT" && value.Length > 0)
+                    {
+                        try
+                        {
+                            var absolute = FoundrySettings.RequireAbsolutePath(value, name);
+                            if (absolute != value)
+                            {
+                                console.WriteLine($"{name} will be saved as {absolute}");
+                                value = absolute;
+                            }
+                        }
+                        catch (McpException ex)
+                        {
+                            console.WriteLine(ex.Message);
+                            continue;
+                        }
                     }
 
                     values[name] = value;

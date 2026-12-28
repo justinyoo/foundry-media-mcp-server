@@ -177,6 +177,25 @@ public sealed class InitCommandTests
         Assert.Contains("cannot be saved losslessly", console.Output);
     }
 
+    [Fact]
+    public void FoldersAreSavedAsAbsolutePathsAndInvalidOnesAreAskedAgain()
+    {
+        using var temp = new TestDirectory();
+        var path = Path.Combine(temp.Path, ".env");
+        File.WriteAllText(path, "OUTPUT_DIR='~/media/out'\n");
+        var console = new FakeConsole(
+            "", "", "", "", "", "", "", "", "", "", "relative/in", "%USERPROFILE%/media/in", "y");
+
+        Assert.Equal(0, InitCommand.Run([], console, () => path));
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var values = FoundrySettings.ReadEnvFile(path);
+        Assert.Equal(Path.Combine(home, "media", "out"), values["OUTPUT_DIR"]);
+        Assert.Equal(Path.Combine(home, "media", "in"), values["INPUT_ROOT"]);
+        Assert.Contains($"OUTPUT_DIR will be saved as {values["OUTPUT_DIR"]}", console.Output);
+        Assert.Contains("INPUT_ROOT must be an absolute directory path", console.Output);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("n")]

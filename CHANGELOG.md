@@ -10,6 +10,8 @@
 
 ### Changed
 
+- `OUTPUT_DIR` and `INPUT_ROOT` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
+- Tools that save files check that `OUTPUT_DIR` is writable before they send a billable request.
 - Translated project documentation, issue and PR templates, and `.env.example` into English, moved detailed documentation from `README.md` into `docs/`, and added Korean localizations under `localizations/ko/`.
 - Publish `-preview` and `-preview.*` tags as the latest full release instead of prereleases. Other prerelease tags continue to be published as prereleases.
 - Fixed the Korean spelling of "locale" ("로캘" to "로케일") in the README.

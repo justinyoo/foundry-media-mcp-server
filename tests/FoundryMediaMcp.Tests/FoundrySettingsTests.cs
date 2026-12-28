@@ -232,6 +232,33 @@ public sealed class FoundrySettingsTests
         Assert.Throws<McpException>(() => settings.GetInputRoot());
     }
 
+    [Theory]
+    [InlineData("~")]
+    [InlineData("$HOME")]
+    [InlineData("${HOME}")]
+    [InlineData("%USERPROFILE%")]
+    [InlineData("%UserProfile%")]
+    [InlineData("$env:USERPROFILE")]
+    public void HomeExpressionsBecomeAbsoluteDirectories(string expression)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var settings = new FoundrySettings { OutputDir = expression, InputRoot = $"{expression}/media/in" };
+
+        Assert.Equal(Path.GetFullPath(home), settings.RequireOutputDirectory());
+        Assert.Equal(Path.GetFullPath(Path.Combine(home, "media", "in")), settings.GetInputRoot());
+    }
+
+    [Theory]
+    [InlineData("~other/media")]
+    [InlineData("$HOMEDIR/media")]
+    [InlineData("media/~/out")]
+    [InlineData("$UNKNOWN/media")]
+    public void OnlyALeadingHomeExpressionIsExpanded(string value)
+    {
+        Assert.Equal(value, FoundrySettings.ExpandHome(value, "/home/user"));
+        Assert.Throws<McpException>(() => new FoundrySettings { OutputDir = value }.RequireOutputDirectory());
+    }
+
     [Fact]
     public void EnvFileFillsOnlyValuesMissingFromTheProcessEnvironment()
     {
