@@ -81,6 +81,13 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         for (var attempt = 1; ; attempt++)
         {
             using var request = createRequest();
+            // JSON content has no known length and would be sent chunked, which the MAI image API rejects.
+            // Content that knows its length, such as file uploads, keeps streaming.
+            if (request.Content is { Headers.ContentLength: null } content)
+            {
+                await content.LoadIntoBufferAsync(cancellationToken);
+            }
+
             var appliedToken = auth is { } value ? await ApplyAuthAsync(request, value, cancellationToken) : null;
             var response = followRedirects
                 ? await SendFollowingRedirectsAsync(client, request, service, cancellationToken)

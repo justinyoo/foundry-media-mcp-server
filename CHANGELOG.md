@@ -20,6 +20,10 @@
 - Publish `-preview` and `-preview.*` tags as the latest full release instead of prereleases. Other prerelease tags continue to be published as prereleases.
 - Fixed the Korean spelling of "locale" ("로캘" to "로케일") in the README.
 
+### Fixed
+
+- `generate_image` no longer fails with HTTP 400 on Microsoft Foundry. JSON requests, including those from `generate_video`, are sent with a `Content-Length` header instead of chunked transfer encoding.
+
 ## v1.0.0-preview.20261130-01 (2026-11-30)
 
 ### Added
