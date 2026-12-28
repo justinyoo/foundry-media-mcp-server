@@ -465,7 +465,7 @@ public sealed class InitCommandTests
     {
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
-        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE");
+        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_TEST_EXECUTABLE");
         var start = new ProcessStartInfo
         {
             FileName = string.IsNullOrEmpty(executable) ? "dotnet" : executable,

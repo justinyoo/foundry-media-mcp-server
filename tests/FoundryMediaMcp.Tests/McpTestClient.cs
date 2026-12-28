@@ -19,7 +19,7 @@ internal sealed class McpTestClient : IAsyncDisposable
 
     public static async Task<McpTestClient> StartAsync(IReadOnlyDictionary<string, string> variables)
     {
-        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE");
+        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_TEST_EXECUTABLE");
         var start = new ProcessStartInfo
         {
             FileName = string.IsNullOrEmpty(executable) ? "dotnet" : executable,
