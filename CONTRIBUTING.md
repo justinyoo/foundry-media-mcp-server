@@ -43,7 +43,7 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r linux-x6
 dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-The published executable is located at `artifacts/publish/<RID>/fmmcp` (with a `.exe` extension on Windows).
+The published executable is located at `artifacts/publish/<RID>/foundry-media` (with a `.exe` extension on Windows).
 
 ## CI and Releases
 

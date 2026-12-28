@@ -39,7 +39,7 @@ internal static class InitCommand
     {
         if (args.Length != 0)
         {
-            console.WriteError("Usage: fmmcp init");
+            console.WriteError("Usage: foundry-media init");
             return 1;
         }
 
@@ -270,7 +270,7 @@ internal static class InitCommand
             }
         }
 
-        var temporary = Path.Combine(directory, $".fmmcp-{Guid.NewGuid():N}.tmp");
+        var temporary = Path.Combine(directory, $".foundry-media-{Guid.NewGuid():N}.tmp");
         try
         {
             var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };

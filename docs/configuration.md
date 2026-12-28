@@ -164,7 +164,7 @@ Each model is deployed under its default name with capacity `2` (2 requests per 
 
 ### Connect Outputs to `.env`
 
-Run `fmmcp init` from the initialized `foundry-media-mcp-server` directory. It reads the non-secret outputs of the current `azd` environment and offers them as defaults. See [Interactive Setup with `init`](#interactive-setup-with-init).
+Run `foundry-media init` from the initialized `foundry-media-mcp-server` directory. It reads the non-secret outputs of the current `azd` environment and offers them as defaults. See [Interactive Setup with `init`](#interactive-setup-with-init).
 
 To copy the values yourself, list them with:
 
@@ -173,8 +173,8 @@ cd foundry-media-mcp-server
 azd env get-values
 ```
 
-- **For passwordless Microsoft Entra ID (`FOUNDRY_AUTH_MODE=entra`)**: Copy `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and optionally `SPEECH_RESOURCE_ID` and `VIDEO_ENDPOINT` into `.env` (or enter them in `fmmcp init`). No API keys are needed, and you can provision with `azd env set DISABLE_LOCAL_AUTH true` before `azd up`. Ensure you are signed in with `azd auth login` or `az login`.
-- **For API key authentication (`FOUNDRY_AUTH_MODE=apikey`, default)**: Copy `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and `SPEECH_REGION` into `.env` (or pass them to `fmmcp init`). Bicep outputs **never** emit `FOUNDRY_API_KEY`, so retrieve the key from the Azure portal or Azure CLI using `AZURE_RESOURCE_GROUP` and `AZURE_AI_ACCOUNT_NAME` from `azd env get-values` (leave `SPEECH_KEY` empty to reuse `FOUNDRY_API_KEY`). If you deployed the fal models, also copy `VIDEO_ENDPOINT` and set `VIDEO_KEY` to the key of the account in `AZURE_AI_VIDEO_ACCOUNT_NAME`:
+- **For passwordless Microsoft Entra ID (`FOUNDRY_AUTH_MODE=entra`)**: Copy `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and optionally `SPEECH_RESOURCE_ID` and `VIDEO_ENDPOINT` into `.env` (or enter them in `foundry-media init`). No API keys are needed, and you can provision with `azd env set DISABLE_LOCAL_AUTH true` before `azd up`. Ensure you are signed in with `azd auth login` or `az login`.
+- **For API key authentication (`FOUNDRY_AUTH_MODE=apikey`, default)**: Copy `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, and `SPEECH_REGION` into `.env` (or pass them to `foundry-media init`). Bicep outputs **never** emit `FOUNDRY_API_KEY`, so retrieve the key from the Azure portal or Azure CLI using `AZURE_RESOURCE_GROUP` and `AZURE_AI_ACCOUNT_NAME` from `azd env get-values` (leave `SPEECH_KEY` empty to reuse `FOUNDRY_API_KEY`). If you deployed the fal models, also copy `VIDEO_ENDPOINT` and set `VIDEO_KEY` to the key of the account in `AZURE_AI_VIDEO_ACCOUNT_NAME`:
 
 ```bash
 az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
@@ -203,7 +203,7 @@ To reuse the same environment name immediately, run `azd down --purge` to perman
 At startup, the server reads a `.env` file once to fill in missing or empty settings; non-empty process environment variables always take precedence. It searches these locations in order and reads only the first file found:
 
 1. The path in `FOUNDRY_MEDIA_MCP_ENV_FILE`
-2. `~/.fmmcp/.env` (where `init` saves settings)
+2. `~/.foundry-media/.env` (where `init` saves settings)
 3. `.env` next to the executable
 4. `src/FoundryMediaMcp/.env` (when building from source or running via `dotnet run`)
 
@@ -212,9 +212,9 @@ At startup, the server reads a `.env` file once to fill in missing or empty sett
 
 ### Interactive Setup with `init`
 
-Run `fmmcp init` in an interactive terminal (pipes and redirected input/output are not supported) to create or update `.env`. See the [Quickstart](../README.md#quickstart) or [Copilot Setup](copilot-setup.md#building-and-publishing-from-source) for command examples. To configure `.env` manually, copy [`.env.example`](../src/FoundryMediaMcp/.env.example) to `~/.fmmcp/.env`.
+Run `foundry-media init` in an interactive terminal (pipes and redirected input/output are not supported) to create or update `.env`. See the [Quickstart](../README.md#quickstart) or [Copilot Setup](copilot-setup.md#building-and-publishing-from-source) for command examples. To configure `.env` manually, copy [`.env.example`](../src/FoundryMediaMcp/.env.example) to `~/.foundry-media/.env`.
 
-- **Target file**: Creates or updates `~/.fmmcp/.env`. When `FOUNDRY_MEDIA_MCP_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
+- **Target file**: Creates or updates `~/.foundry-media/.env`. When `FOUNDRY_MEDIA_MCP_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
 - **Defaults from `azd`**: `init` runs `azd env get-values` in the current directory and offers these values as defaults: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION`, `SPEECH_RESOURCE_ID`, and `VIDEO_ENDPOINT`. Values already saved in `.env` are kept; if any of them differ, `init` asks once whether to use the `azd` values instead. When `DISABLE_LOCAL_AUTH` is `true`, the default authentication mode is `entra`. API keys are never read from `azd`. If `azd` is not installed or the directory has no environment, `init` continues without these defaults.
 - **Prompts and saving**: `init` first prompts for `FOUNDRY_AUTH_MODE` (`apikey` or `entra`; empty uses `apikey`) and then shows only the fields relevant to the selected mode (skipping API key and `SPEECH_REGION` prompts in `entra` mode). Each prompt shows the current or suggested value and `(Enter: keep, !clear: clear)`. Configure only the image, video, or speech settings you need. fal deployment names are not prompted for; add them to the file directly if yours differ from the defaults. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
 - **Folders**: `OUTPUT_DIR` and `INPUT_ROOT` are saved as absolute paths. `init` shows the converted path and asks again if a path is not valid.

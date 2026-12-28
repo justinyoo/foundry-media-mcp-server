@@ -16,7 +16,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `src/FoundryMediaMcp/VideoModelSpec.cs` | fal video model routes, deployment names, limits, and job ID format |
 | `src/FoundryMediaMcp/SpeechTools.cs` | `text_to_speech`, `list_voices`, and `speech_to_text` tools |
 | `src/FoundryMediaMcp/FoundrySettings.cs` | Environment variable loading and validation |
-| `src/FoundryMediaMcp/InitCommand.cs` | Interactive `init` command that writes `~/.fmmcp/.env` |
+| `src/FoundryMediaMcp/InitCommand.cs` | Interactive `init` command that writes `~/.foundry-media/.env` |
 | `src/FoundryMediaMcp/AzdEnvironment.cs` | `azd` environment values used as `init` defaults |
 | `src/FoundryMediaMcp/EntraTokenProvider.cs` | Per-scope Microsoft Entra ID token provider and request authentication models |
 | `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
@@ -71,7 +71,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 ## 6. Code and Documentation Rules
 
 - Follow `.editorconfig` for code formatting.
-- Use `FoundryMediaMcp` for the namespace and project name, and `fmmcp` for the published executable, the release archives, and the `~/.fmmcp` settings directory.
+- Use `FoundryMediaMcp` for the namespace and project name, and `foundry-media` for the published executable, the release archives, and the `~/.foundry-media` settings directory.
 - Write comments only where intent needs explanation.
 - Avoid unrelated refactoring or creating unnecessary files.
 - Write documentation in English (`README.md` for quickstart and `docs/` for detailed reference), keeping commands, paths, and identifiers verbatim. Maintain Korean localizations under `localizations/ko/`.

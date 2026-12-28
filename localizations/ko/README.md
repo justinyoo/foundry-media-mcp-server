@@ -49,7 +49,7 @@ azd up
 
 ### 2. 최신 릴리스 설치
 
-아래 스크립트를 실행하여 최신 릴리스의 `fmmcp` 명령을 `$HOME/.fmmcp/bin`에 설치합니다.
+아래 스크립트를 실행하여 최신 릴리스의 `foundry-media` 명령을 `$HOME/.foundry-media/bin`에 설치합니다.
 
 ```powershell
 # Windows
@@ -63,18 +63,18 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 ### 3. 설정 초기화
 
-`azd`가 만든 폴더에서 초기 설정을 진행합니다. `init`이 `azd` 환경의 엔드포인트를 읽어 기본값으로 보여 주므로, 각 값은 Enter를 눌러 그대로 쓰거나 다른 값을 입력해 바꿀 수 있습니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 설정은 `~/.fmmcp/.env`에 저장되며 서버도 이 파일을 읽습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
+`azd`가 만든 폴더에서 초기 설정을 진행합니다. `init`이 `azd` 환경의 엔드포인트를 읽어 기본값으로 보여 주므로, 각 값은 Enter를 눌러 그대로 쓰거나 다른 값을 입력해 바꿀 수 있습니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 설정은 `~/.foundry-media/.env`에 저장되며 서버도 이 파일을 읽습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
 
 ```powershell
 # Windows
 cd foundry-media-mcp-server
-& "$HOME/.fmmcp/bin/fmmcp.exe" init
+& "$HOME/.foundry-media/bin/foundry-media.exe" init
 ```
 
 ```bash
 # macOS/Linux
 cd foundry-media-mcp-server
-"$HOME/.fmmcp/bin/fmmcp" init
+"$HOME/.foundry-media/bin/foundry-media" init
 ```
 
 전체 환경 변수, Microsoft Entra ID RBAC 사전 요구 사항, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
@@ -88,7 +88,7 @@ cd foundry-media-mcp-server
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/home/.fmmcp/bin/fmmcp",
+      "command": "/path/to/home/.foundry-media/bin/foundry-media",
       "args": [],
       "tools": ["*"]
     }

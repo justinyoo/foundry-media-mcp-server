@@ -28,7 +28,7 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-The published executable is located at `artifacts/publish/<RID>/fmmcp` (with a `.exe` extension on Windows).
+The published executable is located at `artifacts/publish/<RID>/foundry-media` (with a `.exe` extension on Windows).
 
 Self-published executables can also be configured using the `init` argument. Do not pass `init` when registering the server with an MCP client.
 
@@ -40,14 +40,14 @@ You can edit GitHub Copilot CLI's user configuration at `~/.copilot/mcp-config.j
 
 ### Registering the AOT Binary
 
-When registering the native binary, replace `/path/to/home` below with the full path of your home directory, or use the path of the executable you published. On Windows, specify the path to the `.exe` file. The server reads settings from `~/.fmmcp/.env`.
+When registering the native binary, replace `/path/to/home` below with the full path of your home directory, or use the path of the executable you published. On Windows, specify the path to the `.exe` file. The server reads settings from `~/.foundry-media/.env`.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/home/.fmmcp/bin/fmmcp",
+      "command": "/path/to/home/.foundry-media/bin/foundry-media",
       "args": [],
       "tools": ["*"]
     }
@@ -57,7 +57,7 @@ When registering the native binary, replace `/path/to/home` below with the full 
 
 ### Registering the Source Project
 
-To run from source with `dotnet run`, use the following configuration. The server reads settings from `~/.fmmcp/.env`.
+To run from source with `dotnet run`, use the following configuration. The server reads settings from `~/.foundry-media/.env`.
 
 ```json
 {

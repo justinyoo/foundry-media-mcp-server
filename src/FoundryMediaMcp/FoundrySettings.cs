@@ -126,7 +126,7 @@ internal sealed class FoundrySettings
         var paths = new List<string>();
         if (!string.IsNullOrWhiteSpace(homeDirectory))
         {
-            paths.Add(Path.Combine(homeDirectory, ".fmmcp", ".env"));
+            paths.Add(Path.Combine(homeDirectory, ".foundry-media", ".env"));
         }
 
         paths.Add(Path.Combine(baseDirectory, ".env"));

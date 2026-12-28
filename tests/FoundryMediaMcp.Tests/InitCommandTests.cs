@@ -374,7 +374,7 @@ public sealed class InitCommandTests
         var earlier = Path.Combine(temp.CreateDirectory("foundry-media-mcp"), ".env");
         const string content = "# note\nCUSTOM=kept\nFOUNDRY_ENDPOINT=https://old.example.com\nFOUNDRY_API_KEY=old-secret\n";
         File.WriteAllText(earlier, content);
-        var directory = Path.Combine(temp.Path, ".fmmcp");
+        var directory = Path.Combine(temp.Path, ".foundry-media");
         InitPaths Resolve() => FoundrySettings.GetInitPaths(null, temp.Path, Path.Combine(temp.Path, "bin"), null);
 
         var declined = new FakeConsole("", "", "", "", "", "", "", "", "", "", "", "n");

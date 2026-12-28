@@ -305,7 +305,7 @@ public sealed class FoundrySettingsTests
         var home = temp.CreateDirectory("home");
         var binary = temp.CreateDirectory("binary");
         var project = temp.CreateDirectory("project");
-        var target = Path.Combine(home, ".fmmcp", ".env");
+        var target = Path.Combine(home, ".foundry-media", ".env");
 
         Assert.Equal(new InitPaths(target, null, true), FoundrySettings.GetInitPaths(null, home, binary, project));
 
@@ -331,8 +331,8 @@ public sealed class FoundrySettingsTests
         File.WriteAllText(beside, "");
         Assert.Equal(beside, FoundrySettings.FindEnvFile(null, home, binary, null));
 
-        temp.CreateDirectory(Path.Combine("home", ".fmmcp"));
-        var preferred = Path.Combine(home, ".fmmcp", ".env");
+        temp.CreateDirectory(Path.Combine("home", ".foundry-media"));
+        var preferred = Path.Combine(home, ".foundry-media", ".env");
         File.WriteAllText(preferred, "");
         Assert.Equal(preferred, FoundrySettings.FindEnvFile(null, home, binary, null));
     }

@@ -49,7 +49,7 @@ See [Deploy fal Video Models](docs/configuration.md#deploy-fal-video-models) for
 
 ### 2. Install the latest release
 
-Run the script below to install the latest release of the `fmmcp` command to `$HOME/.fmmcp/bin`.
+Run the script below to install the latest release of the `foundry-media` command to `$HOME/.foundry-media/bin`.
 
 ```powershell
 # Windows
@@ -63,18 +63,18 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 ### 3. Initialize settings
 
-Run initial setup from the folder that `azd` created. `init` reads the endpoints of your `azd` environment and offers them as defaults, so you can press Enter to accept each value or type a different one. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). Settings are saved to `~/.fmmcp/.env`, where the server reads them. This command does not start the MCP server or call any Azure APIs.
+Run initial setup from the folder that `azd` created. `init` reads the endpoints of your `azd` environment and offers them as defaults, so you can press Enter to accept each value or type a different one. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). Settings are saved to `~/.foundry-media/.env`, where the server reads them. This command does not start the MCP server or call any Azure APIs.
 
 ```powershell
 # Windows
 cd foundry-media-mcp-server
-& "$HOME/.fmmcp/bin/fmmcp.exe" init
+& "$HOME/.foundry-media/bin/foundry-media.exe" init
 ```
 
 ```bash
 # macOS/Linux
 cd foundry-media-mcp-server
-"$HOME/.fmmcp/bin/fmmcp" init
+"$HOME/.foundry-media/bin/foundry-media" init
 ```
 
 See [Configuration](docs/configuration.md) for all environment variables, Microsoft Entra ID RBAC prerequisites, `.env` resolution rules, and manual setup.
@@ -88,7 +88,7 @@ Add the server to `~/.copilot/mcp-config.json` (or run `/mcp add`), replacing `/
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/home/.fmmcp/bin/fmmcp",
+      "command": "/path/to/home/.foundry-media/bin/foundry-media",
       "args": [],
       "tools": ["*"]
     }
