@@ -19,7 +19,7 @@ internal sealed class McpTestClient : IAsyncDisposable
 
     public static async Task<McpTestClient> StartAsync(IReadOnlyDictionary<string, string> variables)
     {
-        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE");
+        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_TEST_EXECUTABLE");
         var start = new ProcessStartInfo
         {
             FileName = string.IsNullOrEmpty(executable) ? "dotnet" : executable,
@@ -40,8 +40,10 @@ internal sealed class McpTestClient : IAsyncDisposable
         foreach (var name in new[]
         {
             "FOUNDRY_AUTH_MODE", "FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY", "MAI_IMAGE_DEPLOYMENT",
+            "VIDEO_ENDPOINT", "VIDEO_KEY", "FAL_KLING_V3_PRO_DEPLOYMENT", "FAL_LTX_2_5_FAST_DEPLOYMENT",
+            "FAL_LTX_2_5_PRO_DEPLOYMENT", "FAL_MINIMAX_H3_MAX_DEPLOYMENT", "FAL_MINIMAX_H3_MAX_TURBO_DEPLOYMENT",
             "SPEECH_ENDPOINT", "SPEECH_REGION", "SPEECH_KEY", "SPEECH_RESOURCE_ID",
-            "OUTPUT_DIR", "INPUT_ROOT",
+            "FOUNDRY_MEDIA_OUTPUT_DIR", "FOUNDRY_MEDIA_INPUT_DIR",
             "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET",
             "AZURE_CLIENT_CERTIFICATE_PATH", "AZURE_CLIENT_CERTIFICATE_PASSWORD",
             "AZURE_CLIENT_SEND_CERTIFICATE_CHAIN"
@@ -51,7 +53,7 @@ internal sealed class McpTestClient : IAsyncDisposable
         }
 
         // Keeps a developer's real .env out of test servers unless a test supplies its own file.
-        start.Environment["FOUNDRY_MEDIA_MCP_ENV_FILE"] = Path.Combine(Path.GetTempPath(), $"foundry-media-mcp-missing-{Guid.NewGuid():N}.env");
+        start.Environment["FOUNDRY_MEDIA_ENV_FILE"] = Path.Combine(Path.GetTempPath(), $"foundry-media-mcp-missing-{Guid.NewGuid():N}.env");
 
         foreach (var (name, value) in variables)
         {

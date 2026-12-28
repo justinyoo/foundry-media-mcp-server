@@ -8,13 +8,47 @@ namespace FoundryMediaMcp;
 internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider tokenProvider)
 {
     public const string ClientName = "foundry";
+    private const int MaxRedirects = 5;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(5);
     private static readonly string[] SensitiveHeaders = ["Authorization", "api-key", "Ocp-Apim-Subscription-Key"];
 
-    public async Task<HttpResponseMessage> SendAsync(
+    public Task<HttpResponseMessage> SendAsync(
         Func<HttpRequestMessage> createRequest,
         RequestAuth auth,
         string service,
+        CancellationToken cancellationToken,
+        Func<HttpResponseMessage, CancellationToken, Task<string?>>? describeError = null) =>
+        RunAsync(service, (client, token) => SendWithRetryAsync(
+            client, createRequest, auth, service, followRedirects: false, describeError, token), cancellationToken);
+
+    /// <summary>
+    /// Streams a file that the service linked to. Credentials are sent only while every hop stays on the
+    /// origin of <paramref name="endpoint"/>.
+    /// </summary>
+    public Task<T> DownloadAsync<T>(
+        Uri endpoint,
+        Uri source,
+        RequestAuth auth,
+        string service,
+        Func<Stream, CancellationToken, Task<T>> consume,
+        CancellationToken cancellationToken,
+        Func<HttpResponseMessage, CancellationToken, Task<string?>>? describeError = null)
+    {
+        EnsureSafeTarget(endpoint, source);
+        RequestAuth? sourceAuth = IsSameOrigin(endpoint, source) ? auth : null;
+        return RunAsync(service, async (client, token) =>
+        {
+            using var response = await SendWithRetryAsync(
+                client, () => new HttpRequestMessage(HttpMethod.Get, source), sourceAuth, service,
+                followRedirects: true, describeError, token);
+            await using var content = await response.Content.ReadAsStreamAsync(token);
+            return await consume(content, token);
+        }, cancellationToken);
+    }
+
+    private async Task<T> RunAsync<T>(
+        string service,
+        Func<HttpClient, CancellationToken, Task<T>> action,
         CancellationToken cancellationToken)
     {
         using var client = factory.CreateClient(ClientName);
@@ -23,42 +57,7 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
 
         try
         {
-            for (var attempt = 1; ; attempt++)
-            {
-                using var request = createRequest();
-                var appliedToken = await ApplyAuthAsync(request, auth, deadline.Token);
-                var response = await client.SendAsync(request, deadline.Token);
-                if (response.IsSuccessStatusCode)
-                {
-                    return response;
-                }
-
-                if (response.StatusCode == HttpStatusCode.TooManyRequests && attempt < 3)
-                {
-                    var delay = RetryDelay(response.Headers.RetryAfter, attempt, DateTimeOffset.UtcNow);
-                    response.Dispose();
-                    await Task.Delay(delay, deadline.Token);
-                    continue;
-                }
-
-                var status = (int)response.StatusCode;
-                response.Dispose();
-                if (status == 401 && auth.IsEntra)
-                {
-                    tokenProvider.Invalidate(auth.EntraScope!, appliedToken);
-                }
-
-                var hint = status switch
-                {
-                    400 => "Check the request parameters.",
-                    401 or 403 when auth.IsEntra => "Check Microsoft Entra ID sign-in, Azure RBAC roles, and custom subdomain endpoint.",
-                    401 or 403 => "Check the API key, resource permissions, and region.",
-                    404 => "Check the endpoint and deployment name.",
-                    429 => "Rate limit exceeded after retries. Wait before trying again.",
-                    _ => "The service returned an error."
-                };
-                throw new McpException($"{service} returned HTTP {status}. {hint}");
-            }
+            return await action(client, deadline.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -67,6 +66,106 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         catch (HttpRequestException)
         {
             throw new McpException($"{service} could not be reached. Check the endpoint and network.");
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendWithRetryAsync(
+        HttpClient client,
+        Func<HttpRequestMessage> createRequest,
+        RequestAuth? auth,
+        string service,
+        bool followRedirects,
+        Func<HttpResponseMessage, CancellationToken, Task<string?>>? describeError,
+        CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            using var request = createRequest();
+            var appliedToken = auth is { } value ? await ApplyAuthAsync(request, value, cancellationToken) : null;
+            var response = followRedirects
+                ? await SendFollowingRedirectsAsync(client, request, service, cancellationToken)
+                : await client.SendAsync(request, cancellationToken);
+            if (response.IsSuccessStatusCode)
+            {
+                return response;
+            }
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests && attempt < 3)
+            {
+                var delay = RetryDelay(response.Headers.RetryAfter, attempt, DateTimeOffset.UtcNow);
+                response.Dispose();
+                await Task.Delay(delay, cancellationToken);
+                continue;
+            }
+
+            var status = (int)response.StatusCode;
+            string? description;
+            using (response)
+            {
+                description = describeError is null ? null : await describeError(response, cancellationToken);
+            }
+
+            if (status == 401 && auth is { IsEntra: true } entra)
+            {
+                tokenProvider.Invalidate(entra.EntraScope!, appliedToken);
+            }
+
+            var hint = description ?? status switch
+            {
+                400 => "Check the request parameters.",
+                401 or 403 when auth is { IsEntra: true } => "Check Microsoft Entra ID sign-in, Azure RBAC roles, and custom subdomain endpoint.",
+                401 or 403 when auth is not null => "Check the API key, resource permissions, and region.",
+                404 => "Check the endpoint and deployment name.",
+                429 => "Rate limit exceeded after retries. Wait before trying again.",
+                _ => "The service returned an error."
+            };
+            throw new McpException($"{service} returned HTTP {status}. {hint}");
+        }
+    }
+
+    private static async Task<HttpResponseMessage> SendFollowingRedirectsAsync(
+        HttpClient client,
+        HttpRequestMessage initialRequest,
+        string service,
+        CancellationToken cancellationToken)
+    {
+        var request = initialRequest;
+        try
+        {
+            for (var redirects = 0; ; redirects++)
+            {
+                var response = await client.SendAsync(
+                    request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                if (response.StatusCode is not (HttpStatusCode.MovedPermanently or HttpStatusCode.Found
+                        or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect)
+                    || response.Headers.Location is not { } location)
+                {
+                    return response;
+                }
+
+                response.Dispose();
+                if (redirects == MaxRedirects)
+                {
+                    throw new McpException($"{service} redirected too many times.");
+                }
+
+                // Each hop copies only what the previous one carried, so credentials dropped for another
+                // origin are never restored by a later redirect.
+                var next = CreateRedirectRequest(HttpMethod.Get, request.RequestUri!, location, request.Headers);
+                if (request != initialRequest)
+                {
+                    request.Dispose();
+                }
+
+                request = next;
+            }
+        }
+        finally
+        {
+            if (request != initialRequest)
+            {
+                request.Dispose();
+            }
         }
     }
 
@@ -114,13 +213,7 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         HttpRequestHeaders? sourceHeaders = null)
     {
         var targetUri = location.IsAbsoluteUri ? location : new Uri(currentUri, location);
-        if (!string.IsNullOrEmpty(targetUri.UserInfo)
-            || (targetUri.Scheme != Uri.UriSchemeHttps
-                && !(targetUri.Scheme == Uri.UriSchemeHttp && targetUri.IsLoopback))
-            || (currentUri.Scheme == Uri.UriSchemeHttps && targetUri.Scheme != Uri.UriSchemeHttps))
-        {
-            throw new McpException("The service returned an unsafe redirect location.");
-        }
+        EnsureSafeTarget(currentUri, targetUri);
 
         var redirect = new HttpRequestMessage(method, targetUri);
         if (sourceHeaders is not null)
@@ -143,6 +236,17 @@ internal sealed class ApiHttp(IHttpClientFactory factory, IEntraTokenProvider to
         }
 
         return redirect;
+    }
+
+    private static void EnsureSafeTarget(Uri currentUri, Uri targetUri)
+    {
+        if (!string.IsNullOrEmpty(targetUri.UserInfo)
+            || (targetUri.Scheme != Uri.UriSchemeHttps
+                && !(targetUri.Scheme == Uri.UriSchemeHttp && targetUri.IsLoopback))
+            || (currentUri.Scheme == Uri.UriSchemeHttps && targetUri.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new McpException("The service returned an unsafe download or redirect location.");
+        }
     }
 
     internal static TimeSpan RetryDelay(RetryConditionHeaderValue? retryAfter, int attempt, DateTimeOffset now)

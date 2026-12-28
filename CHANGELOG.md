@@ -4,10 +4,18 @@
 
 ### Added
 
-- Added the `foundry-media-mcp init` command to create or update `.env` in an interactive terminal without echoing keys. Preserves existing values and comments, asks for confirmation before saving, and restricts file permissions to 600 on Linux/macOS.
+- Added `generate_video`, `get_video_status`, and `download_video` for fal video models on Microsoft Foundry (Kling v3 Pro, LTX 2.5 Fast and Pro, MiniMax H3 Max and Max Turbo), with API key and Microsoft Entra ID authentication. New settings: `VIDEO_ENDPOINT`, `VIDEO_KEY`, and `FAL_*_DEPLOYMENT`.
+- Added the `DEPLOY_FAL_VIDEO` option (off by default) to the `azd` template, which creates a separate Microsoft Foundry account in `eastus2` with the fal video models.
+- `init` offers the values of the current `azd` environment as defaults.
+- Added the `foundry-media init` command to create or update `.env` in an interactive terminal without echoing keys. Preserves existing values and comments, asks for confirmation before saving, and restricts file permissions to 600 on Linux/macOS.
 
 ### Changed
 
+- **Breaking:** Renamed the executable from `foundry-media-mcp` to `foundry-media`, the release archives to `foundry-media-<RID>`, and the install folder to `~/.foundry-media/bin`. Settings are saved to and read from `~/.foundry-media/.env` first.
+- **Breaking:** Renamed `OUTPUT_DIR` to `FOUNDRY_MEDIA_OUTPUT_DIR`, `INPUT_ROOT` to `FOUNDRY_MEDIA_INPUT_DIR`, and `FOUNDRY_MEDIA_MCP_ENV_FILE` to `FOUNDRY_MEDIA_ENV_FILE`. The earlier names are ignored.
+- **Breaking:** The output directory defaults to `~/foundry-media/output` instead of `~/foundry-media-mcp-output`. The input directory, which had no default, now defaults to `~/foundry-media/input`. `init` offers both and creates the folders.
+- `FOUNDRY_MEDIA_OUTPUT_DIR` and `FOUNDRY_MEDIA_INPUT_DIR` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
+- Tools that save files check that `FOUNDRY_MEDIA_OUTPUT_DIR` is writable before they send a billable request.
 - Translated project documentation, issue and PR templates, and `.env.example` into English, moved detailed documentation from `README.md` into `docs/`, and added Korean localizations under `localizations/ko/`.
 - Publish `-preview` and `-preview.*` tags as the latest full release instead of prereleases. Other prerelease tags continue to be published as prereleases.
 - Fixed the Korean spelling of "locale" ("로캘" to "로케일") in the README.

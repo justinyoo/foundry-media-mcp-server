@@ -18,7 +18,7 @@ public sealed class FileStoreTests
         File.WriteAllBytes(allowed, [1]);
         File.WriteAllBytes(generated, [2]);
         File.WriteAllBytes(outside, [3]);
-        var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+        var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
 
         Assert.Equal(Path.GetFullPath(allowed), store.ResolveInput(allowed));
         Assert.Equal(Path.GetFullPath(generated), store.ResolveInput(generated));
@@ -28,7 +28,7 @@ public sealed class FileStoreTests
     }
 
     [Fact]
-    public void WithoutInputRootOnlyOutputDirectoryIsAllowed()
+    public void WithoutAnyInputFolderOnlyOutputDirectoryIsAllowed()
     {
         using var temp = new TestDirectory();
         var output = temp.CreateDirectory("output");
@@ -37,10 +37,30 @@ public sealed class FileStoreTests
         var outsideFile = Path.Combine(outside, "other.png");
         File.WriteAllBytes(outputFile, [1]);
         File.WriteAllBytes(outsideFile, [2]);
-        var store = new FileStore(new FoundrySettings { OutputDir = output });
+        var store = new FileStore(new FoundrySettings { OutputDir = output, HomeDirectory = temp.Path });
 
         Assert.Equal(Path.GetFullPath(outputFile), store.ResolveInput(outputFile));
         Assert.Throws<McpException>(() => store.ResolveInput(outsideFile));
+    }
+
+    [Fact]
+    public async Task DefaultFoldersAreInTheHomeDirectoryAndTheInputFolderIsOptional()
+    {
+        using var temp = new TestDirectory();
+        var store = new FileStore(new FoundrySettings { HomeDirectory = temp.Path });
+        var outside = Path.Combine(temp.Path, "private.png");
+        await File.WriteAllBytesAsync(outside, [1], TestContext.Current.CancellationToken);
+
+        var saved = await store.SaveAsync("image", "image", ".png", new byte[] { 1 }, TestContext.Current.CancellationToken);
+        Assert.Equal(Path.Combine(temp.Path, "foundry-media", "output", "image.png"), saved);
+
+        var missing = Assert.Throws<McpException>(() => store.ResolveInput(outside));
+        Assert.Contains("inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR", missing.Message);
+
+        var input = Path.Combine(temp.CreateDirectory(Path.Combine("foundry-media", "input")), "photo.png");
+        await File.WriteAllBytesAsync(input, [1], TestContext.Current.CancellationToken);
+        Assert.Equal(input, store.ResolveInput(input));
+        Assert.Throws<McpException>(() => store.ResolveInput(outside));
     }
 
     [Fact]
@@ -49,17 +69,17 @@ public sealed class FileStoreTests
         using var temp = new TestDirectory();
         var output = temp.CreateDirectory("output");
         var input = temp.CreateDirectory("input");
-        var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+        var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
         var missingOutside = Path.Combine(temp.Path, "outside", "missing.png");
 
         var error = Assert.Throws<McpException>(() => store.ResolveInput(missingOutside));
-        Assert.Contains("inside INPUT_ROOT or OUTPUT_DIR", error.Message);
+        Assert.Contains("inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR", error.Message);
 
         if (OperatingSystem.IsWindows())
         {
             var networkPath = @"\\192.0.2.123\share\missing.png";
             var networkError = Assert.Throws<McpException>(() => store.ResolveInput(networkPath));
-            Assert.Contains("inside INPUT_ROOT or OUTPUT_DIR", networkError.Message);
+            Assert.Contains("inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR", networkError.Message);
         }
     }
 
@@ -76,7 +96,7 @@ public sealed class FileStoreTests
         Directory.CreateSymbolicLink(link, outside);
         try
         {
-            var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+            var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
             Assert.Throws<McpException>(() => store.ResolveInput(Path.Combine(link, "secret.png")));
         }
         finally
@@ -97,7 +117,7 @@ public sealed class FileStoreTests
         Directory.CreateSymbolicLink(link, input);
         try
         {
-            var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = link });
+            var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = link });
             Assert.Equal(Path.GetFullPath(file), store.ResolveInput(Path.Combine(link, "allowed.png")));
         }
         finally
@@ -137,7 +157,7 @@ public sealed class FileStoreTests
         Assert.True(process.ExitCode == 0, (await stdout) + (await stderr));
         try
         {
-            var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+            var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
             Assert.Throws<McpException>(() => store.ResolveInput(Path.Combine(link, "secret.png")));
         }
         finally
@@ -197,6 +217,62 @@ public sealed class FileStoreTests
             store.SaveAsync("cancelled", "image", ".png", new byte[8192], cancellation.Token));
 
         Assert.Empty(Directory.GetFiles(output));
+    }
+
+    [Fact]
+    public async Task Mp4StreamIsSavedInFullWithoutOverwriting()
+    {
+        using var temp = new TestDirectory();
+        var output = temp.CreateDirectory("output");
+        var existing = Path.Combine(output, "clip.mp4");
+        await File.WriteAllTextAsync(existing, "original", TestContext.Current.CancellationToken);
+        var store = new FileStore(new FoundrySettings { OutputDir = output });
+        var video = CreateMp4(200_000);
+
+        var (path, length) = await store.SaveMp4Async(
+            "clip", "video", new UnreliableStream(video, chunk: 5), TestContext.Current.CancellationToken);
+
+        Assert.Equal(Path.Combine(output, "clip-1.mp4"), path);
+        Assert.Equal(video.Length, length);
+        Assert.Equal(video, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+        Assert.Equal("original", await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task InvalidOrInterruptedMp4StreamLeavesNoFile()
+    {
+        using var temp = new TestDirectory();
+        var output = temp.CreateDirectory("output");
+        var store = new FileStore(new FoundrySettings { OutputDir = output });
+
+        foreach (var invalid in new byte[][] { [], CreateMp4(100)[..11], new byte[100] })
+        {
+            var error = await Assert.ThrowsAsync<McpException>(() => store.SaveMp4Async(
+                "clip", "video", new MemoryStream(invalid), TestContext.Current.CancellationToken));
+            Assert.Contains("MP4", error.Message);
+        }
+
+        var interrupted = await Assert.ThrowsAsync<McpException>(() => store.SaveMp4Async(
+            "clip", "video", new UnreliableStream(CreateMp4(200_000), chunk: 65536, failAt: 131_072),
+            TestContext.Current.CancellationToken));
+        Assert.Contains("interrupted", interrupted.Message);
+        Assert.DoesNotContain("private network detail", interrupted.Message);
+        Assert.Empty(Directory.GetFiles(output));
+    }
+
+    private static byte[] CreateMp4(int length)
+    {
+        var bytes = Enumerable.Range(0, length).Select(i => (byte)i).ToArray();
+        "ftypisom"u8.CopyTo(bytes.AsSpan(4));
+        return bytes;
+    }
+
+    private sealed class UnreliableStream(byte[] content, int chunk, int failAt = int.MaxValue) : MemoryStream(content)
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Position >= failAt
+                ? throw new IOException("private network detail")
+                : base.ReadAsync(buffer[..Math.Min(chunk, buffer.Length)], cancellationToken);
     }
 
     [Fact]

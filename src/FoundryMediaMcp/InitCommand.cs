@@ -1,4 +1,5 @@
 using System.Text;
+using ModelContextProtocol;
 
 namespace FoundryMediaMcp;
 
@@ -6,32 +7,39 @@ internal static class InitCommand
 {
     private static readonly (string Name, bool Secret, string Hint)[] ApiKeyFields =
     [
-        ("FOUNDRY_ENDPOINT", false, "optional image HTTPS endpoint"),
-        ("FOUNDRY_API_KEY", true, "optional image key; also used when SPEECH_KEY is empty"),
+        ("FOUNDRY_ENDPOINT", false, "optional image and video HTTPS endpoint"),
+        ("FOUNDRY_API_KEY", true, "optional image and video key; also used when SPEECH_KEY is empty"),
         ("MAI_IMAGE_DEPLOYMENT", false, "empty uses MAI-Image-2.7"),
         ("SPEECH_ENDPOINT", false, "optional Speech HTTPS endpoint"),
         ("SPEECH_REGION", false, "used when SPEECH_ENDPOINT is empty"),
         ("SPEECH_KEY", true, "empty uses FOUNDRY_API_KEY"),
-        ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
-        ("INPUT_ROOT", false, "optional absolute input directory")
+        ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
+        ("VIDEO_KEY", true, "required with VIDEO_ENDPOINT; otherwise empty uses FOUNDRY_API_KEY"),
+        ("FOUNDRY_MEDIA_OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
+        ("FOUNDRY_MEDIA_INPUT_DIR", false, "folder to read input files from; absolute path or ~")
     ];
 
     private static readonly (string Name, bool Secret, string Hint)[] EntraFields =
     [
         ("AZURE_TENANT_ID", false, "optional Microsoft Entra tenant ID; empty uses CLI default"),
-        ("FOUNDRY_ENDPOINT", false, "optional image HTTPS endpoint"),
+        ("FOUNDRY_ENDPOINT", false, "optional image and video HTTPS endpoint"),
         ("MAI_IMAGE_DEPLOYMENT", false, "empty uses MAI-Image-2.7"),
         ("SPEECH_ENDPOINT", false, "Speech custom subdomain HTTPS endpoint; required for Speech with Entra ID"),
         ("SPEECH_RESOURCE_ID", false, "optional Speech ARM resource ID for TTS aad# bearer format"),
-        ("OUTPUT_DIR", false, "absolute path; empty uses ~/foundry-media-mcp-output"),
-        ("INPUT_ROOT", false, "optional absolute input directory")
+        ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
+        ("FOUNDRY_MEDIA_OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
+        ("FOUNDRY_MEDIA_INPUT_DIR", false, "folder to read input files from; absolute path or ~")
     ];
 
-    internal static int Run(string[] args, IInitConsole console, Func<string>? resolvePath = null)
+    internal static int Run(
+        string[] args,
+        IInitConsole console,
+        Func<InitPaths>? resolvePaths = null,
+        Func<AzdEnvironment?>? readAzd = null)
     {
         if (args.Length != 0)
         {
-            console.WriteError("Usage: foundry-media-mcp init");
+            console.WriteError("Usage: foundry-media init");
             return 1;
         }
 
@@ -43,36 +51,73 @@ internal static class InitCommand
 
         try
         {
-            var path = Path.GetFullPath(resolvePath?.Invoke()
-                ?? FoundrySettings.GetInitEnvFilePath(Environment.GetEnvironmentVariable(FoundrySettings.EnvFileVariable)));
+            var paths = resolvePaths?.Invoke()
+                ?? FoundrySettings.GetInitPaths(Environment.GetEnvironmentVariable(FoundrySettings.EnvFileVariable));
+            var path = Path.GetFullPath(paths.Target);
             RejectLink(path);
             var existed = File.Exists(path);
             var original = existed ? File.ReadAllText(path) : "";
-            var document = new EnvFileDocument(original);
+            var importFrom = existed ? null : paths.ImportFrom;
+            var document = new EnvFileDocument(importFrom is null ? original : File.ReadAllText(importFrom));
             var values = new Dictionary<string, string>(StringComparer.Ordinal);
 
             console.WriteLine($"Configuration file: {path}");
+            if (importFrom is not null)
+            {
+                console.WriteLine($"Starting from the settings in {importFrom}");
+            }
+
             console.WriteLine("Escape or Ctrl+C cancels without saving.");
             console.WriteLine("Process environment variables still take precedence over this file.");
-            var authMode = PromptAuthMode(document, console);
+            var azd = readAzd?.Invoke();
+            if (azd is not null)
+            {
+                console.WriteLine($"Found the azd environment '{azd.Name}'. Its values are offered as defaults; change any of them as you go.");
+            }
+            else if (readAzd is not null)
+            {
+                console.WriteLine("No azd environment found. To fill in values automatically, run init from your azd project folder.");
+            }
+
+            var authMode = PromptAuthMode(document, console, azd);
             values["FOUNDRY_AUTH_MODE"] = authMode;
 
             var isEntra = authMode.Equals("entra", StringComparison.OrdinalIgnoreCase);
             if (isEntra
                 && (!string.IsNullOrEmpty(document.Values.GetValueOrDefault("FOUNDRY_API_KEY"))
-                    || !string.IsNullOrEmpty(document.Values.GetValueOrDefault("SPEECH_KEY"))))
+                    || !string.IsNullOrEmpty(document.Values.GetValueOrDefault("SPEECH_KEY"))
+                    || !string.IsNullOrEmpty(document.Values.GetValueOrDefault("VIDEO_KEY"))))
             {
                 console.WriteLine("Note: Existing API key entries in .env are unused when FOUNDRY_AUTH_MODE=entra.");
             }
 
             var fields = isEntra ? EntraFields : ApiKeyFields;
+            var replaceSaved = azd is not null && ConfirmReplacingSavedValues(document, console, azd, fields);
+            if (azd is not null && !isEntra)
+            {
+                console.WriteLine("azd does not provide API keys. Copy them from the Azure portal or 'az cognitiveservices account keys list'.");
+            }
+
             foreach (var (name, secret, hint) in fields)
             {
                 var current = document.Values.GetValueOrDefault(name, "");
+                var (source, enter) = ("", "keep");
+                if (!secret && azd?.Values.GetValueOrDefault(name) is { } suggested
+                    && suggested != current && (current.Length == 0 || replaceSaved))
+                {
+                    current = suggested;
+                    (source, enter) = (" from azd", "use");
+                }
+                else if (current.Length == 0 && FoundrySettings.GetDefaultFolder(name, paths.HomeDirectory) is { } folder)
+                {
+                    current = folder;
+                    (source, enter) = (" by default", "use");
+                }
+
                 var display = secret ? (current.Length == 0 ? "empty" : "set, hidden") : current;
                 while (true)
                 {
-                    console.WriteLine($"{name} [{display}] ({hint}) (Enter: keep, !clear: clear)");
+                    console.WriteLine($"{name} [{display}]{source} ({hint}) (Enter: {enter}, !clear: clear)");
                     var input = console.ReadLine(secret);
                     if (input is null)
                     {
@@ -84,6 +129,25 @@ internal static class InitCommand
                     {
                         console.WriteLine("Value cannot be saved losslessly as a single .env line. Enter a different value.");
                         continue;
+                    }
+
+                    if (name is "FOUNDRY_MEDIA_OUTPUT_DIR" or "FOUNDRY_MEDIA_INPUT_DIR" && value.Length > 0)
+                    {
+                        try
+                        {
+                            var absolute = FoundrySettings.RequireAbsolutePath(
+                                value, name, paths.HomeDirectory ?? FoundrySettings.GetHomeDirectory());
+                            if (absolute != value)
+                            {
+                                console.WriteLine($"{name} will be saved as {absolute}");
+                                value = absolute;
+                            }
+                        }
+                        catch (McpException ex)
+                        {
+                            console.WriteLine(ex.Message);
+                            continue;
+                        }
                     }
 
                     values[name] = value;
@@ -99,15 +163,20 @@ internal static class InitCommand
                 throw new OperationCanceledException();
             }
 
-            if (!confirmation.Equals("y", StringComparison.OrdinalIgnoreCase)
-                && !confirmation.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            if (!IsYes(confirmation))
             {
                 console.WriteLine("Not saved.");
                 return 0;
             }
 
-            Save(path, content, existed, original);
+            Save(path, content, existed, original, paths.CreateDirectory);
             console.WriteLine($"Saved configuration to {path}");
+            CreateFolders(values, paths.HomeDirectory, console);
+            if (importFrom is not null)
+            {
+                console.WriteLine($"{importFrom} is no longer needed. Delete it, especially if it contains API keys.");
+            }
+
             return 0;
         }
         catch (OperationCanceledException)
@@ -124,9 +193,61 @@ internal static class InitCommand
         }
     }
 
-    private static string PromptAuthMode(EnvFileDocument document, IInitConsole console)
+    private static void CreateFolders(Dictionary<string, string> values, string? home, IInitConsole console)
+    {
+        foreach (var name in new[] { "FOUNDRY_MEDIA_OUTPUT_DIR", "FOUNDRY_MEDIA_INPUT_DIR" })
+        {
+            var folder = values[name].Length > 0 ? values[name] : FoundrySettings.GetDefaultFolder(name, home);
+            if (folder is null || Directory.Exists(folder))
+            {
+                continue;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(folder);
+                console.WriteLine($"Created {folder}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                console.WriteLine($"Could not create {folder}. Create it yourself, or run init again to choose another {name}.");
+            }
+        }
+    }
+
+    private static bool ConfirmReplacingSavedValues(
+        EnvFileDocument document,
+        IInitConsole console,
+        AzdEnvironment azd,
+        (string Name, bool Secret, string Hint)[] fields)
+    {
+        var different = fields.Select(field => field.Name)
+            .Where(name => azd.Values.TryGetValue(name, out var value)
+                && document.Values.GetValueOrDefault(name, "") is { Length: > 0 } saved
+                && saved != value)
+            .ToArray();
+        if (different.Length == 0)
+        {
+            return false;
+        }
+
+        console.WriteLine($"Saved settings differ from azd: {string.Join(", ", different)}. Use the azd values as defaults instead? [y/N]");
+        return IsYes(console.ReadLine(secret: false) ?? throw new OperationCanceledException());
+    }
+
+    private static bool IsYes(string input) =>
+        input.Equals("y", StringComparison.OrdinalIgnoreCase) || input.Equals("yes", StringComparison.OrdinalIgnoreCase);
+
+    private static string PromptAuthMode(EnvFileDocument document, IInitConsole console, AzdEnvironment? azd)
     {
         var current = document.Values.GetValueOrDefault("FOUNDRY_AUTH_MODE", "");
+        if (current.Length == 0
+            && string.Equals(azd?.Values.GetValueOrDefault(AzdEnvironment.DisableLocalAuth), "true", StringComparison.OrdinalIgnoreCase))
+        {
+            console.WriteLine("The azd environment turns off API keys, so the default is entra.");
+            current = "entra";
+        }
+
         while (true)
         {
             console.WriteLine($"FOUNDRY_AUTH_MODE [{current}] (apikey or entra; empty uses apikey) (Enter: keep, !clear: clear)");
@@ -162,10 +283,22 @@ internal static class InitCommand
         }
     }
 
-    private static void Save(string path, string content, bool existed, string original)
+    private static void Save(string path, string content, bool existed, string original, bool createDirectory)
     {
         var directory = Path.GetDirectoryName(path) ?? throw new IOException("A configuration file path is required.");
-        var temporary = Path.Combine(directory, $".foundry-media-mcp-{Guid.NewGuid():N}.tmp");
+        if (createDirectory && !Directory.Exists(directory))
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Directory.CreateDirectory(directory);
+            }
+            else
+            {
+                Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        var temporary = Path.Combine(directory, $".foundry-media-{Guid.NewGuid():N}.tmp");
         try
         {
             var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };

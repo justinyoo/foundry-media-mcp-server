@@ -56,6 +56,36 @@ public sealed class FoundrySettingsTests
         Assert.Equal("https://example.cognitiveservices.azure.com/", sttEndpoint.AbsoluteUri);
     }
 
+    [Fact]
+    public void VideoFallsBackToFoundrySettingsButNeverSendsTheFoundryKeyToASeparateEndpoint()
+    {
+        var settings = new FoundrySettings
+        {
+            FoundryEndpoint = "https://foundry.services.ai.azure.com",
+            FoundryApiKey = "foundry-key"
+        };
+        var (endpoint, auth) = settings.RequireVideo();
+        Assert.Equal("https://foundry.services.ai.azure.com/", endpoint.AbsoluteUri);
+        Assert.Equal("api-key", auth.HeaderName);
+        Assert.Equal("foundry-key", auth.ApiKey);
+
+        settings.VideoEndpoint = "https://video.services.ai.azure.com";
+        var error = Assert.Throws<McpException>(() => settings.RequireVideo());
+        Assert.Contains("VIDEO_KEY", error.Message);
+
+        settings.VideoKey = "video-key";
+        (endpoint, auth) = settings.RequireVideo();
+        Assert.Equal("https://video.services.ai.azure.com/", endpoint.AbsoluteUri);
+        Assert.Equal("video-key", auth.ApiKey);
+
+        settings.AuthMode = "entra";
+        settings.VideoKey = null;
+        (endpoint, auth) = settings.RequireVideo();
+        Assert.Equal("https://video.services.ai.azure.com/", endpoint.AbsoluteUri);
+        Assert.Equal(EntraScopes.CognitiveServices, auth.EntraScope);
+        Assert.Null(auth.ApiKey);
+    }
+
     [Theory]
     [InlineData(null, false)]
     [InlineData("", false)]
@@ -196,10 +226,37 @@ public sealed class FoundrySettingsTests
     [Fact]
     public void RelativeOutputAndInputRootsAreRejected()
     {
-        var settings = new FoundrySettings { OutputDir = "relative", InputRoot = "relative" };
+        var settings = new FoundrySettings { OutputDir = "relative", InputDir = "relative" };
 
         Assert.Throws<McpException>(() => settings.RequireOutputDirectory());
-        Assert.Throws<McpException>(() => settings.GetInputRoot());
+        Assert.Throws<McpException>(() => settings.GetInputDirectory());
+    }
+
+    [Theory]
+    [InlineData("~")]
+    [InlineData("$HOME")]
+    [InlineData("${HOME}")]
+    [InlineData("%USERPROFILE%")]
+    [InlineData("%UserProfile%")]
+    [InlineData("$env:USERPROFILE")]
+    public void HomeExpressionsBecomeAbsoluteDirectories(string expression)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var settings = new FoundrySettings { OutputDir = expression, InputDir = $"{expression}/media/in" };
+
+        Assert.Equal(Path.GetFullPath(home), settings.RequireOutputDirectory());
+        Assert.Equal(Path.GetFullPath(Path.Combine(home, "media", "in")), settings.GetInputDirectory());
+    }
+
+    [Theory]
+    [InlineData("~other/media")]
+    [InlineData("$HOMEDIR/media")]
+    [InlineData("media/~/out")]
+    [InlineData("$UNKNOWN/media")]
+    public void OnlyALeadingHomeExpressionIsExpanded(string value)
+    {
+        Assert.Equal(value, FoundrySettings.ExpandHome(value, "/home/user"));
+        Assert.Throws<McpException>(() => new FoundrySettings { OutputDir = value }.RequireOutputDirectory());
     }
 
     [Fact]
@@ -212,7 +269,7 @@ public sealed class FoundrySettingsTests
             FOUNDRY_ENDPOINT=https://file.example.com
             FOUNDRY_API_KEY="file-key"
             SPEECH_REGION=koreacentral
-            OUTPUT_DIR=${HOME}/out
+            FOUNDRY_MEDIA_OUTPUT_DIR=${HOME}/out
             """);
         var environment = new Dictionary<string, string>
         {
@@ -241,29 +298,42 @@ public sealed class FoundrySettingsTests
         Assert.Empty(FoundrySettings.ReadEnvFile(null));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void InitUsesExistingLoadLocationOrTheAppropriateCreationLocation(bool developmentBuild)
+    [Fact]
+    public void InitWritesToTheHomeDirectoryAndOffersTheFirstEarlierFile()
     {
         using var temp = new TestDirectory();
+        var home = temp.CreateDirectory("home");
         var binary = temp.CreateDirectory("binary");
-        var project = developmentBuild ? temp.CreateDirectory("project") : null;
-        var binaryEnv = Path.Combine(binary, ".env");
-        var projectEnv = project is null ? null : Path.Combine(project, ".env");
+        var project = temp.CreateDirectory("project");
+        var target = Path.Combine(home, ".foundry-media", ".env");
 
-        Assert.Equal(projectEnv ?? binaryEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
-        if (projectEnv is not null)
+        Assert.Equal(new InitPaths(target, null, true, home), FoundrySettings.GetInitPaths(null, home, binary, project));
+
+        foreach (var directory in new[] { temp.CreateDirectory(Path.Combine("home", "foundry-media-mcp")), project, binary })
         {
-            File.WriteAllText(projectEnv, "SPEECH_REGION=koreacentral");
-            Assert.Equal(projectEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
+            var earlier = Path.Combine(directory, ".env");
+            File.WriteAllText(earlier, "SPEECH_REGION=koreacentral");
+            Assert.Equal(new InitPaths(target, earlier, true, home), FoundrySettings.GetInitPaths(null, home, binary, project));
         }
 
-        File.WriteAllText(binaryEnv, "SPEECH_REGION=eastus");
-        Assert.Equal(binaryEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
+        var custom = Path.Combine(temp.Path, "custom.env");
+        Assert.Equal(new InitPaths(custom, HomeDirectory: home), FoundrySettings.GetInitPaths(custom, home, binary, project));
+        Assert.Throws<InvalidOperationException>(() => FoundrySettings.GetInitPaths("relative.env", home, binary, project));
+    }
 
-        var missingOverride = Path.Combine(temp.Path, "custom.env");
-        Assert.Equal(missingOverride, FoundrySettings.GetInitEnvFilePath(missingOverride, binary, project));
-        Assert.Throws<InvalidOperationException>(() => FoundrySettings.GetInitEnvFilePath("relative.env", binary, project));
+    [Fact]
+    public void ServerPrefersSettingsInTheHomeDirectoryOverEarlierLocations()
+    {
+        using var temp = new TestDirectory();
+        var home = temp.CreateDirectory("home");
+        var binary = temp.CreateDirectory("binary");
+        var beside = Path.Combine(binary, ".env");
+        File.WriteAllText(beside, "");
+        Assert.Equal(beside, FoundrySettings.FindEnvFile(null, home, binary, null));
+
+        temp.CreateDirectory(Path.Combine("home", ".foundry-media"));
+        var preferred = Path.Combine(home, ".foundry-media", ".env");
+        File.WriteAllText(preferred, "");
+        Assert.Equal(preferred, FoundrySettings.FindEnvFile(null, home, binary, null));
     }
 }

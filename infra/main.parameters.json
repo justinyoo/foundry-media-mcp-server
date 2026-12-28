@@ -34,6 +34,12 @@
     },
     "imageDeploymentCapacity": {
       "value": "${MAI_IMAGE_CAPACITY=1}"
+    },
+    "deployFalVideo": {
+      "value": "${DEPLOY_FAL_VIDEO=false}"
+    },
+    "videoLocation": {
+      "value": "${AZURE_VIDEO_LOCATION=eastus2}"
     }
   }
 }

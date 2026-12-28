@@ -28,11 +28,11 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media-mcp`에 위치하며, Windows에서는 `.exe` 확장자가 붙습니다.
+게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media`에 위치하며, Windows에서는 `.exe` 확장자가 붙습니다.
 
 직접 게시한 실행 파일도 `init` 인자로 설정할 수 있습니다. MCP 클라이언트에 서버를 등록할 때는 `init` 인자를 전달하지 마십시오.
 
-같은 폴더에 이전 이름의 실행 파일이 남아 있을 수 있으므로 기존 MCP 설정의 실행 경로도 새 이름으로 갱신하십시오. Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](../../../CONTRIBUTING.md#native-aot-publishing)를 참고하십시오.
+Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](../../../CONTRIBUTING.md#native-aot-publishing)를 참고하십시오.
 
 ## GitHub Copilot CLI에 등록
 
@@ -40,14 +40,14 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 ### AOT 바이너리 등록
 
-네이티브 바이너리를 등록할 때는 아래 설정의 `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 실행 파일 경로로 바꾸십시오. Windows에서는 `.exe` 파일 경로를 지정합니다. 서버는 실행 파일과 같은 폴더의 `.env`에서 설정을 읽습니다.
+네이티브 바이너리를 등록할 때는 아래 설정의 `/path/to/home`을 홈 디렉터리의 전체 경로로 바꾸거나, 직접 게시한 실행 파일의 경로를 사용하십시오. Windows에서는 `.exe` 파일 경로를 지정합니다. 서버는 `~/.foundry-media/.env`에서 설정을 읽습니다.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "command": "/path/to/home/.foundry-media/bin/foundry-media",
       "args": [],
       "tools": ["*"]
     }
@@ -57,7 +57,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 ### 소스 프로젝트 등록
 
-소스에서 `dotnet run`으로 실행하려면 다음 설정을 사용합니다. 서버는 프로젝트 폴더의 `.env`에서 설정을 읽습니다.
+소스에서 `dotnet run`으로 실행하려면 다음 설정을 사용합니다. 서버는 `~/.foundry-media/.env`에서 설정을 읽습니다.
 
 ```json
 {
@@ -76,7 +76,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 MCP 클라이언트가 표준 입력과 표준 출력을 연결해야 하며, 터미널에서 단독으로 실행하면 요청을 대기합니다. 표준 출력은 MCP 메시지 전용입니다.
 
-Speech 전용 키나 별도 입력 폴더를 사용하려면 `.env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 설정합니다. MCP 설정의 `env` 항목을 함께 지정하면 비어 있지 않은 값이 서버의 `.env` 파일보다 우선합니다.
+Speech 전용 키나 다른 입력 폴더를 사용하려면 `.env`에 `SPEECH_KEY` 또는 `FOUNDRY_MEDIA_INPUT_DIR`을 설정합니다. MCP 설정의 `env` 항목을 함께 지정하면 비어 있지 않은 값이 서버의 `.env` 파일보다 우선합니다.
 
 사용자 설정에 키를 직접 입력하면 평문으로 저장될 수 있습니다. 설정 파일을 공유하지 말고 접근을 제한하십시오. Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서만 적용됩니다.
 

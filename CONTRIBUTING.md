@@ -24,7 +24,7 @@ Tests use temporary directories and a loopback mock server and do not send reque
 
 Do not pass real Azure credentials to test processes. Calling live Foundry or Speech APIs can incur charges.
 
-To run integration tests against a published Native AOT executable, set `FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE` to the absolute path of the executable and run the tests.
+To run integration tests against a published Native AOT executable, set `FOUNDRY_MEDIA_TEST_EXECUTABLE` to the absolute path of the executable and run the tests.
 
 ## Native AOT Publishing
 
@@ -43,7 +43,7 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r linux-x6
 dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-The published executable is located at `artifacts/publish/<RID>/foundry-media-mcp` (with a `.exe` extension on Windows).
+The published executable is located at `artifacts/publish/<RID>/foundry-media` (with a `.exe` extension on Windows).
 
 ## CI and Releases
 

@@ -5,6 +5,7 @@ namespace FoundryMediaMcp;
 internal sealed class FileStore(FoundrySettings settings)
 {
     private const long AudioLimitBytes = 500_000_000;
+    private const int Mp4HeaderBytes = 12;
 
     public string ResolveInput(string path)
     {
@@ -24,23 +25,23 @@ internal sealed class FileStore(FoundrySettings settings)
             string? inputRoot = null;
             if (!outputCandidate)
             {
-                var configuredInput = settings.GetInputRoot();
+                var configuredInput = settings.GetInputDirectory();
                 if (configuredInput is not null)
                 {
                     if (!Directory.Exists(configuredInput))
                     {
-                        throw new McpException("INPUT_ROOT does not exist or cannot be accessed.");
+                        throw new McpException("FOUNDRY_MEDIA_INPUT_DIR does not exist or cannot be accessed.");
                     }
 
                     inputRoot = ResolveExistingPath(configuredInput);
                     if (!IsInside(configuredInput, fullPath) && !IsInside(inputRoot, fullPath))
                     {
-                        throw new McpException("Input files must be inside INPUT_ROOT or OUTPUT_DIR.");
+                        throw new McpException("Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.");
                     }
                 }
                 else
                 {
-                    throw new McpException("Input files must be inside INPUT_ROOT or OUTPUT_DIR.");
+                    throw new McpException("Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.");
                 }
             }
 
@@ -55,11 +56,11 @@ internal sealed class FileStore(FoundrySettings settings)
                 return resolved;
             }
 
-            if (inputRoot is null && settings.GetInputRoot() is { } configuredInputRoot)
+            if (inputRoot is null && settings.GetInputDirectory() is { } configuredInputRoot)
             {
                 if (!Directory.Exists(configuredInputRoot))
                 {
-                    throw new McpException("INPUT_ROOT does not exist or cannot be accessed.");
+                    throw new McpException("FOUNDRY_MEDIA_INPUT_DIR does not exist or cannot be accessed.");
                 }
 
                 inputRoot = ResolveExistingPath(configuredInputRoot);
@@ -73,7 +74,7 @@ internal sealed class FileStore(FoundrySettings settings)
                 }
             }
 
-            throw new McpException("Input files must be inside INPUT_ROOT or OUTPUT_DIR.");
+            throw new McpException("Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -171,30 +172,92 @@ internal sealed class FileStore(FoundrySettings settings)
         }
     }
 
+    /// <summary>Confirms that a result can be saved. Call this before any request that is billed.</summary>
     public void ValidateOutput(string? fileName, string prefix)
     {
-        _ = settings.RequireOutputDirectory();
         _ = OutputStem(fileName, prefix);
+        var probe = Path.Combine(PrepareOutputDirectory(), $".write-test-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            using var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1,
+                FileOptions.DeleteOnClose);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new McpException("FOUNDRY_MEDIA_OUTPUT_DIR is not writable.");
+        }
     }
 
-    public async Task<string> SaveAsync(
-        string? fileName,
-        string prefix,
-        string extension,
-        ReadOnlyMemory<byte> bytes,
-        CancellationToken cancellationToken)
+    private string PrepareOutputDirectory()
     {
         var output = settings.RequireOutputDirectory();
         try
         {
             Directory.CreateDirectory(output);
-            output = ResolveExistingPath(output);
+            return ResolveExistingPath(output);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            throw new McpException("OUTPUT_DIR cannot be created or accessed safely.");
+            throw new McpException("FOUNDRY_MEDIA_OUTPUT_DIR cannot be created or accessed safely.");
         }
+    }
 
+    public Task<string> SaveAsync(
+        string? fileName,
+        string prefix,
+        string extension,
+        ReadOnlyMemory<byte> bytes,
+        CancellationToken cancellationToken) =>
+        SaveAsync(fileName, prefix, extension,
+            async (stream, token) => await stream.WriteAsync(bytes, token), cancellationToken);
+
+    /// <summary>Streams an MP4 into FOUNDRY_MEDIA_OUTPUT_DIR and removes it again if it is invalid or incomplete.</summary>
+    public async Task<(string Path, long Length)> SaveMp4Async(
+        string? fileName,
+        string prefix,
+        Stream source,
+        CancellationToken cancellationToken)
+    {
+        long length = 0;
+        var path = await SaveAsync(fileName, prefix, ".mp4", async (stream, token) =>
+        {
+            var buffer = new byte[81920];
+            var read = await ReadAsync(buffer, minimum: Mp4HeaderBytes, token);
+            if (read < Mp4HeaderBytes || !buffer.AsSpan(4, 4).SequenceEqual("ftyp"u8))
+            {
+                throw new McpException("The video service did not return an MP4 file.");
+            }
+
+            while (read > 0)
+            {
+                await stream.WriteAsync(buffer.AsMemory(0, read), token);
+                length += read;
+                read = await ReadAsync(buffer, minimum: 1, token);
+            }
+        }, cancellationToken);
+        return (path, length);
+
+        async Task<int> ReadAsync(byte[] buffer, int minimum, CancellationToken token)
+        {
+            try
+            {
+                return await source.ReadAtLeastAsync(buffer, minimum, throwOnEndOfStream: false, token);
+            }
+            catch (IOException)
+            {
+                throw new McpException("The video download was interrupted. Try download_video again.");
+            }
+        }
+    }
+
+    private async Task<string> SaveAsync(
+        string? fileName,
+        string prefix,
+        string extension,
+        Func<Stream, CancellationToken, Task> writeAsync,
+        CancellationToken cancellationToken)
+    {
+        var output = PrepareOutputDirectory();
         var stem = OutputStem(fileName, prefix);
         for (var suffix = 0; ; suffix++)
         {
@@ -220,7 +283,7 @@ internal sealed class FileStore(FoundrySettings settings)
             {
                 await using (stream)
                 {
-                    await stream.WriteAsync(bytes, cancellationToken);
+                    await writeAsync(stream, cancellationToken);
                     await stream.FlushAsync(cancellationToken);
                 }
 

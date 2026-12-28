@@ -11,6 +11,13 @@ internal enum FoundryAuthMode
     Entra
 }
 
+/// <param name="Target">File that init writes.</param>
+/// <param name="ImportFrom">Earlier settings file whose values init offers when the target does not exist.</param>
+/// <param name="CreateDirectory">Whether init may create the target's directory.</param>
+/// <param name="HomeDirectory">Home directory that holds the default media folders. No defaults are offered without it.</param>
+internal sealed record InitPaths(
+    string Target, string? ImportFrom = null, bool CreateDirectory = false, string? HomeDirectory = null);
+
 internal sealed class FoundrySettings
 {
     public string? AuthMode { get; set; }
@@ -18,14 +25,20 @@ internal sealed class FoundrySettings
     public string? FoundryEndpoint { get; set; }
     public string? FoundryApiKey { get; set; }
     public string ImageDeployment { get; set; } = "MAI-Image-2.7";
+    public string? VideoEndpoint { get; set; }
+    public string? VideoKey { get; set; }
+    public IReadOnlyDictionary<VideoModel, string> VideoDeployments { get; set; } = new Dictionary<VideoModel, string>();
     public string? SpeechEndpoint { get; set; }
     public string? SpeechRegion { get; set; }
     public string? SpeechKey { get; set; }
     public string? SpeechResourceId { get; set; }
     public string? OutputDir { get; set; }
-    public string? InputRoot { get; set; }
+    public string? InputDir { get; set; }
+    internal string HomeDirectory { get; init; } = GetHomeDirectory();
 
-    internal const string EnvFileVariable = "FOUNDRY_MEDIA_MCP_ENV_FILE";
+    internal const string EnvFileVariable = "FOUNDRY_MEDIA_ENV_FILE";
+    private static readonly string[] HomeExpressions =
+        ["~", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE", "$env:HOME"];
     private const string ProjectDirectoryMetadata = "FoundryMediaMcp.ProjectDirectory";
 
     public static FoundrySettings FromEnvironment()
@@ -54,28 +67,45 @@ internal sealed class FoundrySettings
             FoundryEndpoint = Get("FOUNDRY_ENDPOINT"),
             FoundryApiKey = Get("FOUNDRY_API_KEY"),
             ImageDeployment = Get("MAI_IMAGE_DEPLOYMENT") ?? "MAI-Image-2.7",
+            VideoEndpoint = Get("VIDEO_ENDPOINT"),
+            VideoKey = Get("VIDEO_KEY"),
+            VideoDeployments = VideoModelSpec.All
+                .Select(spec => (spec.Model, Name: Get(spec.DeploymentVariable)))
+                .Where(item => item.Name is not null)
+                .ToDictionary(item => item.Model, item => item.Name!),
             SpeechEndpoint = Get("SPEECH_ENDPOINT"),
             SpeechRegion = Get("SPEECH_REGION"),
             SpeechKey = Get("SPEECH_KEY"),
             SpeechResourceId = Get("SPEECH_RESOURCE_ID"),
-            OutputDir = Get("OUTPUT_DIR"),
-            InputRoot = Get("INPUT_ROOT")
+            OutputDir = Get("FOUNDRY_MEDIA_OUTPUT_DIR"),
+            InputDir = Get("FOUNDRY_MEDIA_INPUT_DIR")
         };
     }
 
-    internal static string? FindEnvFile(string? overridePath)
+    internal static string? FindEnvFile(string? overridePath) =>
+        FindEnvFile(overridePath, GetHomeDirectory(), AppContext.BaseDirectory, GetProjectDirectory());
+
+    internal static string? FindEnvFile(
+        string? overridePath, string homeDirectory, string baseDirectory, string? projectDirectory) =>
+        GetEnvFileCandidates(overridePath, homeDirectory, baseDirectory, projectDirectory).FirstOrDefault(File.Exists);
+
+    internal static InitPaths GetInitPaths(string? overridePath) =>
+        GetInitPaths(overridePath, GetHomeDirectory(), AppContext.BaseDirectory, GetProjectDirectory());
+
+    internal static InitPaths GetInitPaths(
+        string? overridePath, string homeDirectory, string baseDirectory, string? projectDirectory)
     {
-        return GetEnvFileCandidates(overridePath, AppContext.BaseDirectory, GetProjectDirectory())
+        var candidates = GetEnvFileCandidates(overridePath, homeDirectory, baseDirectory, projectDirectory);
+        if (!string.IsNullOrWhiteSpace(overridePath))
+        {
+            return new InitPaths(candidates[0], HomeDirectory: homeDirectory);
+        }
+
+        // Earlier versions kept .env next to the executable, which was installed in ~/foundry-media-mcp.
+        var earlier = candidates.Skip(1)
+            .Append(Path.Combine(homeDirectory, "foundry-media-mcp", ".env"))
             .FirstOrDefault(File.Exists);
-    }
-
-    internal static string GetInitEnvFilePath(string? overridePath) =>
-        GetInitEnvFilePath(overridePath, AppContext.BaseDirectory, GetProjectDirectory());
-
-    internal static string GetInitEnvFilePath(string? overridePath, string baseDirectory, string? projectDirectory)
-    {
-        var candidates = GetEnvFileCandidates(overridePath, baseDirectory, projectDirectory);
-        return candidates.FirstOrDefault(File.Exists) ?? candidates[^1];
+        return new InitPaths(candidates[0], earlier, CreateDirectory: true, homeDirectory);
     }
 
     private static string? GetProjectDirectory() =>
@@ -83,7 +113,8 @@ internal sealed class FoundrySettings
             .GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(attribute => attribute.Key == ProjectDirectoryMetadata)?.Value;
 
-    private static List<string> GetEnvFileCandidates(string? overridePath, string baseDirectory, string? projectDirectory)
+    private static List<string> GetEnvFileCandidates(
+        string? overridePath, string homeDirectory, string baseDirectory, string? projectDirectory)
     {
         if (!string.IsNullOrWhiteSpace(overridePath))
         {
@@ -95,7 +126,13 @@ internal sealed class FoundrySettings
             return [overridePath];
         }
 
-        var paths = new List<string> { Path.Combine(baseDirectory, ".env") };
+        var paths = new List<string>();
+        if (!string.IsNullOrWhiteSpace(homeDirectory))
+        {
+            paths.Add(Path.Combine(homeDirectory, ".foundry-media", ".env"));
+        }
+
+        paths.Add(Path.Combine(baseDirectory, ".env"));
         if (!string.IsNullOrWhiteSpace(projectDirectory))
         {
             paths.Add(Path.Combine(projectDirectory, ".env"));
@@ -226,6 +263,25 @@ internal sealed class FoundrySettings
         return (endpoint, RequestAuth.FromApiKey("api-key", key));
     }
 
+    public (Uri Endpoint, RequestAuth Auth) RequireVideo()
+    {
+        var mode = GetAuthMode();
+        var hasOwnEndpoint = !string.IsNullOrWhiteSpace(VideoEndpoint);
+        var endpoint = hasOwnEndpoint
+            ? RequireEndpoint(VideoEndpoint, "VIDEO_ENDPOINT")
+            : RequireEndpoint(FoundryEndpoint, "VIDEO_ENDPOINT or FOUNDRY_ENDPOINT");
+        if (mode == FoundryAuthMode.Entra)
+        {
+            return (endpoint, RequestAuth.FromEntra(EntraScopes.CognitiveServices));
+        }
+
+        // A separate endpoint is usually another resource, so its requests must not carry FOUNDRY_API_KEY.
+        var key = hasOwnEndpoint
+            ? RequireKey(VideoKey, "VIDEO_KEY (required with VIDEO_ENDPOINT)")
+            : RequireKey(VideoKey ?? FoundryApiKey, "VIDEO_KEY or FOUNDRY_API_KEY");
+        return (endpoint, RequestAuth.FromApiKey("api-key", key));
+    }
+
     public (Uri Endpoint, RequestAuth Auth) RequireTts()
     {
         var mode = GetAuthMode();
@@ -262,23 +318,56 @@ internal sealed class FoundrySettings
 
     public string RequireOutputDirectory()
     {
-        var output = OutputDir;
-        if (output is null)
-        {
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (string.IsNullOrWhiteSpace(home))
-            {
-                throw new McpException("Set OUTPUT_DIR to an absolute directory path.");
-            }
-
-            output = Path.Combine(home, "foundry-media-mcp-output");
-        }
-
-        return RequireAbsolutePath(output, "OUTPUT_DIR");
+        var output = OutputDir
+            ?? GetDefaultFolder("FOUNDRY_MEDIA_OUTPUT_DIR", HomeDirectory)
+            ?? throw new McpException("Set FOUNDRY_MEDIA_OUTPUT_DIR to an absolute directory path.");
+        return RequireAbsolutePath(output, "FOUNDRY_MEDIA_OUTPUT_DIR", HomeDirectory);
     }
 
-    public string? GetInputRoot() =>
-        InputRoot is null ? null : RequireAbsolutePath(InputRoot, "INPUT_ROOT");
+    public string? GetInputDirectory()
+    {
+        if (InputDir is not null)
+        {
+            return RequireAbsolutePath(InputDir, "FOUNDRY_MEDIA_INPUT_DIR", HomeDirectory);
+        }
+
+        // Nobody asked for the default folder, so a missing one is not an error. It just holds no input files.
+        var folder = GetDefaultFolder("FOUNDRY_MEDIA_INPUT_DIR", HomeDirectory);
+        return Directory.Exists(folder) ? folder : null;
+    }
+
+    internal static string? GetDefaultFolder(string name, string? home) => name switch
+    {
+        _ when string.IsNullOrWhiteSpace(home) => null,
+        "FOUNDRY_MEDIA_OUTPUT_DIR" => Path.Combine(home, "foundry-media", "output"),
+        "FOUNDRY_MEDIA_INPUT_DIR" => Path.Combine(home, "foundry-media", "input"),
+        _ => null
+    };
+
+    internal static string GetHomeDirectory() => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>Replaces a leading home directory expression, whichever shell or OS it comes from.</summary>
+    internal static string ExpandHome(string value, string home)
+    {
+        foreach (var expression in HomeExpressions)
+        {
+            if (value.StartsWith(expression, StringComparison.OrdinalIgnoreCase) && home.Length > 0)
+            {
+                var rest = value[expression.Length..];
+                if (rest.Length == 0)
+                {
+                    return home;
+                }
+
+                if (rest[0] == Path.DirectorySeparatorChar || rest[0] == Path.AltDirectorySeparatorChar)
+                {
+                    return Path.Join(home, rest);
+                }
+            }
+        }
+
+        return value;
+    }
 
     private string RequireSpeechKey() =>
         RequireKey(SpeechKey ?? FoundryApiKey, "SPEECH_KEY or FOUNDRY_API_KEY");
@@ -374,11 +463,12 @@ internal sealed class FoundrySettings
         return builder.Uri;
     }
 
-    private static string RequireAbsolutePath(string value, string name)
+    internal static string RequireAbsolutePath(string value, string name, string home)
     {
+        value = ExpandHome(value, home);
         if (string.IsNullOrWhiteSpace(value) || !Path.IsPathFullyQualified(value))
         {
-            throw new McpException($"{name} must be an absolute directory path.");
+            throw new McpException($"{name} must be an absolute directory path or start with ~.");
         }
 
         try

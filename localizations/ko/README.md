@@ -2,7 +2,7 @@
 
 [English](../../README.md) | 한국어
 
-Microsoft Foundry의 MAI 이미지 모델과 Azure Speech를 사용하는 로컬 stdio MCP 서버입니다. 별도의 스킬 없이 이미지를 생성하거나 편집하고, 음성을 합성하거나 전사하며, 사용 가능한 음성 목록을 조회할 수 있습니다.
+Microsoft Foundry의 MAI 이미지 모델과 fal 동영상 모델, Azure Speech를 사용하는 로컬 stdio MCP 서버입니다. 별도의 스킬 없이 이미지를 생성하거나 편집하고, 동영상을 생성하고, 음성을 합성하거나 전사하며, 사용 가능한 음성 목록을 조회할 수 있습니다.
 
 ## 사전 준비
 
@@ -23,9 +23,33 @@ azd auth login
 azd init --template justinyoo/foundry-media-mcp-server --up
 ```
 
+이 명령은 `foundry-media-mcp-server` 폴더를 만들며, 이 폴더는 3단계에서 다시 사용합니다.
+
+#### 선택 사항: 동영상 모델 추가
+
+동영상 도구에는 fal 모델이 필요하며, 기본적으로는 배포하지 않습니다. 사용하려면 먼저 다음을 준비하십시오.
+
+- **`Fal.EnableDeploy` 등록**: Azure 구독의 프리뷰 기능입니다. 구독의 Owner 또는 Contributor 역할이 필요하며 최대 30분이 걸릴 수 있습니다. Microsoft는 fal 모델을 배포하기 전에 이 기능을 등록하도록 요구합니다.
+- **[fal 서비스 약관](https://fal.ai/legal) 검토**: 모델을 배포하면 조직을 대신해 약관에 동의하게 되며, 프롬프트와 이미지가 Microsoft 외부의 fal로 전송됩니다.
+
+```bash
+az feature register --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy
+az feature show --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy --query properties.state
+```
+
+상태가 `Registered`로 바뀌면 모델을 배포합니다.
+
+```bash
+cd foundry-media-mcp-server
+azd env set DEPLOY_FAL_VIDEO true
+azd up
+```
+
+자세한 내용은 [fal 동영상 모델 배포](docs/configuration.md#fal-동영상-모델-배포)를 참고하십시오.
+
 ### 2. 최신 릴리스 설치
 
-아래 스크립트를 실행하여 최신 릴리스 바이너리를 `$HOME/foundry-media-mcp`에 설치합니다.
+아래 스크립트를 실행하여 최신 릴리스의 `foundry-media` 명령을 `$HOME/.foundry-media/bin`에 설치합니다.
 
 ```powershell
 # Windows
@@ -37,32 +61,36 @@ azd init --template justinyoo/foundry-media-mcp-server --up
 curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
 ```
 
-### 3. `.env` 초기화
+### 3. 설정 초기화
 
-설치한 실행 파일로 초기 설정을 진행합니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
+`azd`가 만든 폴더에서 초기 설정을 진행합니다. `init`이 `azd` 환경의 엔드포인트를 읽어 기본값으로 보여 주므로, 각 값은 Enter를 눌러 그대로 쓰거나 다른 값을 입력해 바꿀 수 있습니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 설정은 `~/.foundry-media/.env`에 저장되며 서버도 이 파일을 읽습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
 
 ```powershell
 # Windows
-& "$HOME/foundry-media-mcp/foundry-media-mcp.exe" init
+cd foundry-media-mcp-server
+& "$HOME/.foundry-media/bin/foundry-media.exe" init
 ```
 
 ```bash
 # macOS/Linux
-"$HOME/foundry-media-mcp/foundry-media-mcp" init
+cd foundry-media-mcp-server
+"$HOME/.foundry-media/bin/foundry-media" init
 ```
+
+기본 설정에서는 `init`이 폴더도 두 개 만듭니다. 사용할 이미지와 오디오는 `~/foundry-media/input`에 넣고, 결과물은 `~/foundry-media/output`에서 확인하십시오.
 
 전체 환경 변수, Microsoft Entra ID RBAC 사전 요구 사항, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
 
 ### 4. GitHub Copilot CLI에 등록
 
-`~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. 아래 설정의 `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 실행 파일 경로(Windows에서는 `.exe`)로 바꾸어 입력합니다.
+`~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. 아래 설정의 `/path/to/home`을 홈 디렉터리의 전체 경로로 바꾸어 입력합니다(Windows에서는 `.exe`를 붙입니다).
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "command": "/path/to/home/.foundry-media/bin/foundry-media",
       "args": [],
       "tools": ["*"]
     }
@@ -78,9 +106,14 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 |---|---|
 | `generate_image` | 프롬프트로 PNG 이미지를 생성합니다. |
 | `edit_image` | PNG 또는 JPEG 이미지 1~5개를 편집하거나 조합해 PNG로 저장합니다. |
+| `generate_video` | 텍스트나 이미지로 동영상 생성 작업을 시작하고 작업 ID를 반환합니다. |
+| `get_video_status` | 동영상 작업의 상태를 조회합니다. |
+| `download_video` | 완료된 동영상 작업의 MP4를 저장합니다. |
 | `text_to_speech` | 텍스트를 MP3 또는 WAV 오디오 파일로 합성합니다. |
 | `list_voices` | 특정 로케일(Locale)에서 사용할 수 있는 Azure Speech 음성 목록을 조회합니다. |
 | `speech_to_text` | 빠른 전사(Fast Transcription) API로 로컬 오디오 파일을 전사합니다. |
+
+동영상 도구는 [동영상 모델을 추가](#선택-사항-동영상-모델-추가)한 뒤에만 사용할 수 있으며, 이를 위해 Azure 구독에 `Fal.EnableDeploy`를 등록해야 합니다.
 
 기본값, 지원 형식과 제한 사항, 파일 경로 제한 및 재시도 정책은 [도구와 동작](docs/tools.md)을 참고하십시오.
 

@@ -6,14 +6,18 @@ Always use `/` as the path separator in documentation and commands regardless of
 
 ## 1. Project Overview
 
-A .NET 11 stdio MCP server that exposes Microsoft Foundry image and speech APIs as MCP tools.
+A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and speech APIs as MCP tools.
 
 | Path | Role |
 | --- | --- |
 | `src/FoundryMediaMcp/Program.cs` | Host setup, logging, and MCP tool registration |
 | `src/FoundryMediaMcp/ImageTools.cs` | `generate_image` and `edit_image` tools |
+| `src/FoundryMediaMcp/VideoTools.cs` | `generate_video`, `get_video_status`, and `download_video` tools |
+| `src/FoundryMediaMcp/VideoModelSpec.cs` | fal video model routes, deployment names, limits, and job ID format |
 | `src/FoundryMediaMcp/SpeechTools.cs` | `text_to_speech`, `list_voices`, and `speech_to_text` tools |
 | `src/FoundryMediaMcp/FoundrySettings.cs` | Environment variable loading and validation |
+| `src/FoundryMediaMcp/InitCommand.cs` | Interactive `init` command that writes `~/.foundry-media/.env` |
+| `src/FoundryMediaMcp/AzdEnvironment.cs` | `azd` environment values used as `init` defaults |
 | `src/FoundryMediaMcp/EntraTokenProvider.cs` | Per-scope Microsoft Entra ID token provider and request authentication models |
 | `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
 | `src/FoundryMediaMcp/FileStore.cs` | Input path restrictions and output file saving |
@@ -60,14 +64,14 @@ dotnet test --solution FoundryMediaMcp.slnx
 
 - Never commit secrets such as API keys, real endpoint values, or `.env` files. Use placeholders like `<local-secret>` in documentation and examples.
 - Do not expose API keys or remote server error bodies in error messages or logs.
-- Restrict input files to `OUTPUT_DIR` or `INPUT_ROOT`. Do not make changes that bypass or relax path validation.
+- Restrict input files to `FOUNDRY_MEDIA_OUTPUT_DIR` or `FOUNDRY_MEDIA_INPUT_DIR`. Do not make changes that bypass or relax path validation.
 - Retry only on HTTP 429 responses, up to 3 total attempts. Discuss with the user before changing this policy.
 - When adding or changing environment variables, update `FoundrySettings.cs` along with the environment variables tables in `docs/configuration.md` and `localizations/ko/docs/configuration.md`.
 
 ## 6. Code and Documentation Rules
 
 - Follow `.editorconfig` for code formatting.
-- Use `FoundryMediaMcp` for the namespace and project name.
+- Use `FoundryMediaMcp` for the namespace and project name, and `foundry-media` for the published executable, the release archives, and the `~/.foundry-media` settings directory.
 - Write comments only where intent needs explanation.
 - Avoid unrelated refactoring or creating unnecessary files.
 - Write documentation in English (`README.md` for quickstart and `docs/` for detailed reference), keeping commands, paths, and identifiers verbatim. Maintain Korean localizations under `localizations/ko/`.

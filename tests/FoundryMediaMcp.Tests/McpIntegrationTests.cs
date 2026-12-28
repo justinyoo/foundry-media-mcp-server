@@ -18,13 +18,17 @@ public sealed class McpIntegrationTests
         using var temp = new TestDirectory();
         await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
         {
-            ["OUTPUT_DIR"] = temp.CreateDirectory("output")
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output")
         });
 
         var tools = (await client.ListToolsAsync()).EnumerateArray()
             .ToDictionary(tool => tool.GetProperty("name").GetString()!, StringComparer.Ordinal);
         Assert.Equal(
-            new[] { "edit_image", "generate_image", "list_voices", "speech_to_text", "text_to_speech" },
+            new[]
+            {
+                "download_video", "edit_image", "generate_image", "generate_video", "get_video_status",
+                "list_voices", "speech_to_text", "text_to_speech"
+            },
             tools.Keys.OrderBy(name => name, StringComparer.Ordinal));
 
         var schemas = new Dictionary<string, (string[] Properties, string[] Required)>
@@ -33,7 +37,10 @@ public sealed class McpIntegrationTests
             ["edit_image"] = (["prompt", "imagePaths", "fileName", "includePreview"], ["prompt", "imagePaths"]),
             ["text_to_speech"] = (["text", "voice", "style", "rate", "format", "fileName"], ["text"]),
             ["list_voices"] = (["locale"], []),
-            ["speech_to_text"] = (["audioPath", "locale"], ["audioPath"])
+            ["speech_to_text"] = (["audioPath", "locale"], ["audioPath"]),
+            ["generate_video"] = (["prompt", "model", "imagePath", "durationSeconds", "resolution", "aspectRatio", "generateAudio"], ["prompt", "model"]),
+            ["get_video_status"] = (["jobId"], ["jobId"]),
+            ["download_video"] = (["jobId", "fileName"], ["jobId"])
         };
         foreach (var (name, expected) in schemas)
         {
@@ -47,14 +54,14 @@ public sealed class McpIntegrationTests
                 required.OrderBy(item => item, StringComparer.Ordinal));
         }
 
-        foreach (var name in new[] { "generate_image", "edit_image", "text_to_speech" })
+        foreach (var name in new[] { "generate_image", "edit_image", "text_to_speech", "generate_video", "download_video" })
         {
             var annotations = tools[name].GetProperty("annotations");
             Assert.False(annotations.GetProperty("destructiveHint").GetBoolean());
             Assert.True(annotations.GetProperty("openWorldHint").GetBoolean());
         }
 
-        foreach (var name in new[] { "list_voices", "speech_to_text" })
+        foreach (var name in new[] { "list_voices", "speech_to_text", "get_video_status" })
         {
             var annotations = tools[name].GetProperty("annotations");
             Assert.True(annotations.GetProperty("readOnlyHint").GetBoolean());
@@ -64,6 +71,8 @@ public sealed class McpIntegrationTests
         var audioFormat = tools["text_to_speech"].GetProperty("inputSchema").GetProperty("properties").GetProperty("format");
         Assert.Equal(new[] { "Mp3", "Wav" }, audioFormat.GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         Assert.Equal("Mp3", audioFormat.GetProperty("default").GetString());
+        var videoModel = tools["generate_video"].GetProperty("inputSchema").GetProperty("properties").GetProperty("model");
+        Assert.Equal(Enum.GetNames<VideoModel>(), videoModel.GetProperty("enum").EnumerateArray().Select(value => value.GetString()));
         var paths = tools["edit_image"].GetProperty("inputSchema").GetProperty("properties").GetProperty("imagePaths");
         Assert.Equal("array", paths.GetProperty("type").GetString());
         Assert.Equal("string", paths.GetProperty("items").GetProperty("type").GetString());
@@ -84,8 +93,8 @@ public sealed class McpIntegrationTests
         File.WriteAllText(envFile, "FOUNDRY_ENDPOINT=https://example.services.ai.azure.com\n");
         await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
         {
-            ["OUTPUT_DIR"] = temp.CreateDirectory("output"),
-            ["FOUNDRY_MEDIA_MCP_ENV_FILE"] = envFile
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output"),
+            ["FOUNDRY_MEDIA_ENV_FILE"] = envFile
         });
 
         var error = await client.CallToolAsync("generate_image", new { prompt = "test" });
@@ -178,8 +187,8 @@ public sealed class McpIntegrationTests
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["FOUNDRY_API_KEY"] = FakeKey,
             ["SPEECH_ENDPOINT"] = mock.Endpoint,
-            ["INPUT_ROOT"] = input,
-            ["OUTPUT_DIR"] = output
+            ["FOUNDRY_MEDIA_INPUT_DIR"] = input,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output
         });
 
         var generated = await client.CallToolAsync("generate_image", new
@@ -348,7 +357,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["FOUNDRY_API_KEY"] = FakeKey,
-            ["OUTPUT_DIR"] = temp.CreateDirectory("output")
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output")
         });
 
         using var stopWaiting = new CancellationTokenSource();
@@ -370,7 +379,7 @@ public sealed class McpIntegrationTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
         }
 
-        Assert.Equal(5, (await client.ListToolsAsync()).GetArrayLength());
+        Assert.Equal(8, (await client.ListToolsAsync()).GetArrayLength());
     }
 
     [Fact]
@@ -392,11 +401,27 @@ public sealed class McpIntegrationTests
         await File.WriteAllBytesAsync(pngPath, Png, TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(audioPath, Encoding.ASCII.GetBytes("RIFF-test-audio"), TestContext.Current.CancellationToken);
 
-        await using var mock = new MockAzureServer(request =>
+        MockAzureServer? server = null;
+        await using var mock = server = new MockAzureServer(request =>
         {
             if (request.Path is "/mai/v1/images/generations" or "/mai/v1/images/edits")
             {
                 return ImageResponse();
+            }
+
+            if (request.Path == "/providers/falai/v1/minimax/h3-max/requests/entra-job")
+            {
+                return MockResponse.Json($"{{\"video\":{{\"url\":\"{server!.Endpoint}asset\"}}}}");
+            }
+
+            if (request.Path.StartsWith("/providers/falai/v1/minimax/h3-max/", StringComparison.Ordinal))
+            {
+                return MockResponse.Json("""{"request_id":"entra-job","status":"COMPLETED"}""");
+            }
+
+            if (request.Path == "/asset")
+            {
+                return new MockResponse(200, [0, 0, 0, 12, .. "ftypisom"u8], "video/mp4");
             }
 
             if (request.Path == "/tts/cognitiveservices/v1")
@@ -417,20 +442,24 @@ public sealed class McpIntegrationTests
             return MockResponse.Json("{}", 404);
         });
 
-        // 1) Plain Bearer token across all image and speech tools (without SPEECH_RESOURCE_ID).
+        // 1) Plain Bearer token across all image, video, and speech tools (without SPEECH_RESOURCE_ID).
         await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
         {
             ["FOUNDRY_AUTH_MODE"] = "entra",
             ["AZURE_TENANT_ID"] = "00000000-0000-0000-0000-000000000000",
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["SPEECH_ENDPOINT"] = mock.Endpoint,
-            ["INPUT_ROOT"] = input,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_INPUT_DIR"] = input,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = pathEnv
         }))
         {
             Assert.False(IsError(await client.CallToolAsync("generate_image", new { prompt = "entra gen", fileName = "entra-gen" })));
             Assert.False(IsError(await client.CallToolAsync("edit_image", new { prompt = "entra edit", imagePaths = new[] { pngPath }, fileName = "entra-edit" })));
+            Assert.False(IsError(await client.CallToolAsync("generate_video", new { prompt = "entra video", model = "MiniMaxH3Max" })));
+            Assert.False(IsError(await client.CallToolAsync("get_video_status", new { jobId = "minimax-h3-max:entra-job" })));
+            var video = await client.CallToolAsync("download_video", new { jobId = "minimax-h3-max:entra-job", fileName = "entra-video" });
+            Assert.False(IsError(video), Text(video));
             Assert.False(IsError(await client.CallToolAsync("text_to_speech", new { text = "entra tts", fileName = "entra-tts" })));
             Assert.False(IsError(await client.CallToolAsync("list_voices", new { locale = "ko-KR" })));
             var stt = await client.CallToolAsync("speech_to_text", new { audioPath });
@@ -442,7 +471,7 @@ public sealed class McpIntegrationTests
         }
 
         var plainRequests = mock.Requests.ToArray();
-        Assert.Equal(5, plainRequests.Length);
+        Assert.Equal(10, plainRequests.Length);
         foreach (var request in plainRequests)
         {
             Assert.Equal($"Bearer {fakeToken}", request.Headers["Authorization"]);
@@ -464,8 +493,8 @@ public sealed class McpIntegrationTests
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["SPEECH_ENDPOINT"] = mock.Endpoint,
             ["SPEECH_RESOURCE_ID"] = resourceId,
-            ["INPUT_ROOT"] = input,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_INPUT_DIR"] = input,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = pathEnv
         }))
         {
@@ -491,7 +520,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_AUTH_MODE"] = "entra",
             ["SPEECH_REGION"] = "koreacentral",
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = pathEnv
         }))
         {
@@ -517,7 +546,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_AUTH_MODE"] = "entra",
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = fallbackPath
         }))
         {
@@ -541,7 +570,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_AUTH_MODE"] = "entra",
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = failingPath
         }))
         {

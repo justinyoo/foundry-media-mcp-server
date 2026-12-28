@@ -28,11 +28,11 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-The published executable is located at `artifacts/publish/<RID>/foundry-media-mcp` (with a `.exe` extension on Windows).
+The published executable is located at `artifacts/publish/<RID>/foundry-media` (with a `.exe` extension on Windows).
 
 Self-published executables can also be configured using the `init` argument. Do not pass `init` when registering the server with an MCP client.
 
-An executable with the previous name may remain in the same directory, so update the executable path in any existing MCP configuration to the new name. See the [Contributing Guide](../CONTRIBUTING.md#native-aot-publishing) for Native AOT publishing prerequisites and testing instructions.
+See the [Contributing Guide](../CONTRIBUTING.md#native-aot-publishing) for Native AOT publishing prerequisites and testing instructions.
 
 ## Registering with GitHub Copilot CLI
 
@@ -40,14 +40,14 @@ You can edit GitHub Copilot CLI's user configuration at `~/.copilot/mcp-config.j
 
 ### Registering the AOT Binary
 
-When registering the native binary, replace `/path/to/foundry-media-mcp/foundry-media-mcp` below with the actual executable path. On Windows, specify the path to the `.exe` file. The server reads settings from `.env` in the same directory as the executable.
+When registering the native binary, replace `/path/to/home` below with the full path of your home directory, or use the path of the executable you published. On Windows, specify the path to the `.exe` file. The server reads settings from `~/.foundry-media/.env`.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "command": "/path/to/home/.foundry-media/bin/foundry-media",
       "args": [],
       "tools": ["*"]
     }
@@ -57,7 +57,7 @@ When registering the native binary, replace `/path/to/foundry-media-mcp/foundry-
 
 ### Registering the Source Project
 
-To run from source with `dotnet run`, use the following configuration. The server reads settings from `.env` in the project directory.
+To run from source with `dotnet run`, use the following configuration. The server reads settings from `~/.foundry-media/.env`.
 
 ```json
 {
@@ -76,7 +76,7 @@ To run from source with `dotnet run`, use the following configuration. The serve
 
 An MCP client must attach standard input and standard output; running the server standalone in a terminal will wait for requests. Standard output is reserved exclusively for MCP messages.
 
-To use a dedicated Speech key or a separate input directory, set `SPEECH_KEY` or `INPUT_ROOT` in `.env`. If you also specify an `env` section in the MCP configuration, non-empty values take precedence over the server's `.env` file.
+To use a dedicated Speech key or a different input directory, set `SPEECH_KEY` or `FOUNDRY_MEDIA_INPUT_DIR` in `.env`. If you also specify an `env` section in the MCP configuration, non-empty values take precedence over the server's `.env` file.
 
 Entering keys directly in user configuration may store them in plaintext. Do not share configuration files and restrict access to them. Repository-level configuration in Copilot CLI applies only in trusted Git repositories.
 
