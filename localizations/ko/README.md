@@ -23,6 +23,30 @@ azd auth login
 azd init --template justinyoo/foundry-media-mcp-server --up
 ```
 
+이 명령은 `foundry-media-mcp-server` 폴더를 만들며, 이 폴더는 3단계에서 다시 사용합니다.
+
+#### 선택 사항: 동영상 모델 추가
+
+동영상 도구에는 fal 모델이 필요하며, 기본적으로는 배포하지 않습니다. 사용하려면 먼저 다음을 준비하십시오.
+
+- **`Fal.EnableDeploy` 등록**: Azure 구독의 프리뷰 기능입니다. 구독의 Owner 또는 Contributor 역할이 필요하며 최대 30분이 걸릴 수 있습니다. Microsoft는 fal 모델을 배포하기 전에 이 기능을 등록하도록 요구합니다.
+- **[fal 서비스 약관](https://fal.ai/legal) 검토**: 모델을 배포하면 조직을 대신해 약관에 동의하게 되며, 프롬프트와 이미지가 Microsoft 외부의 fal로 전송됩니다.
+
+```bash
+az feature register --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy
+az feature show --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy --query properties.state
+```
+
+상태가 `Registered`로 바뀌면 모델을 배포합니다.
+
+```bash
+cd foundry-media-mcp-server
+azd env set DEPLOY_FAL_VIDEO true
+azd up
+```
+
+자세한 내용은 [fal 동영상 모델 배포](docs/configuration.md#fal-동영상-모델-배포)를 참고하십시오.
+
 ### 2. 최신 릴리스 설치
 
 아래 스크립트를 실행하여 최신 릴리스의 `fmmcp` 명령을 `$HOME/.fmmcp/bin`에 설치합니다.
@@ -87,7 +111,7 @@ cd foundry-media-mcp-server
 | `list_voices` | 특정 로케일(Locale)에서 사용할 수 있는 Azure Speech 음성 목록을 조회합니다. |
 | `speech_to_text` | 빠른 전사(Fast Transcription) API로 로컬 오디오 파일을 전사합니다. |
 
-동영상 도구를 사용하려면 fal 모델 배포가 필요하며, `azd`에서는 [옵션을 켠 경우](docs/configuration.md#fal-동영상-모델-배포)에만 만듭니다. 데이터가 Microsoft 외부의 fal로 전송된다는 점을 비롯한 사전 준비 사항은 [동영상 API](docs/configuration.md#동영상-api)를 참고하십시오.
+동영상 도구는 [동영상 모델을 추가](#선택-사항-동영상-모델-추가)한 뒤에만 사용할 수 있으며, 이를 위해 Azure 구독에 `Fal.EnableDeploy`를 등록해야 합니다.
 
 기본값, 지원 형식과 제한 사항, 파일 경로 제한 및 재시도 정책은 [도구와 동작](docs/tools.md)을 참고하십시오.
 

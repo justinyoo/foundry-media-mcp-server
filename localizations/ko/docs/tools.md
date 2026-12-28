@@ -54,9 +54,9 @@
 
 Windows x64에서는 게시한 Native AOT 실행 파일로 API 키 및 Microsoft Entra ID 모드의 모의 MCP 통합 테스트를 수행했으며, CI에서 Windows x64, Linux x64, macOS ARM64 빌드와 테스트를 실행합니다. macOS ARM64 Native AOT 바이너리는 CI 릴리스 워크플로에서 게시 및 검증합니다.
 
-fal REST API는 2026-12-27에 `eastus2`의 실제 배포에서 MiniMax H3 Max Turbo, LTX 2.5 Fast, Kling v3 Pro로 확인했습니다. 작업 생성, 상태 조회, 결과 조회, MP4 다운로드가 API 키(`api-key` 헤더)와 Microsoft Entra ID에서 모두 동작했습니다. LTX 2.5 Pro와 MiniMax H3 Max는 호출하지 않았으며, 동영상 도구 자체는 모의 서버로만 테스트했습니다. 이 프리뷰 모델의 Microsoft 문서에는 Microsoft Entra ID 예제만 있으므로 API 키 지원은 바뀔 수 있습니다.
+fal REST API는 2026-12-27에 `eastus2`의 실제 배포에서 MiniMax H3 Max Turbo, LTX 2.5 Fast, Kling v3 Pro로 확인했습니다. 작업 생성, 상태 조회, 결과 조회, MP4 다운로드가 API 키(`api-key` 헤더)와 Microsoft Entra ID에서 모두 동작했습니다. 2026-12-28에는 `azd` 템플릿으로 만든 리소스에서 동영상 도구 자체를 `entra` 모드로 실행해, MiniMax H3 Max Turbo로 텍스트에서, Kling v3 Pro로 이미지에서 동영상을 만들었습니다. LTX 2.5 Pro와 MiniMax H3 Max는 호출하지 않았고, 동영상 도구를 API 키로 실행하지는 않았습니다. 이 프리뷰 모델의 Microsoft 문서에는 Microsoft Entra ID 예제만 있으므로 API 키 지원은 바뀔 수 있습니다.
 
-그 밖의 실제 Azure 연동은 아직 검증하지 않았습니다. 특히 이미지 요청 페이로드(Payload) 형식, 투명 배경 지원, multipart 필드, 음성 목록 조회, Foundry 키의 Speech 재사용 가능 여부 및 라이브 Microsoft Entra ID 인증(사용자 지정 하위 도메인 Speech TTS REST가 일반 `Authorization: Bearer <token>`을 허용하는지 또는 `SPEECH_RESOURCE_ID` 기반 `aad#<resourceId>#<token>`이 필요한지 포함)은 실제 리소스에서 확인해야 합니다.
+`edit_image`도 2026-12-28에 `MAI-Image-2.7`과 `entra` 모드로 실행해 확인했습니다. 그 밖의 실제 Azure 연동은 아직 검증하지 않았습니다. 특히 `generate_image`, 투명 배경 지원, 음성 목록 조회, Foundry 키의 Speech 재사용 가능 여부 및 Speech의 라이브 Microsoft Entra ID 인증(사용자 지정 하위 도메인 Speech TTS REST가 일반 `Authorization: Bearer <token>`을 허용하는지 또는 `SPEECH_RESOURCE_ID` 기반 `aad#<resourceId>#<token>`이 필요한지 포함)은 실제 리소스에서 확인해야 합니다.
 
 ### 참고
 

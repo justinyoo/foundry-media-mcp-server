@@ -23,6 +23,30 @@ azd auth login
 azd init --template justinyoo/foundry-media-mcp-server --up
 ```
 
+This creates the `foundry-media-mcp-server` folder, which you need again in step 3.
+
+#### Optional: Add the video models
+
+The video tools need fal models, which are off by default. Before you turn them on:
+
+- **Register `Fal.EnableDeploy`**, a preview feature of your Azure subscription. You need the subscription Owner or Contributor role, and it can take up to 30 minutes. Microsoft requires it before fal models can be deployed.
+- **Review the [fal Terms of Service](https://fal.ai/legal).** Deploying the models accepts them on behalf of your organization, and prompts and images are sent to fal, outside Microsoft.
+
+```bash
+az feature register --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy
+az feature show --namespace Microsoft.CognitiveServices --name Fal.EnableDeploy --query properties.state
+```
+
+When the state is `Registered`, deploy the models:
+
+```bash
+cd foundry-media-mcp-server
+azd env set DEPLOY_FAL_VIDEO true
+azd up
+```
+
+See [Deploy fal Video Models](docs/configuration.md#deploy-fal-video-models) for details.
+
 ### 2. Install the latest release
 
 Run the script below to install the latest release of the `fmmcp` command to `$HOME/.fmmcp/bin`.
@@ -87,7 +111,7 @@ See [Copilot Setup](docs/copilot-setup.md) for running from source (`dotnet run`
 | `list_voices` | List available Azure Speech voices for a locale |
 | `speech_to_text` | Transcribe a local audio file with Fast Transcription |
 
-The video tools need fal model deployments, which `azd` creates only when you [turn them on](docs/configuration.md#deploy-fal-video-models). See [Video API](docs/configuration.md#video-api) for prerequisites, including sending data to fal outside Microsoft.
+The video tools work only after you [add the video models](#optional-add-the-video-models), which requires registering `Fal.EnableDeploy` on your Azure subscription.
 
 See [Tools and Behavior](docs/tools.md) for defaults, supported formats and limits, file path restrictions, and retry policies.
 
