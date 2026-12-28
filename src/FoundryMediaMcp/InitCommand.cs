@@ -15,8 +15,8 @@ internal static class InitCommand
         ("SPEECH_KEY", true, "empty uses FOUNDRY_API_KEY"),
         ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
         ("VIDEO_KEY", true, "required with VIDEO_ENDPOINT; otherwise empty uses FOUNDRY_API_KEY"),
-        ("OUTPUT_DIR", false, "absolute path or ~; empty uses ~/foundry-media-mcp-output"),
-        ("INPUT_ROOT", false, "optional input directory; absolute path or ~")
+        ("OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
+        ("INPUT_ROOT", false, "folder to read input files from; absolute path or ~")
     ];
 
     private static readonly (string Name, bool Secret, string Hint)[] EntraFields =
@@ -27,8 +27,8 @@ internal static class InitCommand
         ("SPEECH_ENDPOINT", false, "Speech custom subdomain HTTPS endpoint; required for Speech with Entra ID"),
         ("SPEECH_RESOURCE_ID", false, "optional Speech ARM resource ID for TTS aad# bearer format"),
         ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
-        ("OUTPUT_DIR", false, "absolute path or ~; empty uses ~/foundry-media-mcp-output"),
-        ("INPUT_ROOT", false, "optional input directory; absolute path or ~")
+        ("OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
+        ("INPUT_ROOT", false, "folder to read input files from; absolute path or ~")
     ];
 
     internal static int Run(
@@ -101,16 +101,20 @@ internal static class InitCommand
             foreach (var (name, secret, hint) in fields)
             {
                 var current = document.Values.GetValueOrDefault(name, "");
-                var fromAzd = false;
+                var (source, enter) = ("", "keep");
                 if (!secret && azd?.Values.GetValueOrDefault(name) is { } suggested
                     && suggested != current && (current.Length == 0 || replaceSaved))
                 {
                     current = suggested;
-                    fromAzd = true;
+                    (source, enter) = (" from azd", "use");
+                }
+                else if (current.Length == 0 && FoundrySettings.GetDefaultFolder(name, paths.HomeDirectory) is { } folder)
+                {
+                    current = folder;
+                    (source, enter) = (" by default", "use");
                 }
 
                 var display = secret ? (current.Length == 0 ? "empty" : "set, hidden") : current;
-                var (source, enter) = fromAzd ? (" from azd", "use") : ("", "keep");
                 while (true)
                 {
                     console.WriteLine($"{name} [{display}]{source} ({hint}) (Enter: {enter}, !clear: clear)");
@@ -131,7 +135,8 @@ internal static class InitCommand
                     {
                         try
                         {
-                            var absolute = FoundrySettings.RequireAbsolutePath(value, name);
+                            var absolute = FoundrySettings.RequireAbsolutePath(
+                                value, name, paths.HomeDirectory ?? FoundrySettings.GetHomeDirectory());
                             if (absolute != value)
                             {
                                 console.WriteLine($"{name} will be saved as {absolute}");
@@ -166,6 +171,7 @@ internal static class InitCommand
 
             Save(path, content, existed, original, paths.CreateDirectory);
             console.WriteLine($"Saved configuration to {path}");
+            CreateFolders(values, paths.HomeDirectory, console);
             if (importFrom is not null)
             {
                 console.WriteLine($"{importFrom} is no longer needed. Delete it, especially if it contains API keys.");
@@ -184,6 +190,28 @@ internal static class InitCommand
             // Exception messages can contain file content or secret input.
             console.WriteError("Could not initialize the .env file. Check its absolute path, permissions and single-line dotenv syntax; links are not supported.");
             return 1;
+        }
+    }
+
+    private static void CreateFolders(Dictionary<string, string> values, string? home, IInitConsole console)
+    {
+        foreach (var name in new[] { "OUTPUT_DIR", "INPUT_ROOT" })
+        {
+            var folder = values[name].Length > 0 ? values[name] : FoundrySettings.GetDefaultFolder(name, home);
+            if (folder is null || Directory.Exists(folder))
+            {
+                continue;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(folder);
+                console.WriteLine($"Created {folder}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                console.WriteLine($"Could not create {folder}. Create it yourself, or run init again to choose another {name}.");
+            }
         }
     }
 

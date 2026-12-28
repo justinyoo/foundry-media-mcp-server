@@ -12,6 +12,7 @@
 ### Changed
 
 - **Breaking:** Renamed the executable from `foundry-media-mcp` to `foundry-media`, the release archives to `foundry-media-<RID>`, and the install folder to `~/.foundry-media/bin`. Settings are saved to and read from `~/.foundry-media/.env` first.
+- **Breaking:** `OUTPUT_DIR` now defaults to `~/foundry-media/output` instead of `~/foundry-media-mcp-output`. `INPUT_ROOT`, which had no default, now defaults to `~/foundry-media/input`. `init` offers both and creates the folders.
 - `OUTPUT_DIR` and `INPUT_ROOT` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
 - Tools that save files check that `OUTPUT_DIR` is writable before they send a billable request.
 - Translated project documentation, issue and PR templates, and `.env.example` into English, moved detailed documentation from `README.md` into `docs/`, and added Korean localizations under `localizations/ko/`.

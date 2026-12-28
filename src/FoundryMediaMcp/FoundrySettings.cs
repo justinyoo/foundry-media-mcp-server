@@ -14,7 +14,9 @@ internal enum FoundryAuthMode
 /// <param name="Target">File that init writes.</param>
 /// <param name="ImportFrom">Earlier settings file whose values init offers when the target does not exist.</param>
 /// <param name="CreateDirectory">Whether init may create the target's directory.</param>
-internal sealed record InitPaths(string Target, string? ImportFrom = null, bool CreateDirectory = false);
+/// <param name="HomeDirectory">Home directory that holds the default media folders. No defaults are offered without it.</param>
+internal sealed record InitPaths(
+    string Target, string? ImportFrom = null, bool CreateDirectory = false, string? HomeDirectory = null);
 
 internal sealed class FoundrySettings
 {
@@ -32,6 +34,7 @@ internal sealed class FoundrySettings
     public string? SpeechResourceId { get; set; }
     public string? OutputDir { get; set; }
     public string? InputRoot { get; set; }
+    internal string HomeDirectory { get; init; } = GetHomeDirectory();
 
     internal const string EnvFileVariable = "FOUNDRY_MEDIA_MCP_ENV_FILE";
     private static readonly string[] HomeExpressions =
@@ -95,14 +98,14 @@ internal sealed class FoundrySettings
         var candidates = GetEnvFileCandidates(overridePath, homeDirectory, baseDirectory, projectDirectory);
         if (!string.IsNullOrWhiteSpace(overridePath))
         {
-            return new InitPaths(candidates[0]);
+            return new InitPaths(candidates[0], HomeDirectory: homeDirectory);
         }
 
         // Earlier versions kept .env next to the executable, which was installed in ~/foundry-media-mcp.
         var earlier = candidates.Skip(1)
             .Append(Path.Combine(homeDirectory, "foundry-media-mcp", ".env"))
             .FirstOrDefault(File.Exists);
-        return new InitPaths(candidates[0], earlier, CreateDirectory: true);
+        return new InitPaths(candidates[0], earlier, CreateDirectory: true, homeDirectory);
     }
 
     private static string? GetProjectDirectory() =>
@@ -315,25 +318,33 @@ internal sealed class FoundrySettings
 
     public string RequireOutputDirectory()
     {
-        var output = OutputDir;
-        if (output is null)
-        {
-            var home = GetHomeDirectory();
-            if (string.IsNullOrWhiteSpace(home))
-            {
-                throw new McpException("Set OUTPUT_DIR to an absolute directory path.");
-            }
-
-            output = Path.Combine(home, "foundry-media-mcp-output");
-        }
-
-        return RequireAbsolutePath(output, "OUTPUT_DIR");
+        var output = OutputDir
+            ?? GetDefaultFolder("OUTPUT_DIR", HomeDirectory)
+            ?? throw new McpException("Set OUTPUT_DIR to an absolute directory path.");
+        return RequireAbsolutePath(output, "OUTPUT_DIR", HomeDirectory);
     }
 
-    public string? GetInputRoot() =>
-        InputRoot is null ? null : RequireAbsolutePath(InputRoot, "INPUT_ROOT");
+    public string? GetInputRoot()
+    {
+        if (InputRoot is not null)
+        {
+            return RequireAbsolutePath(InputRoot, "INPUT_ROOT", HomeDirectory);
+        }
 
-    private static string GetHomeDirectory() => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        // Nobody asked for the default folder, so a missing one is not an error. It just holds no input files.
+        var folder = GetDefaultFolder("INPUT_ROOT", HomeDirectory);
+        return Directory.Exists(folder) ? folder : null;
+    }
+
+    internal static string? GetDefaultFolder(string name, string? home) => name switch
+    {
+        _ when string.IsNullOrWhiteSpace(home) => null,
+        "OUTPUT_DIR" => Path.Combine(home, "foundry-media", "output"),
+        "INPUT_ROOT" => Path.Combine(home, "foundry-media", "input"),
+        _ => null
+    };
+
+    internal static string GetHomeDirectory() => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     /// <summary>Replaces a leading home directory expression, whichever shell or OS it comes from.</summary>
     internal static string ExpandHome(string value, string home)
@@ -452,9 +463,9 @@ internal sealed class FoundrySettings
         return builder.Uri;
     }
 
-    internal static string RequireAbsolutePath(string value, string name)
+    internal static string RequireAbsolutePath(string value, string name, string home)
     {
-        value = ExpandHome(value, GetHomeDirectory());
+        value = ExpandHome(value, home);
         if (string.IsNullOrWhiteSpace(value) || !Path.IsPathFullyQualified(value))
         {
             throw new McpException($"{name} must be an absolute directory path or start with ~.");

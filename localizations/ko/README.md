@@ -77,6 +77,8 @@ cd foundry-media-mcp-server
 "$HOME/.foundry-media/bin/foundry-media" init
 ```
 
+기본 설정에서는 `init`이 폴더도 두 개 만듭니다. 사용할 이미지와 오디오는 `~/foundry-media/input`에 넣고, 결과물은 `~/foundry-media/output`에서 확인하십시오.
+
 전체 환경 변수, Microsoft Entra ID RBAC 사전 요구 사항, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
 
 ### 4. GitHub Copilot CLI에 등록

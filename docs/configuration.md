@@ -48,9 +48,11 @@ Before using the video tools:
 
 | Variable | Description |
 |---|---|
-| `OUTPUT_DIR` | Absolute path to the output directory, or a path that starts with a [home directory expression](#home-directory-expressions). Defaults to `foundry-media-mcp-output` under the user's home directory |
-| `INPUT_ROOT` | Optional additional allowed directory for input files. Accepts the same kinds of path as `OUTPUT_DIR` |
+| `OUTPUT_DIR` | Absolute path to the output directory, or a path that starts with a [home directory expression](#home-directory-expressions). Defaults to `~/foundry-media/output` |
+| `INPUT_ROOT` | Directory that input files are read from, in addition to `OUTPUT_DIR`. Accepts the same kinds of path. Defaults to `~/foundry-media/input` |
 | `FOUNDRY_MEDIA_MCP_ENV_FILE` | Optional absolute path to the `.env` file to read. When set, default locations are not searched |
+
+Input files are sent to Azure or fal when you use them, so choose a dedicated `INPUT_ROOT` instead of a broad one such as your home directory.
 
 #### Home Directory Expressions
 
@@ -217,7 +219,7 @@ Run `foundry-media init` in an interactive terminal (pipes and redirected input/
 - **Target file**: Creates or updates `~/.foundry-media/.env`. When `FOUNDRY_MEDIA_MCP_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
 - **Defaults from `azd`**: `init` runs `azd env get-values` in the current directory and offers these values as defaults: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION`, `SPEECH_RESOURCE_ID`, and `VIDEO_ENDPOINT`. Values already saved in `.env` are kept; if any of them differ, `init` asks once whether to use the `azd` values instead. When `DISABLE_LOCAL_AUTH` is `true`, the default authentication mode is `entra`. API keys are never read from `azd`. If `azd` is not installed or the directory has no environment, `init` continues without these defaults.
 - **Prompts and saving**: `init` first prompts for `FOUNDRY_AUTH_MODE` (`apikey` or `entra`; empty uses `apikey`) and then shows only the fields relevant to the selected mode (skipping API key and `SPEECH_REGION` prompts in `entra` mode). Each prompt shows the current or suggested value and `(Enter: keep, !clear: clear)`. Configure only the image, video, or speech settings you need. fal deployment names are not prompted for; add them to the file directly if yours differ from the defaults. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
-- **Folders**: `OUTPUT_DIR` and `INPUT_ROOT` are saved as absolute paths. `init` shows the converted path and asks again if a path is not valid.
+- **Folders**: `init` offers `~/foundry-media/output` for `OUTPUT_DIR` and `~/foundry-media/input` for `INPUT_ROOT`. Both are saved as absolute paths, and folders that do not exist are created after you save. If a path is not valid, `init` asks again.
 - **Syntax and validation**: Existing comments and other variables are preserved, while unsupported syntax (such as multiline values or `export`) fails without modifying the file. Values containing newlines, control characters, leading or trailing whitespace (trimmed on read), or content that cannot round-trip back to the same value are rejected and must be re-entered.
 
 ### Security and File Permissions

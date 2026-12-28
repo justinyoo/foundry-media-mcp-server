@@ -307,17 +307,17 @@ public sealed class FoundrySettingsTests
         var project = temp.CreateDirectory("project");
         var target = Path.Combine(home, ".foundry-media", ".env");
 
-        Assert.Equal(new InitPaths(target, null, true), FoundrySettings.GetInitPaths(null, home, binary, project));
+        Assert.Equal(new InitPaths(target, null, true, home), FoundrySettings.GetInitPaths(null, home, binary, project));
 
         foreach (var directory in new[] { temp.CreateDirectory(Path.Combine("home", "foundry-media-mcp")), project, binary })
         {
             var earlier = Path.Combine(directory, ".env");
             File.WriteAllText(earlier, "SPEECH_REGION=koreacentral");
-            Assert.Equal(new InitPaths(target, earlier, true), FoundrySettings.GetInitPaths(null, home, binary, project));
+            Assert.Equal(new InitPaths(target, earlier, true, home), FoundrySettings.GetInitPaths(null, home, binary, project));
         }
 
         var custom = Path.Combine(temp.Path, "custom.env");
-        Assert.Equal(new InitPaths(custom), FoundrySettings.GetInitPaths(custom, home, binary, project));
+        Assert.Equal(new InitPaths(custom, HomeDirectory: home), FoundrySettings.GetInitPaths(custom, home, binary, project));
         Assert.Throws<InvalidOperationException>(() => FoundrySettings.GetInitPaths("relative.env", home, binary, project));
     }
 

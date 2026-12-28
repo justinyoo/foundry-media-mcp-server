@@ -273,14 +273,44 @@ public sealed class InitCommandTests
         var console = new FakeConsole(
             "", "", "", "", "", "", "", "", "", "", "relative/in", "%USERPROFILE%/media/in", "y");
 
-        Assert.Equal(0, InitCommand.Run([], console, () => new(path)));
+        var home = temp.CreateDirectory("home");
+        Assert.Equal(0, InitCommand.Run([], console, () => new(path, HomeDirectory: home)));
 
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var values = FoundrySettings.ReadEnvFile(path);
         Assert.Equal(Path.Combine(home, "media", "out"), values["OUTPUT_DIR"]);
         Assert.Equal(Path.Combine(home, "media", "in"), values["INPUT_ROOT"]);
+        Assert.True(Directory.Exists(values["OUTPUT_DIR"]));
+        Assert.True(Directory.Exists(values["INPUT_ROOT"]));
         Assert.Contains($"OUTPUT_DIR will be saved as {values["OUTPUT_DIR"]}", console.Output);
         Assert.Contains("INPUT_ROOT must be an absolute directory path", console.Output);
+    }
+
+    [Fact]
+    public void DefaultFoldersAreOfferedSavedAndCreated()
+    {
+        using var temp = new TestDirectory();
+        var path = Path.Combine(temp.Path, ".env");
+        var output = Path.Combine(temp.Path, "foundry-media", "output");
+        var input = Path.Combine(temp.Path, "foundry-media", "input");
+        InitPaths Resolve() => new(path, HomeDirectory: temp.Path);
+
+        var declined = new FakeConsole("", "", "", "", "", "", "", "", "", "", "", "n");
+        Assert.Equal(0, InitCommand.Run([], declined, Resolve));
+        Assert.False(Directory.Exists(Path.Combine(temp.Path, "foundry-media")));
+
+        // A file in the way of one folder must not lose the saved settings or the other folder.
+        temp.CreateDirectory("foundry-media");
+        File.WriteAllText(input, "");
+        var console = new FakeConsole("", "", "", "", "", "", "", "", "", "", "", "y");
+        Assert.Equal(0, InitCommand.Run([], console, Resolve));
+
+        var values = FoundrySettings.ReadEnvFile(path);
+        Assert.Equal(output, values["OUTPUT_DIR"]);
+        Assert.Equal(input, values["INPUT_ROOT"]);
+        Assert.True(Directory.Exists(output));
+        Assert.Contains($"OUTPUT_DIR [{output}] by default", console.Output);
+        Assert.Contains($"Created {output}", console.Output);
+        Assert.Contains($"Could not create {input}", console.Output);
     }
 
     [Theory]

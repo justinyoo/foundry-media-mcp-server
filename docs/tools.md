@@ -42,7 +42,7 @@ Text-to-speech output is capped at 10 minutes by the service.
 
 ## File and Error Handling
 
-- Input files must reside within `OUTPUT_DIR` or an explicitly configured `INPUT_ROOT`. If `INPUT_ROOT` is not set, only the output directory is allowed.
+- Input files must reside within `INPUT_ROOT` (`~/foundry-media/input` by default) or `OUTPUT_DIR` (`~/foundry-media/output` by default).
 - Paths are normalized, and the resolved targets of symbolic links and Windows junctions are verified to remain inside the allowed directories.
 - This check is not a sandbox that replaces OS permissions. Because a race condition remains where another process could swap a file or link between path validation and file open, grant write access on allowed directories only to trusted users.
 - Only HTTP 429 responses are retried, up to 3 total attempts. `Retry-After` delays are clamped to 0–60 seconds and respect cancellation. Network errors with uncertain outcomes and HTTP 401/403 responses are not automatically retried to avoid duplicate generation and billing (on HTTP 401 in `entra` mode, the cached token for that OAuth scope is invalidated so the next call requests a fresh token).

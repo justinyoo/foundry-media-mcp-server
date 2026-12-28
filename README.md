@@ -77,6 +77,8 @@ cd foundry-media-mcp-server
 "$HOME/.foundry-media/bin/foundry-media" init
 ```
 
+By default, `init` also creates two folders. Put images and audio that you want to use in `~/foundry-media/input`, and find the results in `~/foundry-media/output`.
+
 See [Configuration](docs/configuration.md) for all environment variables, Microsoft Entra ID RBAC prerequisites, `.env` resolution rules, and manual setup.
 
 ### 4. Register with GitHub Copilot CLI

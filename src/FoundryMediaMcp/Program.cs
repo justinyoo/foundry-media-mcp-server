@@ -32,7 +32,8 @@ builder.Services
         Image, video, and speech tools backed by Microsoft Foundry and Azure Speech.
         Video generation takes minutes: call generate_video, poll get_video_status, then call download_video.
         Generated files are saved in OUTPUT_DIR; tools return absolute file paths.
-        Input files must be inside INPUT_ROOT or OUTPUT_DIR. Request inline image previews only when needed.
+        Input files must be inside INPUT_ROOT or OUTPUT_DIR, which default to ~/foundry-media/input and ~/foundry-media/output.
+        Request inline image previews only when needed.
         """)
     .WithStdioServerTransport()
     .WithTools<ImageTools>(serializerOptions: ToolJson.Mcp)

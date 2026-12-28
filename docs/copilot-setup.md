@@ -76,7 +76,7 @@ To run from source with `dotnet run`, use the following configuration. The serve
 
 An MCP client must attach standard input and standard output; running the server standalone in a terminal will wait for requests. Standard output is reserved exclusively for MCP messages.
 
-To use a dedicated Speech key or a separate input directory, set `SPEECH_KEY` or `INPUT_ROOT` in `.env`. If you also specify an `env` section in the MCP configuration, non-empty values take precedence over the server's `.env` file.
+To use a dedicated Speech key or a different input directory, set `SPEECH_KEY` or `INPUT_ROOT` in `.env`. If you also specify an `env` section in the MCP configuration, non-empty values take precedence over the server's `.env` file.
 
 Entering keys directly in user configuration may store them in plaintext. Do not share configuration files and restrict access to them. Repository-level configuration in Copilot CLI applies only in trusted Git repositories.
 

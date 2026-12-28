@@ -28,7 +28,7 @@ public sealed class FileStoreTests
     }
 
     [Fact]
-    public void WithoutInputRootOnlyOutputDirectoryIsAllowed()
+    public void WithoutAnyInputFolderOnlyOutputDirectoryIsAllowed()
     {
         using var temp = new TestDirectory();
         var output = temp.CreateDirectory("output");
@@ -37,10 +37,30 @@ public sealed class FileStoreTests
         var outsideFile = Path.Combine(outside, "other.png");
         File.WriteAllBytes(outputFile, [1]);
         File.WriteAllBytes(outsideFile, [2]);
-        var store = new FileStore(new FoundrySettings { OutputDir = output });
+        var store = new FileStore(new FoundrySettings { OutputDir = output, HomeDirectory = temp.Path });
 
         Assert.Equal(Path.GetFullPath(outputFile), store.ResolveInput(outputFile));
         Assert.Throws<McpException>(() => store.ResolveInput(outsideFile));
+    }
+
+    [Fact]
+    public async Task DefaultFoldersAreInTheHomeDirectoryAndTheInputFolderIsOptional()
+    {
+        using var temp = new TestDirectory();
+        var store = new FileStore(new FoundrySettings { HomeDirectory = temp.Path });
+        var outside = Path.Combine(temp.Path, "private.png");
+        await File.WriteAllBytesAsync(outside, [1], TestContext.Current.CancellationToken);
+
+        var saved = await store.SaveAsync("image", "image", ".png", new byte[] { 1 }, TestContext.Current.CancellationToken);
+        Assert.Equal(Path.Combine(temp.Path, "foundry-media", "output", "image.png"), saved);
+
+        var missing = Assert.Throws<McpException>(() => store.ResolveInput(outside));
+        Assert.Contains("inside INPUT_ROOT or OUTPUT_DIR", missing.Message);
+
+        var input = Path.Combine(temp.CreateDirectory(Path.Combine("foundry-media", "input")), "photo.png");
+        await File.WriteAllBytesAsync(input, [1], TestContext.Current.CancellationToken);
+        Assert.Equal(input, store.ResolveInput(input));
+        Assert.Throws<McpException>(() => store.ResolveInput(outside));
     }
 
     [Fact]
