@@ -13,7 +13,7 @@ public sealed class InitCommandTests
             "", "https://image.example.com", "fake-foundry-key", "", "", "koreacentral", "fake-speech-key",
             "https://video.example.com", "fake-video-key", "", "", "y");
 
-        var exit = InitCommand.Run([], console, () => path);
+        var exit = InitCommand.Run([], console, () => new(path));
         var settings = FoundrySettings.FromSources(_ => null, FoundrySettings.ReadEnvFile(path));
 
         Assert.Equal(0, exit);
@@ -58,7 +58,7 @@ public sealed class InitCommandTests
             "",
             "y");
 
-        var exit = InitCommand.Run([], console, () => path);
+        var exit = InitCommand.Run([], console, () => new(path));
         var settings = FoundrySettings.FromSources(_ => null, FoundrySettings.ReadEnvFile(path));
 
         Assert.Equal(0, exit);
@@ -93,7 +93,7 @@ public sealed class InitCommandTests
             """);
         var console = new FakeConsole("", "", "", "", "", "koreacentral", "!clear", "", "", "", "", "yes");
 
-        Assert.Equal(0, InitCommand.Run([], console, () => path));
+        Assert.Equal(0, InitCommand.Run([], console, () => new(path)));
 
         var saved = File.ReadAllText(path);
         var values = FoundrySettings.ReadEnvFile(path);
@@ -170,7 +170,7 @@ public sealed class InitCommandTests
         var path = Path.Combine(temp.Path, ".env");
         var console = new FakeConsole("", "", value, "replacement-key", "", "", "", "", "", "", "", "", "y");
 
-        Assert.Equal(0, InitCommand.Run([], console, () => path));
+        Assert.Equal(0, InitCommand.Run([], console, () => new(path)));
 
         Assert.Equal("replacement-key", FoundrySettings.ReadEnvFile(path)["FOUNDRY_API_KEY"]);
         Assert.DoesNotContain("fake-secret", console.Output);
@@ -186,7 +186,7 @@ public sealed class InitCommandTests
         var console = new FakeConsole(
             "", "", "", "", "", "", "", "", "", "", "relative/in", "%USERPROFILE%/media/in", "y");
 
-        Assert.Equal(0, InitCommand.Run([], console, () => path));
+        Assert.Equal(0, InitCommand.Run([], console, () => new(path)));
 
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var values = FoundrySettings.ReadEnvFile(path);
@@ -207,7 +207,7 @@ public sealed class InitCommandTests
         var original = File.ReadAllBytes(path);
         var console = new FakeConsole("", "", "", "", "", "eastus", "", "", "", "", "", response);
 
-        Assert.Equal(0, InitCommand.Run([], console, () => path));
+        Assert.Equal(0, InitCommand.Run([], console, () => new(path)));
 
         Assert.Equal(original, File.ReadAllBytes(path));
         Assert.Contains("Not saved", console.Output);
@@ -223,7 +223,7 @@ public sealed class InitCommandTests
         var path = Path.Combine(temp.Path, ".env");
         var console = new FakeConsole { Cancel = cancel };
 
-        Assert.Equal(1, InitCommand.Run([], console, () => path));
+        Assert.Equal(1, InitCommand.Run([], console, () => new(path)));
 
         Assert.False(File.Exists(path));
         Assert.Contains("Cancelled", console.Output);
@@ -241,7 +241,7 @@ public sealed class InitCommandTests
             BeforeConfirmation = () => File.WriteAllText(path, "SPEECH_REGION=external")
         };
 
-        Assert.Equal(1, InitCommand.Run([], console, () => path));
+        Assert.Equal(1, InitCommand.Run([], console, () => new(path)));
 
         Assert.Equal("SPEECH_REGION=external", File.ReadAllText(path));
         Assert.DoesNotContain("Saved configuration", console.Output);
@@ -259,7 +259,7 @@ public sealed class InitCommandTests
         File.WriteAllText(path, content);
         var console = new FakeConsole();
 
-        Assert.Equal(1, InitCommand.Run([], console, () => path));
+        Assert.Equal(1, InitCommand.Run([], console, () => new(path)));
 
         Assert.Equal(content, File.ReadAllText(path));
         Assert.DoesNotContain("fake-secret", console.Output + string.Join("", console.Errors));
@@ -273,11 +273,51 @@ public sealed class InitCommandTests
         var path = Path.Combine(temp.Path, "missing", ".env");
         var console = new FakeConsole("", "", "fake-key", "", "", "", "", "", "", "", "", "y");
 
-        Assert.Equal(1, InitCommand.Run([], console, () => path));
+        Assert.Equal(1, InitCommand.Run([], console, () => new(path)));
 
         Assert.False(Directory.Exists(Path.GetDirectoryName(path)));
         Assert.DoesNotContain("fake-key", console.Output + string.Join("", console.Errors));
         Assert.NotEmpty(console.Errors);
+    }
+
+    [Fact]
+    public void EarlierSettingsMoveToTheNewDirectoryWithoutChangingTheOldFile()
+    {
+        using var temp = new TestDirectory();
+        var earlier = Path.Combine(temp.CreateDirectory("foundry-media-mcp"), ".env");
+        const string content = "# note\nCUSTOM=kept\nFOUNDRY_ENDPOINT=https://old.example.com\nFOUNDRY_API_KEY=old-secret\n";
+        File.WriteAllText(earlier, content);
+        var directory = Path.Combine(temp.Path, ".fmmcp");
+        InitPaths Resolve() => FoundrySettings.GetInitPaths(null, temp.Path, Path.Combine(temp.Path, "bin"), null);
+
+        var declined = new FakeConsole("", "", "", "", "", "", "", "", "", "", "", "n");
+        Assert.Equal(0, InitCommand.Run([], declined, Resolve));
+        Assert.False(Directory.Exists(directory));
+
+        var console = new FakeConsole("", "", "", "", "", "koreacentral", "", "", "", "", "", "y");
+        Assert.Equal(0, InitCommand.Run([], console, Resolve));
+
+        var saved = Path.Combine(directory, ".env");
+        var values = FoundrySettings.ReadEnvFile(saved);
+        Assert.Contains("# note", File.ReadAllText(saved));
+        Assert.Equal("kept", values["CUSTOM"]);
+        Assert.Equal("https://old.example.com", values["FOUNDRY_ENDPOINT"]);
+        Assert.Equal("old-secret", values["FOUNDRY_API_KEY"]);
+        Assert.Equal("koreacentral", values["SPEECH_REGION"]);
+        Assert.Equal(content, File.ReadAllText(earlier));
+        Assert.Contains($"Starting from the settings in {earlier}", console.Output);
+        Assert.Contains($"{earlier} is no longer needed", console.Output);
+        Assert.DoesNotContain("old-secret", console.Output);
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(saved));
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(directory));
+        }
+
+        var again = new FakeConsole("", "", "", "", "", "", "", "", "", "", "", "y");
+        Assert.Equal(0, InitCommand.Run([], again, Resolve));
+        Assert.DoesNotContain("Starting from the settings", again.Output);
+        Assert.Equal("koreacentral", FoundrySettings.ReadEnvFile(saved)["SPEECH_REGION"]);
     }
 
     [Fact]
@@ -295,7 +335,7 @@ public sealed class InitCommandTests
         File.CreateSymbolicLink(path, target);
         var console = new FakeConsole();
 
-        Assert.Equal(1, InitCommand.Run([], console, () => path));
+        Assert.Equal(1, InitCommand.Run([], console, () => new(path)));
 
         Assert.Equal("SPEECH_REGION=original", File.ReadAllText(target));
         Assert.NotEmpty(console.Errors);

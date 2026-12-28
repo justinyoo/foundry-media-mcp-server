@@ -298,29 +298,42 @@ public sealed class FoundrySettingsTests
         Assert.Empty(FoundrySettings.ReadEnvFile(null));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void InitUsesExistingLoadLocationOrTheAppropriateCreationLocation(bool developmentBuild)
+    [Fact]
+    public void InitWritesToTheHomeDirectoryAndOffersTheFirstEarlierFile()
     {
         using var temp = new TestDirectory();
+        var home = temp.CreateDirectory("home");
         var binary = temp.CreateDirectory("binary");
-        var project = developmentBuild ? temp.CreateDirectory("project") : null;
-        var binaryEnv = Path.Combine(binary, ".env");
-        var projectEnv = project is null ? null : Path.Combine(project, ".env");
+        var project = temp.CreateDirectory("project");
+        var target = Path.Combine(home, ".fmmcp", ".env");
 
-        Assert.Equal(projectEnv ?? binaryEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
-        if (projectEnv is not null)
+        Assert.Equal(new InitPaths(target, null, true), FoundrySettings.GetInitPaths(null, home, binary, project));
+
+        foreach (var directory in new[] { temp.CreateDirectory(Path.Combine("home", "foundry-media-mcp")), project, binary })
         {
-            File.WriteAllText(projectEnv, "SPEECH_REGION=koreacentral");
-            Assert.Equal(projectEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
+            var earlier = Path.Combine(directory, ".env");
+            File.WriteAllText(earlier, "SPEECH_REGION=koreacentral");
+            Assert.Equal(new InitPaths(target, earlier, true), FoundrySettings.GetInitPaths(null, home, binary, project));
         }
 
-        File.WriteAllText(binaryEnv, "SPEECH_REGION=eastus");
-        Assert.Equal(binaryEnv, FoundrySettings.GetInitEnvFilePath(null, binary, project));
+        var custom = Path.Combine(temp.Path, "custom.env");
+        Assert.Equal(new InitPaths(custom), FoundrySettings.GetInitPaths(custom, home, binary, project));
+        Assert.Throws<InvalidOperationException>(() => FoundrySettings.GetInitPaths("relative.env", home, binary, project));
+    }
 
-        var missingOverride = Path.Combine(temp.Path, "custom.env");
-        Assert.Equal(missingOverride, FoundrySettings.GetInitEnvFilePath(missingOverride, binary, project));
-        Assert.Throws<InvalidOperationException>(() => FoundrySettings.GetInitEnvFilePath("relative.env", binary, project));
+    [Fact]
+    public void ServerPrefersSettingsInTheHomeDirectoryOverEarlierLocations()
+    {
+        using var temp = new TestDirectory();
+        var home = temp.CreateDirectory("home");
+        var binary = temp.CreateDirectory("binary");
+        var beside = Path.Combine(binary, ".env");
+        File.WriteAllText(beside, "");
+        Assert.Equal(beside, FoundrySettings.FindEnvFile(null, home, binary, null));
+
+        temp.CreateDirectory(Path.Combine("home", ".fmmcp"));
+        var preferred = Path.Combine(home, ".fmmcp", ".env");
+        File.WriteAllText(preferred, "");
+        Assert.Equal(preferred, FoundrySettings.FindEnvFile(null, home, binary, null));
     }
 }

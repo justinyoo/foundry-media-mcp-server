@@ -28,11 +28,19 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-게시된 실행 파일은 `artifacts/publish/<RID>/foundry-media-mcp`에 위치하며, Windows에서는 `.exe` 확장자가 붙습니다.
+게시된 실행 파일은 `artifacts/publish/<RID>/fmmcp`에 위치하며, Windows에서는 `.exe` 확장자가 붙습니다.
 
 직접 게시한 실행 파일도 `init` 인자로 설정할 수 있습니다. MCP 클라이언트에 서버를 등록할 때는 `init` 인자를 전달하지 마십시오.
 
-같은 폴더에 이전 이름의 실행 파일이 남아 있을 수 있으므로 기존 MCP 설정의 실행 경로도 새 이름으로 갱신하십시오. Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](../../../CONTRIBUTING.md#native-aot-publishing)를 참고하십시오.
+Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](../../../CONTRIBUTING.md#native-aot-publishing)를 참고하십시오.
+
+## `foundry-media-mcp`에서 업그레이드
+
+이전 버전은 `foundry-media-mcp` 명령을 `~/foundry-media-mcp`에 설치하고 같은 폴더의 `.env`를 읽었습니다. 업그레이드하려면 다음 순서로 진행하십시오.
+
+1. `fmmcp`를 설치하거나 게시한 뒤 `fmmcp init`을 실행합니다. 이전 설정을 불러와 `~/.fmmcp/.env`에 저장합니다.
+2. MCP 설정의 `command`를 `fmmcp`의 경로로 바꿉니다.
+3. `~/foundry-media-mcp`를 삭제합니다. 이 폴더의 `.env`에는 API 키가 들어 있을 수 있습니다.
 
 ## GitHub Copilot CLI에 등록
 
@@ -40,14 +48,14 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 ### AOT 바이너리 등록
 
-네이티브 바이너리를 등록할 때는 아래 설정의 `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 실행 파일 경로로 바꾸십시오. Windows에서는 `.exe` 파일 경로를 지정합니다. 서버는 실행 파일과 같은 폴더의 `.env`에서 설정을 읽습니다.
+네이티브 바이너리를 등록할 때는 아래 설정의 `/path/to/home`을 홈 디렉터리의 전체 경로로 바꾸거나, 직접 게시한 실행 파일의 경로를 사용하십시오. Windows에서는 `.exe` 파일 경로를 지정합니다. 서버는 `~/.fmmcp/.env`에서 설정을 읽습니다.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "command": "/path/to/home/.fmmcp/bin/fmmcp",
       "args": [],
       "tools": ["*"]
     }
@@ -57,7 +65,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 ### 소스 프로젝트 등록
 
-소스에서 `dotnet run`으로 실행하려면 다음 설정을 사용합니다. 서버는 프로젝트 폴더의 `.env`에서 설정을 읽습니다.
+소스에서 `dotnet run`으로 실행하려면 다음 설정을 사용합니다. 서버는 `~/.fmmcp/.env`에서 설정을 읽습니다.
 
 ```json
 {

@@ -28,11 +28,19 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
-The published executable is located at `artifacts/publish/<RID>/foundry-media-mcp` (with a `.exe` extension on Windows).
+The published executable is located at `artifacts/publish/<RID>/fmmcp` (with a `.exe` extension on Windows).
 
 Self-published executables can also be configured using the `init` argument. Do not pass `init` when registering the server with an MCP client.
 
-An executable with the previous name may remain in the same directory, so update the executable path in any existing MCP configuration to the new name. See the [Contributing Guide](../CONTRIBUTING.md#native-aot-publishing) for Native AOT publishing prerequisites and testing instructions.
+See the [Contributing Guide](../CONTRIBUTING.md#native-aot-publishing) for Native AOT publishing prerequisites and testing instructions.
+
+## Upgrading from `foundry-media-mcp`
+
+Earlier versions installed the `foundry-media-mcp` command in `~/foundry-media-mcp` and read `.env` from the same folder. To upgrade:
+
+1. Install or publish `fmmcp`, then run `fmmcp init`. It starts from your earlier settings and saves them to `~/.fmmcp/.env`.
+2. Change `command` in your MCP configuration to the path of `fmmcp`.
+3. Delete `~/foundry-media-mcp`. Its `.env` can contain API keys.
 
 ## Registering with GitHub Copilot CLI
 
@@ -40,14 +48,14 @@ You can edit GitHub Copilot CLI's user configuration at `~/.copilot/mcp-config.j
 
 ### Registering the AOT Binary
 
-When registering the native binary, replace `/path/to/foundry-media-mcp/foundry-media-mcp` below with the actual executable path. On Windows, specify the path to the `.exe` file. The server reads settings from `.env` in the same directory as the executable.
+When registering the native binary, replace `/path/to/home` below with the full path of your home directory, or use the path of the executable you published. On Windows, specify the path to the `.exe` file. The server reads settings from `~/.fmmcp/.env`.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "command": "/path/to/home/.fmmcp/bin/fmmcp",
       "args": [],
       "tools": ["*"]
     }
@@ -57,7 +65,7 @@ When registering the native binary, replace `/path/to/foundry-media-mcp/foundry-
 
 ### Registering the Source Project
 
-To run from source with `dotnet run`, use the following configuration. The server reads settings from `.env` in the project directory.
+To run from source with `dotnet run`, use the following configuration. The server reads settings from `~/.fmmcp/.env`.
 
 ```json
 {

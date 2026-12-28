@@ -17,7 +17,7 @@ awk '
 ' "$repository_root/.github/workflows/ci.yml" > "$temporary_directory/release.sh"
 
 mkdir -p "$temporary_directory/bin" "$temporary_directory/artifacts/release"
-for archive in foundry-media-mcp-win-x64.zip foundry-media-mcp-osx-arm64.tar.gz foundry-media-mcp-linux-x64.tar.gz; do
+for archive in fmmcp-win-x64.zip fmmcp-osx-arm64.tar.gz fmmcp-linux-x64.tar.gz; do
     printf 'test\n' > "$temporary_directory/artifacts/release/$archive"
 done
 

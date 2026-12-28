@@ -11,6 +11,11 @@ internal enum FoundryAuthMode
     Entra
 }
 
+/// <param name="Target">File that init writes.</param>
+/// <param name="ImportFrom">Earlier settings file whose values init offers when the target does not exist.</param>
+/// <param name="CreateDirectory">Whether init may create the target's directory.</param>
+internal sealed record InitPaths(string Target, string? ImportFrom = null, bool CreateDirectory = false);
+
 internal sealed class FoundrySettings
 {
     public string? AuthMode { get; set; }
@@ -74,19 +79,30 @@ internal sealed class FoundrySettings
         };
     }
 
-    internal static string? FindEnvFile(string? overridePath)
+    internal static string? FindEnvFile(string? overridePath) =>
+        FindEnvFile(overridePath, GetHomeDirectory(), AppContext.BaseDirectory, GetProjectDirectory());
+
+    internal static string? FindEnvFile(
+        string? overridePath, string homeDirectory, string baseDirectory, string? projectDirectory) =>
+        GetEnvFileCandidates(overridePath, homeDirectory, baseDirectory, projectDirectory).FirstOrDefault(File.Exists);
+
+    internal static InitPaths GetInitPaths(string? overridePath) =>
+        GetInitPaths(overridePath, GetHomeDirectory(), AppContext.BaseDirectory, GetProjectDirectory());
+
+    internal static InitPaths GetInitPaths(
+        string? overridePath, string homeDirectory, string baseDirectory, string? projectDirectory)
     {
-        return GetEnvFileCandidates(overridePath, AppContext.BaseDirectory, GetProjectDirectory())
+        var candidates = GetEnvFileCandidates(overridePath, homeDirectory, baseDirectory, projectDirectory);
+        if (!string.IsNullOrWhiteSpace(overridePath))
+        {
+            return new InitPaths(candidates[0]);
+        }
+
+        // Earlier versions kept .env next to the executable, which was installed in ~/foundry-media-mcp.
+        var earlier = candidates.Skip(1)
+            .Append(Path.Combine(homeDirectory, "foundry-media-mcp", ".env"))
             .FirstOrDefault(File.Exists);
-    }
-
-    internal static string GetInitEnvFilePath(string? overridePath) =>
-        GetInitEnvFilePath(overridePath, AppContext.BaseDirectory, GetProjectDirectory());
-
-    internal static string GetInitEnvFilePath(string? overridePath, string baseDirectory, string? projectDirectory)
-    {
-        var candidates = GetEnvFileCandidates(overridePath, baseDirectory, projectDirectory);
-        return candidates.FirstOrDefault(File.Exists) ?? candidates[^1];
+        return new InitPaths(candidates[0], earlier, CreateDirectory: true);
     }
 
     private static string? GetProjectDirectory() =>
@@ -94,7 +110,8 @@ internal sealed class FoundrySettings
             .GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(attribute => attribute.Key == ProjectDirectoryMetadata)?.Value;
 
-    private static List<string> GetEnvFileCandidates(string? overridePath, string baseDirectory, string? projectDirectory)
+    private static List<string> GetEnvFileCandidates(
+        string? overridePath, string homeDirectory, string baseDirectory, string? projectDirectory)
     {
         if (!string.IsNullOrWhiteSpace(overridePath))
         {
@@ -106,7 +123,13 @@ internal sealed class FoundrySettings
             return [overridePath];
         }
 
-        var paths = new List<string> { Path.Combine(baseDirectory, ".env") };
+        var paths = new List<string>();
+        if (!string.IsNullOrWhiteSpace(homeDirectory))
+        {
+            paths.Add(Path.Combine(homeDirectory, ".fmmcp", ".env"));
+        }
+
+        paths.Add(Path.Combine(baseDirectory, ".env"));
         if (!string.IsNullOrWhiteSpace(projectDirectory))
         {
             paths.Add(Path.Combine(projectDirectory, ".env"));

@@ -6,10 +6,11 @@
 
 - Added `generate_video`, `get_video_status`, and `download_video` for fal video models on Microsoft Foundry (Kling v3 Pro, LTX 2.5 Fast and Pro, MiniMax H3 Max and Max Turbo), with API key and Microsoft Entra ID authentication. New settings: `VIDEO_ENDPOINT`, `VIDEO_KEY`, and `FAL_*_DEPLOYMENT`.
 - Added the `DEPLOY_FAL_VIDEO` option (off by default) to the `azd` template, which creates a separate Microsoft Foundry account in `eastus2` with the fal video models.
-- Added the `foundry-media-mcp init` command to create or update `.env` in an interactive terminal without echoing keys. Preserves existing values and comments, asks for confirmation before saving, and restricts file permissions to 600 on Linux/macOS.
+- Added the `fmmcp init` command to create or update `.env` in an interactive terminal without echoing keys. Preserves existing values and comments, asks for confirmation before saving, and restricts file permissions to 600 on Linux/macOS.
 
 ### Changed
 
+- **Breaking:** Renamed the executable from `foundry-media-mcp` to `fmmcp`, the release archives to `fmmcp-<RID>`, and the install folder to `~/.fmmcp/bin`. Settings are saved to and read from `~/.fmmcp/.env` first. Run `fmmcp init` to copy earlier settings, and update the path in your MCP configuration.
 - `OUTPUT_DIR` and `INPUT_ROOT` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
 - Tools that save files check that `OUTPUT_DIR` is writable before they send a billable request.
 - Translated project documentation, issue and PR templates, and `.env.example` into English, moved detailed documentation from `README.md` into `docs/`, and added Korean localizations under `localizations/ko/`.

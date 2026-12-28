@@ -71,14 +71,14 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
-          $env:FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}/foundry-media-mcp${{ matrix.executable_suffix }}'
+          $env:FOUNDRY_MEDIA_MCP_TEST_EXECUTABLE = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}/fmmcp${{ matrix.executable_suffix }}'
           dotnet test --solution FoundryMediaMcp.slnx --no-restore --no-build
       - name: Package Native AOT output
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
           $source = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}'
-          $archive = Join-Path $env:GITHUB_WORKSPACE 'artifacts/foundry-media-mcp-${{ matrix.rid }}.${{ matrix.archive }}'
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'artifacts/fmmcp-${{ matrix.rid }}.${{ matrix.archive }}'
           if ($IsWindows) {
             Compress-Archive -Path (Join-Path $source '*') -DestinationPath $archive
           } else {
@@ -88,8 +88,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          name: foundry-media-mcp-${{ matrix.rid }}
-          path: artifacts/foundry-media-mcp-${{ matrix.rid }}.${{ matrix.archive }}
+          name: fmmcp-${{ matrix.rid }}
+          path: artifacts/fmmcp-${{ matrix.rid }}.${{ matrix.archive }}
           if-no-files-found: error
 
   validate-bicep:
@@ -122,7 +122,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: artifacts/release
-          pattern: foundry-media-mcp-*
+          pattern: fmmcp-*
           merge-multiple: true
       - name: Create GitHub release
         shell: bash
@@ -132,9 +132,9 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           assets=(
-            "artifacts/release/foundry-media-mcp-win-x64.zip"
-            "artifacts/release/foundry-media-mcp-osx-arm64.tar.gz"
-            "artifacts/release/foundry-media-mcp-linux-x64.tar.gz"
+            "artifacts/release/fmmcp-win-x64.zip"
+            "artifacts/release/fmmcp-osx-arm64.tar.gz"
+            "artifacts/release/fmmcp-linux-x64.tar.gz"
           )
           for asset in "${assets[@]}"; do
             if [[ ! -s "$asset" ]]; then

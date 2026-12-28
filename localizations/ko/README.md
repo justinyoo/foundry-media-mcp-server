@@ -25,7 +25,7 @@ azd init --template justinyoo/foundry-media-mcp-server --up
 
 ### 2. 최신 릴리스 설치
 
-아래 스크립트를 실행하여 최신 릴리스 바이너리를 `$HOME/foundry-media-mcp`에 설치합니다.
+아래 스크립트를 실행하여 최신 릴리스의 `fmmcp` 명령을 `$HOME/.fmmcp/bin`에 설치합니다.
 
 ```powershell
 # Windows
@@ -37,32 +37,32 @@ azd init --template justinyoo/foundry-media-mcp-server --up
 curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
 ```
 
-### 3. `.env` 초기화
+### 3. 설정 초기화
 
-설치한 실행 파일로 초기 설정을 진행합니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
+설치한 실행 파일로 초기 설정을 진행합니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 설정은 `~/.fmmcp/.env`에 저장되며 서버도 이 파일을 읽습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
 
 ```powershell
 # Windows
-& "$HOME/foundry-media-mcp/foundry-media-mcp.exe" init
+& "$HOME/.fmmcp/bin/fmmcp.exe" init
 ```
 
 ```bash
 # macOS/Linux
-"$HOME/foundry-media-mcp/foundry-media-mcp" init
+"$HOME/.fmmcp/bin/fmmcp" init
 ```
 
 전체 환경 변수, Microsoft Entra ID RBAC 사전 요구 사항, `.env` 탐색 규칙 및 수동 설정 방법은 [구성](docs/configuration.md)을 참고하십시오.
 
 ### 4. GitHub Copilot CLI에 등록
 
-`~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. 아래 설정의 `/path/to/foundry-media-mcp/foundry-media-mcp`를 실제 실행 파일 경로(Windows에서는 `.exe`)로 바꾸어 입력합니다.
+`~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. 아래 설정의 `/path/to/home`을 홈 디렉터리의 전체 경로로 바꾸어 입력합니다(Windows에서는 `.exe`를 붙입니다).
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "command": "/path/to/home/.fmmcp/bin/fmmcp",
       "args": [],
       "tools": ["*"]
     }

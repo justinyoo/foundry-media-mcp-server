@@ -25,7 +25,7 @@ azd init --template justinyoo/foundry-media-mcp-server --up
 
 ### 2. Install the latest release
 
-Run the script below to install the latest release binary to `$HOME/foundry-media-mcp`.
+Run the script below to install the latest release of the `fmmcp` command to `$HOME/.fmmcp/bin`.
 
 ```powershell
 # Windows
@@ -37,32 +37,32 @@ Run the script below to install the latest release binary to `$HOME/foundry-medi
 curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
 ```
 
-### 3. Initialize `.env`
+### 3. Initialize settings
 
-Run initial setup using the installed executable. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). This command does not start the MCP server or call any Azure APIs.
+Run initial setup using the installed executable. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). Settings are saved to `~/.fmmcp/.env`, where the server reads them. This command does not start the MCP server or call any Azure APIs.
 
 ```powershell
 # Windows
-& "$HOME/foundry-media-mcp/foundry-media-mcp.exe" init
+& "$HOME/.fmmcp/bin/fmmcp.exe" init
 ```
 
 ```bash
 # macOS/Linux
-"$HOME/foundry-media-mcp/foundry-media-mcp" init
+"$HOME/.fmmcp/bin/fmmcp" init
 ```
 
 See [Configuration](docs/configuration.md) for all environment variables, Microsoft Entra ID RBAC prerequisites, `.env` resolution rules, and manual setup.
 
 ### 4. Register with GitHub Copilot CLI
 
-Add the server to `~/.copilot/mcp-config.json` (or run `/mcp add`), replacing `/path/to/foundry-media-mcp/foundry-media-mcp` with the actual executable path (`.exe` on Windows):
+Add the server to `~/.copilot/mcp-config.json` (or run `/mcp add`), replacing `/path/to/home` with the full path of your home directory (add `.exe` on Windows):
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/foundry-media-mcp/foundry-media-mcp",
+      "command": "/path/to/home/.fmmcp/bin/fmmcp",
       "args": [],
       "tools": ["*"]
     }

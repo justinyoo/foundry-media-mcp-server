@@ -171,8 +171,8 @@ cd foundry-media-mcp-server
 azd env get-values
 ```
 
-- **Microsoft Entra ID passwordless 인증(`FOUNDRY_AUTH_MODE=entra`)**: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, 그리고 필요 시 `SPEECH_RESOURCE_ID`와 `VIDEO_ENDPOINT`를 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. API 키는 필요하지 않으며, `azd up` 전에 `azd env set DISABLE_LOCAL_AUTH true`로 로컬 키 인증을 비활성화해 프로비저닝할 수 있습니다. 실행 전 `azd auth login` 또는 `az login`으로 로그인되어 있어야 합니다.
-- **API 키 인증(`FOUNDRY_AUTH_MODE=apikey`, 기본값)**: `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION` 값을 `.env`에 복사하거나 `foundry-media-mcp init`에 입력합니다. Bicep 출력은 `FOUNDRY_API_KEY`를 **절대** 내보내지 않으므로, Azure 포털이나 Azure CLI(`azd env get-values`의 `AZURE_RESOURCE_GROUP`과 `AZURE_AI_ACCOUNT_NAME` 사용)로 키를 조회하십시오(`SPEECH_KEY`를 비워 두면 `FOUNDRY_API_KEY`를 재사용합니다). fal 모델을 배포했다면 `VIDEO_ENDPOINT`도 복사하고, `AZURE_AI_VIDEO_ACCOUNT_NAME` 계정의 키를 `VIDEO_KEY`에 설정하십시오.
+- **Microsoft Entra ID passwordless 인증(`FOUNDRY_AUTH_MODE=entra`)**: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, 그리고 필요 시 `SPEECH_RESOURCE_ID`와 `VIDEO_ENDPOINT`를 `.env`에 복사하거나 `fmmcp init`에 입력합니다. API 키는 필요하지 않으며, `azd up` 전에 `azd env set DISABLE_LOCAL_AUTH true`로 로컬 키 인증을 비활성화해 프로비저닝할 수 있습니다. 실행 전 `azd auth login` 또는 `az login`으로 로그인되어 있어야 합니다.
+- **API 키 인증(`FOUNDRY_AUTH_MODE=apikey`, 기본값)**: `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION` 값을 `.env`에 복사하거나 `fmmcp init`에 입력합니다. Bicep 출력은 `FOUNDRY_API_KEY`를 **절대** 내보내지 않으므로, Azure 포털이나 Azure CLI(`azd env get-values`의 `AZURE_RESOURCE_GROUP`과 `AZURE_AI_ACCOUNT_NAME` 사용)로 키를 조회하십시오(`SPEECH_KEY`를 비워 두면 `FOUNDRY_API_KEY`를 재사용합니다). fal 모델을 배포했다면 `VIDEO_ENDPOINT`도 복사하고, `AZURE_AI_VIDEO_ACCOUNT_NAME` 계정의 키를 `VIDEO_KEY`에 설정하십시오.
 
 ```bash
 az cognitiveservices account keys list --name <ai-account-name> --resource-group <resource-group>
@@ -201,17 +201,18 @@ azd down
 서버는 시작할 때 `.env` 파일을 한 번 읽어 비어 있거나 누락된 설정을 채우며, 비어 있지 않은 프로세스 환경 변수가 항상 우선합니다. 다음 순서로 탐색해 처음 발견한 파일 하나만 읽습니다.
 
 1. `FOUNDRY_MEDIA_MCP_ENV_FILE`에 지정한 경로
-2. 실행 파일과 같은 폴더의 `.env` (게시된 실행 파일에서 사용)
-3. `src/FoundryMediaMcp/.env` (소스에서 빌드하거나 `dotnet run`으로 실행할 때 사용)
+2. `~/.fmmcp/.env` (`init`이 설정을 저장하는 위치)
+3. 실행 파일과 같은 폴더의 `.env`
+4. `src/FoundryMediaMcp/.env` (소스에서 빌드하거나 `dotnet run`으로 실행할 때 사용)
 
 - `FOUNDRY_MEDIA_MCP_ENV_FILE`이 가리키는 파일이 없으면 표준 오류에 경고를 기록하고 `.env` 값 없이 시작합니다.
 - 값 안의 `${VAR}` 참조는 확장하지 않고 그대로 사용합니다. 단, `OUTPUT_DIR`과 `INPUT_ROOT`의 맨 앞에 있는 [홈 디렉터리 표현](#홈-디렉터리-표현)은 절대 경로로 바꿉니다.
 
 ### `init`을 통한 대화형 설정
 
-대화형 터미널에서 `foundry-media-mcp init`을 실행해 `.env`를 만들거나 수정합니다(파이프와 입출력 리디렉션은 지원하지 않습니다). 명령 예시는 [빠른 시작](../README.md#빠른-시작) 또는 [Copilot 설정](copilot-setup.md#소스에서-빌드-및-게시)을 참고하십시오. 수동으로 설정하려면 [`.env.example`](../../../src/FoundryMediaMcp/.env.example)을 프로젝트 폴더나 게시된 실행 파일 폴더에 `.env`로 복사합니다.
+대화형 터미널에서 `fmmcp init`을 실행해 `.env`를 만들거나 수정합니다(파이프와 입출력 리디렉션은 지원하지 않습니다). 명령 예시는 [빠른 시작](../README.md#빠른-시작) 또는 [Copilot 설정](copilot-setup.md#소스에서-빌드-및-게시)을 참고하십시오. 수동으로 설정하려면 [`.env.example`](../../../src/FoundryMediaMcp/.env.example)을 `~/.fmmcp/.env`로 복사합니다.
 
-- **대상 파일**: 위 탐색 순서에서 처음 발견한 기존 파일을 수정합니다. 파일이 없으면 게시 바이너리는 실행 파일 폴더에, 소스 빌드와 `dotnet run`은 프로젝트 폴더에 `.env`를 생성합니다. `FOUNDRY_MEDIA_MCP_ENV_FILE`을 설정하면 파일이 아직 없더라도 해당 절대 경로에 저장하며, 부모 폴더는 미리 존재해야 합니다.
+- **대상 파일**: `~/.fmmcp/.env`를 만들거나 수정합니다. 이 파일이 아직 없고 이전 버전의 `.env`가 실행 파일 폴더, 프로젝트 폴더, `~/foundry-media-mcp` 중 한 곳에 있으면 그 값에서 시작하며, 이전 파일은 변경하지 않습니다. `FOUNDRY_MEDIA_MCP_ENV_FILE`을 설정하면 파일이 아직 없더라도 해당 절대 경로에 저장하며, 부모 폴더는 미리 존재해야 합니다.
 - **프롬프트와 저장**: `init`은 먼저 `FOUNDRY_AUTH_MODE`(`apikey` 또는 `entra`, 빈 값은 `apikey`)를 입력받은 뒤 선택한 모드에 필요한 항목만 표시합니다(`entra` 모드에서는 API 키와 `SPEECH_REGION` 프롬프트를 생략). 각 프롬프트에는 `(Enter: keep, !clear: clear)`가 표시됩니다. 이미지, 동영상, 음성 중 필요한 항목만 설정할 수 있습니다. fal 배포 이름은 입력받지 않으므로 기본값과 다르면 파일에 직접 추가하십시오. 비밀 키(기존 값과 새 입력 모두)는 화면에 표시하지 않으며, 프로세스 환경 변수는 파일에 복사하지 않습니다. 마지막 확인 프롬프트에 `y` 또는 `yes`를 입력해야 저장됩니다(기본값은 저장하지 않으며, Escape·Ctrl+C·EOF로 취소할 수 있습니다).
 - **폴더**: `OUTPUT_DIR`과 `INPUT_ROOT`는 절대 경로로 바꾸어 저장합니다. `init`은 바뀐 경로를 보여 주며, 경로가 올바르지 않으면 다시 입력받습니다.
 - **구문과 검증**: 기존 주석과 다른 변수는 유지하지만, 여러 줄 값이나 `export`처럼 지원하지 않는 구문이 있으면 파일을 수정하지 않고 오류를 반환합니다. 줄바꿈·제어 문자·앞뒤 공백(읽기 시 제거)이 포함되어 있거나 서버가 동일한 값으로 다시 읽을 수 없는 입력은 거부되므로 다시 입력해야 합니다.

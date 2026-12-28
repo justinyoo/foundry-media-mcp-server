@@ -69,7 +69,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 ## 6. Code and Documentation Rules
 
 - Follow `.editorconfig` for code formatting.
-- Use `FoundryMediaMcp` for the namespace and project name.
+- Use `FoundryMediaMcp` for the namespace and project name, and `fmmcp` for the published executable, the release archives, and the `~/.fmmcp` settings directory.
 - Write comments only where intent needs explanation.
 - Avoid unrelated refactoring or creating unnecessary files.
 - Write documentation in English (`README.md` for quickstart and `docs/` for detailed reference), keeping commands, paths, and identifiers verbatim. Maintain Korean localizations under `localizations/ko/`.

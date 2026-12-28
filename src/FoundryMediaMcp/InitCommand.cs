@@ -31,11 +31,11 @@ internal static class InitCommand
         ("INPUT_ROOT", false, "optional input directory; absolute path or ~")
     ];
 
-    internal static int Run(string[] args, IInitConsole console, Func<string>? resolvePath = null)
+    internal static int Run(string[] args, IInitConsole console, Func<InitPaths>? resolvePaths = null)
     {
         if (args.Length != 0)
         {
-            console.WriteError("Usage: foundry-media-mcp init");
+            console.WriteError("Usage: fmmcp init");
             return 1;
         }
 
@@ -47,15 +47,22 @@ internal static class InitCommand
 
         try
         {
-            var path = Path.GetFullPath(resolvePath?.Invoke()
-                ?? FoundrySettings.GetInitEnvFilePath(Environment.GetEnvironmentVariable(FoundrySettings.EnvFileVariable)));
+            var paths = resolvePaths?.Invoke()
+                ?? FoundrySettings.GetInitPaths(Environment.GetEnvironmentVariable(FoundrySettings.EnvFileVariable));
+            var path = Path.GetFullPath(paths.Target);
             RejectLink(path);
             var existed = File.Exists(path);
             var original = existed ? File.ReadAllText(path) : "";
-            var document = new EnvFileDocument(original);
+            var importFrom = existed ? null : paths.ImportFrom;
+            var document = new EnvFileDocument(importFrom is null ? original : File.ReadAllText(importFrom));
             var values = new Dictionary<string, string>(StringComparer.Ordinal);
 
             console.WriteLine($"Configuration file: {path}");
+            if (importFrom is not null)
+            {
+                console.WriteLine($"Starting from the settings in {importFrom}");
+            }
+
             console.WriteLine("Escape or Ctrl+C cancels without saving.");
             console.WriteLine("Process environment variables still take precedence over this file.");
             var authMode = PromptAuthMode(document, console);
@@ -129,8 +136,13 @@ internal static class InitCommand
                 return 0;
             }
 
-            Save(path, content, existed, original);
+            Save(path, content, existed, original, paths.CreateDirectory);
             console.WriteLine($"Saved configuration to {path}");
+            if (importFrom is not null)
+            {
+                console.WriteLine($"{importFrom} is no longer needed. Delete it, especially if it contains API keys.");
+            }
+
             return 0;
         }
         catch (OperationCanceledException)
@@ -185,10 +197,22 @@ internal static class InitCommand
         }
     }
 
-    private static void Save(string path, string content, bool existed, string original)
+    private static void Save(string path, string content, bool existed, string original, bool createDirectory)
     {
         var directory = Path.GetDirectoryName(path) ?? throw new IOException("A configuration file path is required.");
-        var temporary = Path.Combine(directory, $".foundry-media-mcp-{Guid.NewGuid():N}.tmp");
+        if (createDirectory && !Directory.Exists(directory))
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Directory.CreateDirectory(directory);
+            }
+            else
+            {
+                Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        var temporary = Path.Combine(directory, $".fmmcp-{Guid.NewGuid():N}.tmp");
         try
         {
             var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
