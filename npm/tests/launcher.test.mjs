@@ -18,7 +18,7 @@ function install(t, { withPlatformPackage = true, server = "" } = {}) {
   cpSync(mainPackageRoot, path.join(modules, "foundry-media"), { recursive: true });
   if (withPlatformPackage) {
     const platformPackage = path.join(modules, host.package);
-    mkdirSync(platformPackage);
+    mkdirSync(platformPackage, { recursive: true });
     writeFileSync(path.join(platformPackage, "package.json"), JSON.stringify({ name: host.package }));
     const executable = path.join(platformPackage, host.executable);
     if (process.platform === "win32") {
@@ -87,5 +87,5 @@ test("explains why a platform is not supported", () => {
 
   assert.throws(() => resolveExecutable({ os: "freebsd", cpu: "x64" }), /freebsd-x64 is not supported.*win32-arm64/);
   assert.throws(() => resolveExecutable({ os: "linux", cpu: "x64", musl: () => true, resolve }), /Alpine/);
-  assert.throws(() => resolveExecutable({ os: "linux", cpu: "x64", musl: () => false, resolve }), /foundry-media-linux-x64 is missing/);
+  assert.throws(() => resolveExecutable({ os: "linux", cpu: "x64", musl: () => false, resolve }), /@justinyoo\/foundry-media-linux-x64 is missing/);
 });

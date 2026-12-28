@@ -60,7 +60,9 @@ Each registry has a main package named `foundry-media` and one package per platf
 | Registry | Main package | Platform packages |
 |---|---|---|
 | NuGet | `foundry-media` | `foundry-media.<RID>`, such as `foundry-media.osx-arm64` |
-| npm | `foundry-media` | `foundry-media-<os>-<cpu>`, such as `foundry-media-darwin-arm64` |
+| npm | `foundry-media` | `@justinyoo/foundry-media-<os>-<cpu>`, such as `@justinyoo/foundry-media-darwin-arm64` |
+
+The npm platform packages have a scope because npm rejects names such as `foundry-media-win32-x64` as spam. Users install only `foundry-media`, so they do not need these names.
 
 The runtime identifiers are listed in `src/FoundryMediaMcp/FoundryMediaMcp.csproj` for NuGet and in `npm/foundry-media/platforms.json` for npm. The package pages show `src/FoundryMediaMcp/README.md` and `npm/foundry-media/README.md`, so links in these files must be absolute URLs.
 
@@ -138,7 +140,7 @@ This is needed only once, before the first release. No API keys or npm tokens ar
 4. **npm**: Register the workflow for each package. This requires npm 11.15.0 or later and two-factor authentication. A registration expires if nothing is published within two days, so do this right before you push the tag.
 
    ```sh
-   for package in foundry-media foundry-media-{win32,darwin,linux}-{x64,arm64}; do
+   for package in foundry-media @justinyoo/foundry-media-{win32,darwin,linux}-{x64,arm64}; do
      npm trust github "$package" --repo justinyoo/foundry-media-mcp-server --file release.yml --env release --allow-publish --yes
      sleep 2
    done

@@ -19,7 +19,7 @@ function setUp(t, published = {}) {
 
   const calls = [];
   const fetch = async (url) => {
-    const name = url.split("/").at(-1);
+    const name = decodeURIComponent(url.split("/").at(-1));
     const versions = { "0.0.0-bootstrap": { dist: {} }, ...published[name] };
     return { ok: true, status: 200, json: async () => ({ versions }) };
   };

@@ -21,7 +21,7 @@ export function selectTag(version, publishedVersions) {
 }
 
 async function getMetadata(name, fetch) {
-  const response = await fetch(`${registry}/${name}`, { headers: { "cache-control": "no-cache" } });
+  const response = await fetch(`${registry}/${encodeURIComponent(name)}`, { headers: { "cache-control": "no-cache" } });
   if (response.status === 404) {
     throw new Error(`${name} is not on npmjs.com. Publish its first version manually, and then register the trusted publisher.`);
   }

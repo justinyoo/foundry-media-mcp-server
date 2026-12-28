@@ -17,7 +17,9 @@ export async function startRegistry(folder) {
   }
 
   const server = createServer((request, response) => {
-    const [, name, tarball] = request.url.split("/");
+    // npm requests a scoped package as /@scope%2fname, and its tarball from the URL below.
+    const [, encodedName, tarball] = request.url.split("/");
+    const name = decodeURIComponent(encodedName);
     const entry = packages.get(name);
     if (!entry) {
       response.writeHead(404).end("{}");
@@ -26,7 +28,7 @@ export async function startRegistry(folder) {
     } else {
       const { file, manifest, content } = entry;
       const dist = {
-        tarball: `http://${request.headers.host}/${name}/${file}`,
+        tarball: `http://${request.headers.host}/${encodeURIComponent(name)}/${file}`,
         integrity: `sha512-${createHash("sha512").update(content).digest("base64")}`,
       };
       response.setHeader("content-type", "application/json");

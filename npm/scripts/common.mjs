@@ -8,7 +8,8 @@ export const mainPackageRoot = path.join(repositoryRoot, "npm/foundry-media");
 export const mainPackage = "foundry-media";
 export const platforms = JSON.parse(readFileSync(path.join(mainPackageRoot, "platforms.json"), "utf8"));
 
-export const tarballName = (name, version) => `${name}-${version}.tgz`;
+/** npm pack turns @scope/name into scope-name. */
+export const tarballName = (name, version) => `${name.replace("@", "").replace("/", "-")}-${version}.tgz`;
 
 export const isMain = (url) => Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(url);
 
