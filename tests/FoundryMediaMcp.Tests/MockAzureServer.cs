@@ -8,6 +8,8 @@ namespace FoundryMediaMcp.Tests;
 
 internal sealed class MockAzureServer : IAsyncDisposable
 {
+    private static readonly MockResponse MissingContentLength = MockResponse.Json(
+        """{"error":{"code":"no_content_length_header","message":"Content-Length header is required to make request."}}""", 400);
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource cancellation = new();
     private readonly ConcurrentBag<Task> connections = [];
@@ -68,8 +70,9 @@ internal sealed class MockAzureServer : IAsyncDisposable
             }
 
             byte[] body;
-            if (headers.TryGetValue("Transfer-Encoding", out var encoding)
-                && encoding.Contains("chunked", StringComparison.OrdinalIgnoreCase))
+            var chunked = headers.TryGetValue("Transfer-Encoding", out var encoding)
+                && encoding.Contains("chunked", StringComparison.OrdinalIgnoreCase);
+            if (chunked)
             {
                 using var buffer = new MemoryStream();
                 while (true)
@@ -102,7 +105,8 @@ internal sealed class MockAzureServer : IAsyncDisposable
 
             var request = new MockRequest(parts[0], parts[1], headers, body);
             Requests.Enqueue(request);
-            var response = respond(request);
+            // The MAI image API rejects bodies without Content-Length, so every tool is held to that rule.
+            var response = chunked ? MissingContentLength : respond(request);
             var extra = response.Headers is null
                 ? ""
                 : string.Concat(response.Headers.Select(h => $"{h.Key}: {h.Value}\r\n"));
