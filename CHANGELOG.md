@@ -11,7 +11,7 @@
 
 ### Changed
 
-- **Breaking:** Renamed the executable from `foundry-media-mcp` to `fmmcp`, the release archives to `fmmcp-<RID>`, and the install folder to `~/.fmmcp/bin`. Settings are saved to and read from `~/.fmmcp/.env` first. Run `fmmcp init` to copy earlier settings, and update the path in your MCP configuration.
+- **Breaking:** Renamed the executable from `foundry-media-mcp` to `fmmcp`, the release archives to `fmmcp-<RID>`, and the install folder to `~/.fmmcp/bin`. Settings are saved to and read from `~/.fmmcp/.env` first.
 - `OUTPUT_DIR` and `INPUT_ROOT` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
 - Tools that save files check that `OUTPUT_DIR` is writable before they send a billable request.
 - Translated project documentation, issue and PR templates, and `.env.example` into English, moved detailed documentation from `README.md` into `docs/`, and added Korean localizations under `localizations/ko/`.

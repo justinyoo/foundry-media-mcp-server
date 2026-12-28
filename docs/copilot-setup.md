@@ -34,14 +34,6 @@ Self-published executables can also be configured using the `init` argument. Do 
 
 See the [Contributing Guide](../CONTRIBUTING.md#native-aot-publishing) for Native AOT publishing prerequisites and testing instructions.
 
-## Upgrading from `foundry-media-mcp`
-
-Earlier versions installed the `foundry-media-mcp` command in `~/foundry-media-mcp` and read `.env` from the same folder. To upgrade:
-
-1. Install or publish `fmmcp`, then run `fmmcp init`. It starts from your earlier settings and saves them to `~/.fmmcp/.env`.
-2. Change `command` in your MCP configuration to the path of `fmmcp`.
-3. Delete `~/foundry-media-mcp`. Its `.env` can contain API keys.
-
 ## Registering with GitHub Copilot CLI
 
 You can edit GitHub Copilot CLI's user configuration at `~/.copilot/mcp-config.json` directly or enter the server and environment variables using the `/mcp add` form. The configuration is saved so you do not need to re-enter it on every run.

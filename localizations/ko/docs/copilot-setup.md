@@ -34,14 +34,6 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
 
 Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](../../../CONTRIBUTING.md#native-aot-publishing)를 참고하십시오.
 
-## `foundry-media-mcp`에서 업그레이드
-
-이전 버전은 `foundry-media-mcp` 명령을 `~/foundry-media-mcp`에 설치하고 같은 폴더의 `.env`를 읽었습니다. 업그레이드하려면 다음 순서로 진행하십시오.
-
-1. `fmmcp`를 설치하거나 게시한 뒤 `fmmcp init`을 실행합니다. 이전 설정을 불러와 `~/.fmmcp/.env`에 저장합니다.
-2. MCP 설정의 `command`를 `fmmcp`의 경로로 바꿉니다.
-3. `~/foundry-media-mcp`를 삭제합니다. 이 폴더의 `.env`에는 API 키가 들어 있을 수 있습니다.
-
 ## GitHub Copilot CLI에 등록
 
 GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 편집하거나 `/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 설정을 저장해 두므로 실행할 때마다 다시 입력할 필요가 없습니다.
