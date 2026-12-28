@@ -186,7 +186,7 @@ public sealed class InitCommandTests
             {"AZURE_ENV_NAME":"media","DISABLE_LOCAL_AUTH":"true","AZURE_TENANT_ID":"contoso.onmicrosoft.com",
              "FOUNDRY_ENDPOINT":"https://image.example.com","MAI_IMAGE_DEPLOYMENT":"MAI-Image-2.7",
              "SPEECH_ENDPOINT":"https://speech.example.com","SPEECH_RESOURCE_ID":"/subscriptions/s","VIDEO_ENDPOINT":"",
-             "FOUNDRY_API_KEY":"azd-secret","OUTPUT_DIR":"/from/azd"}
+             "FOUNDRY_API_KEY":"azd-secret","FOUNDRY_MEDIA_OUTPUT_DIR":"/from/azd"}
             """);
         var console = new FakeConsole("", "", "", "my-image", "", "!clear", "", "", "", "y");
 
@@ -200,7 +200,7 @@ public sealed class InitCommandTests
         Assert.Equal("https://speech.example.com", values["SPEECH_ENDPOINT"]);
         Assert.Equal("", values["SPEECH_RESOURCE_ID"]);
         Assert.Equal("", values["VIDEO_ENDPOINT"]);
-        Assert.Equal("", values["OUTPUT_DIR"]);
+        Assert.Equal("", values["FOUNDRY_MEDIA_OUTPUT_DIR"]);
         Assert.DoesNotContain("FOUNDRY_API_KEY", values.Keys);
         Assert.Contains("Found the azd environment 'media'", console.Output);
         Assert.Contains("FOUNDRY_ENDPOINT [https://image.example.com] from azd", console.Output);
@@ -269,7 +269,7 @@ public sealed class InitCommandTests
     {
         using var temp = new TestDirectory();
         var path = Path.Combine(temp.Path, ".env");
-        File.WriteAllText(path, "OUTPUT_DIR='~/media/out'\n");
+        File.WriteAllText(path, "FOUNDRY_MEDIA_OUTPUT_DIR='~/media/out'\n");
         var console = new FakeConsole(
             "", "", "", "", "", "", "", "", "", "", "relative/in", "%USERPROFILE%/media/in", "y");
 
@@ -277,12 +277,12 @@ public sealed class InitCommandTests
         Assert.Equal(0, InitCommand.Run([], console, () => new(path, HomeDirectory: home)));
 
         var values = FoundrySettings.ReadEnvFile(path);
-        Assert.Equal(Path.Combine(home, "media", "out"), values["OUTPUT_DIR"]);
-        Assert.Equal(Path.Combine(home, "media", "in"), values["INPUT_ROOT"]);
-        Assert.True(Directory.Exists(values["OUTPUT_DIR"]));
-        Assert.True(Directory.Exists(values["INPUT_ROOT"]));
-        Assert.Contains($"OUTPUT_DIR will be saved as {values["OUTPUT_DIR"]}", console.Output);
-        Assert.Contains("INPUT_ROOT must be an absolute directory path", console.Output);
+        Assert.Equal(Path.Combine(home, "media", "out"), values["FOUNDRY_MEDIA_OUTPUT_DIR"]);
+        Assert.Equal(Path.Combine(home, "media", "in"), values["FOUNDRY_MEDIA_INPUT_DIR"]);
+        Assert.True(Directory.Exists(values["FOUNDRY_MEDIA_OUTPUT_DIR"]));
+        Assert.True(Directory.Exists(values["FOUNDRY_MEDIA_INPUT_DIR"]));
+        Assert.Contains($"FOUNDRY_MEDIA_OUTPUT_DIR will be saved as {values["FOUNDRY_MEDIA_OUTPUT_DIR"]}", console.Output);
+        Assert.Contains("FOUNDRY_MEDIA_INPUT_DIR must be an absolute directory path", console.Output);
     }
 
     [Fact]
@@ -305,10 +305,10 @@ public sealed class InitCommandTests
         Assert.Equal(0, InitCommand.Run([], console, Resolve));
 
         var values = FoundrySettings.ReadEnvFile(path);
-        Assert.Equal(output, values["OUTPUT_DIR"]);
-        Assert.Equal(input, values["INPUT_ROOT"]);
+        Assert.Equal(output, values["FOUNDRY_MEDIA_OUTPUT_DIR"]);
+        Assert.Equal(input, values["FOUNDRY_MEDIA_INPUT_DIR"]);
         Assert.True(Directory.Exists(output));
-        Assert.Contains($"OUTPUT_DIR [{output}] by default", console.Output);
+        Assert.Contains($"FOUNDRY_MEDIA_OUTPUT_DIR [{output}] by default", console.Output);
         Assert.Contains($"Created {output}", console.Output);
         Assert.Contains($"Could not create {input}", console.Output);
     }
@@ -491,7 +491,7 @@ public sealed class InitCommandTests
             "VIDEO_ENDPOINT", "VIDEO_KEY", "FAL_KLING_V3_PRO_DEPLOYMENT", "FAL_LTX_2_5_FAST_DEPLOYMENT",
             "FAL_LTX_2_5_PRO_DEPLOYMENT", "FAL_MINIMAX_H3_MAX_DEPLOYMENT", "FAL_MINIMAX_H3_MAX_TURBO_DEPLOYMENT",
             "SPEECH_ENDPOINT", "SPEECH_REGION", "SPEECH_KEY", "SPEECH_RESOURCE_ID",
-            "OUTPUT_DIR", "INPUT_ROOT",
+            "FOUNDRY_MEDIA_OUTPUT_DIR", "FOUNDRY_MEDIA_INPUT_DIR",
             "AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET",
             "AZURE_CLIENT_CERTIFICATE_PATH", "AZURE_CLIENT_CERTIFICATE_PASSWORD",
             "AZURE_CLIENT_SEND_CERTIFICATE_CHAIN"

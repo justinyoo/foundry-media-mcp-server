@@ -50,8 +50,8 @@ public sealed class VideoToolsTests
             ["VIDEO_ENDPOINT"] = mock.Endpoint,
             ["VIDEO_KEY"] = FakeKey,
             ["FAL_KLING_V3_PRO_DEPLOYMENT"] = "my-kling",
-            ["INPUT_ROOT"] = input,
-            ["OUTPUT_DIR"] = output
+            ["FOUNDRY_MEDIA_INPUT_DIR"] = input,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output
         });
 
         var submitted = await client.CallToolAsync("generate_video", new
@@ -209,7 +209,7 @@ public sealed class VideoToolsTests
         }
 
         await ExpectErrorAsync("generate_video",
-            new { prompt = "outside", model = "Ltx25Fast", imagePath = outsideImage }, "INPUT_ROOT or OUTPUT_DIR");
+            new { prompt = "outside", model = "Ltx25Fast", imagePath = outsideImage }, "FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR");
         await ExpectErrorAsync("download_video", new { jobId = "ltx-2.5:abc", fileName = "CON" }, "file name");
         Assert.Equal(requests, mock.Requests.Count);
         Assert.Empty(Directory.GetFiles(output));
@@ -230,7 +230,7 @@ public sealed class VideoToolsTests
             var error = await client.CallToolAsync("generate_video", new { prompt = "boat", model = "Ltx25Fast" });
 
             Assert.True(IsError(error));
-            Assert.Contains("OUTPUT_DIR", Text(error));
+            Assert.Contains("FOUNDRY_MEDIA_OUTPUT_DIR", Text(error));
         }
 
         Assert.Empty(mock.Requests);
@@ -288,7 +288,7 @@ public sealed class VideoToolsTests
         {
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["FOUNDRY_API_KEY"] = FakeKey,
-            ["OUTPUT_DIR"] = output
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output
         });
 
     private static MockResponse Job(string status, string extra = "") =>

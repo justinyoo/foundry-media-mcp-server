@@ -31,8 +31,8 @@ builder.Services
     .AddMcpServer(options => options.ServerInstructions = """
         Image, video, and speech tools backed by Microsoft Foundry and Azure Speech.
         Video generation takes minutes: call generate_video, poll get_video_status, then call download_video.
-        Generated files are saved in OUTPUT_DIR; tools return absolute file paths.
-        Input files must be inside INPUT_ROOT or OUTPUT_DIR, which default to ~/foundry-media/input and ~/foundry-media/output.
+        Generated files are saved in FOUNDRY_MEDIA_OUTPUT_DIR; tools return absolute file paths.
+        Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR, which default to ~/foundry-media/input and ~/foundry-media/output.
         Request inline image previews only when needed.
         """)
     .WithStdioServerTransport()

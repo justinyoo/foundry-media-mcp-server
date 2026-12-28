@@ -46,7 +46,7 @@ internal sealed class ImageTools(ApiHttp http, FoundrySettings settings, FileSto
     }
 
     [McpServerTool(Name = "edit_image", Destructive = false, OpenWorld = true)]
-    [Description("Edits or combines 1-5 local PNG/JPEG images within INPUT_ROOT or OUTPUT_DIR and saves the PNG result.")]
+    [Description("Edits or combines 1-5 local PNG/JPEG images within FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR and saves the PNG result.")]
     public async Task<IEnumerable<ContentBlock>> EditImage(
         [Description("Edit instructions.")] string prompt,
         [Description("Absolute paths of 1-5 PNG or JPEG reference images.")] string[] imagePaths,

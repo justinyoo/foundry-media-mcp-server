@@ -64,7 +64,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 
 - Never commit secrets such as API keys, real endpoint values, or `.env` files. Use placeholders like `<local-secret>` in documentation and examples.
 - Do not expose API keys or remote server error bodies in error messages or logs.
-- Restrict input files to `OUTPUT_DIR` or `INPUT_ROOT`. Do not make changes that bypass or relax path validation.
+- Restrict input files to `FOUNDRY_MEDIA_OUTPUT_DIR` or `FOUNDRY_MEDIA_INPUT_DIR`. Do not make changes that bypass or relax path validation.
 - Retry only on HTTP 429 responses, up to 3 total attempts. Discuss with the user before changing this policy.
 - When adding or changing environment variables, update `FoundrySettings.cs` along with the environment variables tables in `docs/configuration.md` and `localizations/ko/docs/configuration.md`.
 

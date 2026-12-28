@@ -12,9 +12,10 @@
 ### Changed
 
 - **Breaking:** Renamed the executable from `foundry-media-mcp` to `foundry-media`, the release archives to `foundry-media-<RID>`, and the install folder to `~/.foundry-media/bin`. Settings are saved to and read from `~/.foundry-media/.env` first.
-- **Breaking:** `OUTPUT_DIR` now defaults to `~/foundry-media/output` instead of `~/foundry-media-mcp-output`. `INPUT_ROOT`, which had no default, now defaults to `~/foundry-media/input`. `init` offers both and creates the folders.
-- `OUTPUT_DIR` and `INPUT_ROOT` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
-- Tools that save files check that `OUTPUT_DIR` is writable before they send a billable request.
+- **Breaking:** Renamed `OUTPUT_DIR` to `FOUNDRY_MEDIA_OUTPUT_DIR` and `INPUT_ROOT` to `FOUNDRY_MEDIA_INPUT_DIR`. The earlier names are ignored.
+- **Breaking:** The output directory defaults to `~/foundry-media/output` instead of `~/foundry-media-mcp-output`. The input directory, which had no default, now defaults to `~/foundry-media/input`. `init` offers both and creates the folders.
+- `FOUNDRY_MEDIA_OUTPUT_DIR` and `FOUNDRY_MEDIA_INPUT_DIR` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
+- Tools that save files check that `FOUNDRY_MEDIA_OUTPUT_DIR` is writable before they send a billable request.
 - Translated project documentation, issue and PR templates, and `.env.example` into English, moved detailed documentation from `README.md` into `docs/`, and added Korean localizations under `localizations/ko/`.
 - Publish `-preview` and `-preview.*` tags as the latest full release instead of prereleases. Other prerelease tags continue to be published as prereleases.
 - Fixed the Korean spelling of "locale" ("로캘" to "로케일") in the README.

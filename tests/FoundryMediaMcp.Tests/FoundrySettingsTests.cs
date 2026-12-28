@@ -226,10 +226,10 @@ public sealed class FoundrySettingsTests
     [Fact]
     public void RelativeOutputAndInputRootsAreRejected()
     {
-        var settings = new FoundrySettings { OutputDir = "relative", InputRoot = "relative" };
+        var settings = new FoundrySettings { OutputDir = "relative", InputDir = "relative" };
 
         Assert.Throws<McpException>(() => settings.RequireOutputDirectory());
-        Assert.Throws<McpException>(() => settings.GetInputRoot());
+        Assert.Throws<McpException>(() => settings.GetInputDirectory());
     }
 
     [Theory]
@@ -242,10 +242,10 @@ public sealed class FoundrySettingsTests
     public void HomeExpressionsBecomeAbsoluteDirectories(string expression)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var settings = new FoundrySettings { OutputDir = expression, InputRoot = $"{expression}/media/in" };
+        var settings = new FoundrySettings { OutputDir = expression, InputDir = $"{expression}/media/in" };
 
         Assert.Equal(Path.GetFullPath(home), settings.RequireOutputDirectory());
-        Assert.Equal(Path.GetFullPath(Path.Combine(home, "media", "in")), settings.GetInputRoot());
+        Assert.Equal(Path.GetFullPath(Path.Combine(home, "media", "in")), settings.GetInputDirectory());
     }
 
     [Theory]
@@ -269,7 +269,7 @@ public sealed class FoundrySettingsTests
             FOUNDRY_ENDPOINT=https://file.example.com
             FOUNDRY_API_KEY="file-key"
             SPEECH_REGION=koreacentral
-            OUTPUT_DIR=${HOME}/out
+            FOUNDRY_MEDIA_OUTPUT_DIR=${HOME}/out
             """);
         var environment = new Dictionary<string, string>
         {

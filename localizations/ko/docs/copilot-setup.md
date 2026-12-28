@@ -76,7 +76,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 MCP 클라이언트가 표준 입력과 표준 출력을 연결해야 하며, 터미널에서 단독으로 실행하면 요청을 대기합니다. 표준 출력은 MCP 메시지 전용입니다.
 
-Speech 전용 키나 다른 입력 폴더를 사용하려면 `.env`에 `SPEECH_KEY` 또는 `INPUT_ROOT`를 설정합니다. MCP 설정의 `env` 항목을 함께 지정하면 비어 있지 않은 값이 서버의 `.env` 파일보다 우선합니다.
+Speech 전용 키나 다른 입력 폴더를 사용하려면 `.env`에 `SPEECH_KEY` 또는 `FOUNDRY_MEDIA_INPUT_DIR`을 설정합니다. MCP 설정의 `env` 항목을 함께 지정하면 비어 있지 않은 값이 서버의 `.env` 파일보다 우선합니다.
 
 사용자 설정에 키를 직접 입력하면 평문으로 저장될 수 있습니다. 설정 파일을 공유하지 말고 접근을 제한하십시오. Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서만 적용됩니다.
 

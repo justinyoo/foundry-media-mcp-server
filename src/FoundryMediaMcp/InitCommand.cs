@@ -15,8 +15,8 @@ internal static class InitCommand
         ("SPEECH_KEY", true, "empty uses FOUNDRY_API_KEY"),
         ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
         ("VIDEO_KEY", true, "required with VIDEO_ENDPOINT; otherwise empty uses FOUNDRY_API_KEY"),
-        ("OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
-        ("INPUT_ROOT", false, "folder to read input files from; absolute path or ~")
+        ("FOUNDRY_MEDIA_OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
+        ("FOUNDRY_MEDIA_INPUT_DIR", false, "folder to read input files from; absolute path or ~")
     ];
 
     private static readonly (string Name, bool Secret, string Hint)[] EntraFields =
@@ -27,8 +27,8 @@ internal static class InitCommand
         ("SPEECH_ENDPOINT", false, "Speech custom subdomain HTTPS endpoint; required for Speech with Entra ID"),
         ("SPEECH_RESOURCE_ID", false, "optional Speech ARM resource ID for TTS aad# bearer format"),
         ("VIDEO_ENDPOINT", false, "optional HTTPS endpoint of a separate video resource; empty uses FOUNDRY_ENDPOINT"),
-        ("OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
-        ("INPUT_ROOT", false, "folder to read input files from; absolute path or ~")
+        ("FOUNDRY_MEDIA_OUTPUT_DIR", false, "folder for generated files; absolute path or ~"),
+        ("FOUNDRY_MEDIA_INPUT_DIR", false, "folder to read input files from; absolute path or ~")
     ];
 
     internal static int Run(
@@ -131,7 +131,7 @@ internal static class InitCommand
                         continue;
                     }
 
-                    if (name is "OUTPUT_DIR" or "INPUT_ROOT" && value.Length > 0)
+                    if (name is "FOUNDRY_MEDIA_OUTPUT_DIR" or "FOUNDRY_MEDIA_INPUT_DIR" && value.Length > 0)
                     {
                         try
                         {
@@ -195,7 +195,7 @@ internal static class InitCommand
 
     private static void CreateFolders(Dictionary<string, string> values, string? home, IInitConsole console)
     {
-        foreach (var name in new[] { "OUTPUT_DIR", "INPUT_ROOT" })
+        foreach (var name in new[] { "FOUNDRY_MEDIA_OUTPUT_DIR", "FOUNDRY_MEDIA_INPUT_DIR" })
         {
             var folder = values[name].Length > 0 ? values[name] : FoundrySettings.GetDefaultFolder(name, home);
             if (folder is null || Directory.Exists(folder))

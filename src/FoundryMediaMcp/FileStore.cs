@@ -25,23 +25,23 @@ internal sealed class FileStore(FoundrySettings settings)
             string? inputRoot = null;
             if (!outputCandidate)
             {
-                var configuredInput = settings.GetInputRoot();
+                var configuredInput = settings.GetInputDirectory();
                 if (configuredInput is not null)
                 {
                     if (!Directory.Exists(configuredInput))
                     {
-                        throw new McpException("INPUT_ROOT does not exist or cannot be accessed.");
+                        throw new McpException("FOUNDRY_MEDIA_INPUT_DIR does not exist or cannot be accessed.");
                     }
 
                     inputRoot = ResolveExistingPath(configuredInput);
                     if (!IsInside(configuredInput, fullPath) && !IsInside(inputRoot, fullPath))
                     {
-                        throw new McpException("Input files must be inside INPUT_ROOT or OUTPUT_DIR.");
+                        throw new McpException("Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.");
                     }
                 }
                 else
                 {
-                    throw new McpException("Input files must be inside INPUT_ROOT or OUTPUT_DIR.");
+                    throw new McpException("Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.");
                 }
             }
 
@@ -56,11 +56,11 @@ internal sealed class FileStore(FoundrySettings settings)
                 return resolved;
             }
 
-            if (inputRoot is null && settings.GetInputRoot() is { } configuredInputRoot)
+            if (inputRoot is null && settings.GetInputDirectory() is { } configuredInputRoot)
             {
                 if (!Directory.Exists(configuredInputRoot))
                 {
-                    throw new McpException("INPUT_ROOT does not exist or cannot be accessed.");
+                    throw new McpException("FOUNDRY_MEDIA_INPUT_DIR does not exist or cannot be accessed.");
                 }
 
                 inputRoot = ResolveExistingPath(configuredInputRoot);
@@ -74,7 +74,7 @@ internal sealed class FileStore(FoundrySettings settings)
                 }
             }
 
-            throw new McpException("Input files must be inside INPUT_ROOT or OUTPUT_DIR.");
+            throw new McpException("Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -184,7 +184,7 @@ internal sealed class FileStore(FoundrySettings settings)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new McpException("OUTPUT_DIR is not writable.");
+            throw new McpException("FOUNDRY_MEDIA_OUTPUT_DIR is not writable.");
         }
     }
 
@@ -198,7 +198,7 @@ internal sealed class FileStore(FoundrySettings settings)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            throw new McpException("OUTPUT_DIR cannot be created or accessed safely.");
+            throw new McpException("FOUNDRY_MEDIA_OUTPUT_DIR cannot be created or accessed safely.");
         }
     }
 
@@ -211,7 +211,7 @@ internal sealed class FileStore(FoundrySettings settings)
         SaveAsync(fileName, prefix, extension,
             async (stream, token) => await stream.WriteAsync(bytes, token), cancellationToken);
 
-    /// <summary>Streams an MP4 into OUTPUT_DIR and removes it again if it is invalid or incomplete.</summary>
+    /// <summary>Streams an MP4 into FOUNDRY_MEDIA_OUTPUT_DIR and removes it again if it is invalid or incomplete.</summary>
     public async Task<(string Path, long Length)> SaveMp4Async(
         string? fileName,
         string prefix,

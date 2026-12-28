@@ -71,7 +71,7 @@ internal sealed class VideoTools(ApiHttp http, FoundrySettings settings, FileSto
     }
 
     [McpServerTool(Name = "download_video", Destructive = false, OpenWorld = true)]
-    [Description("Saves the MP4 of a completed video job in OUTPUT_DIR. Returns the saved file path.")]
+    [Description("Saves the MP4 of a completed video job in FOUNDRY_MEDIA_OUTPUT_DIR. Returns the saved file path.")]
     public async Task<string> DownloadVideo(
         [Description("Job ID returned by generate_video.")] string jobId,
         [Description("Optional file name without folder or extension.")] string? fileName = null,

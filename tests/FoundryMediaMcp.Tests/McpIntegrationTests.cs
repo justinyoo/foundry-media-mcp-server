@@ -18,7 +18,7 @@ public sealed class McpIntegrationTests
         using var temp = new TestDirectory();
         await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
         {
-            ["OUTPUT_DIR"] = temp.CreateDirectory("output")
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output")
         });
 
         var tools = (await client.ListToolsAsync()).EnumerateArray()
@@ -93,7 +93,7 @@ public sealed class McpIntegrationTests
         File.WriteAllText(envFile, "FOUNDRY_ENDPOINT=https://example.services.ai.azure.com\n");
         await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
         {
-            ["OUTPUT_DIR"] = temp.CreateDirectory("output"),
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output"),
             ["FOUNDRY_MEDIA_MCP_ENV_FILE"] = envFile
         });
 
@@ -187,8 +187,8 @@ public sealed class McpIntegrationTests
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["FOUNDRY_API_KEY"] = FakeKey,
             ["SPEECH_ENDPOINT"] = mock.Endpoint,
-            ["INPUT_ROOT"] = input,
-            ["OUTPUT_DIR"] = output
+            ["FOUNDRY_MEDIA_INPUT_DIR"] = input,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output
         });
 
         var generated = await client.CallToolAsync("generate_image", new
@@ -357,7 +357,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["FOUNDRY_API_KEY"] = FakeKey,
-            ["OUTPUT_DIR"] = temp.CreateDirectory("output")
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output")
         });
 
         using var stopWaiting = new CancellationTokenSource();
@@ -449,8 +449,8 @@ public sealed class McpIntegrationTests
             ["AZURE_TENANT_ID"] = "00000000-0000-0000-0000-000000000000",
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["SPEECH_ENDPOINT"] = mock.Endpoint,
-            ["INPUT_ROOT"] = input,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_INPUT_DIR"] = input,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = pathEnv
         }))
         {
@@ -493,8 +493,8 @@ public sealed class McpIntegrationTests
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
             ["SPEECH_ENDPOINT"] = mock.Endpoint,
             ["SPEECH_RESOURCE_ID"] = resourceId,
-            ["INPUT_ROOT"] = input,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_INPUT_DIR"] = input,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = pathEnv
         }))
         {
@@ -520,7 +520,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_AUTH_MODE"] = "entra",
             ["SPEECH_REGION"] = "koreacentral",
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = pathEnv
         }))
         {
@@ -546,7 +546,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_AUTH_MODE"] = "entra",
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = fallbackPath
         }))
         {
@@ -570,7 +570,7 @@ public sealed class McpIntegrationTests
         {
             ["FOUNDRY_AUTH_MODE"] = "entra",
             ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
-            ["OUTPUT_DIR"] = output,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
             ["PATH"] = failingPath
         }))
         {

@@ -29,7 +29,7 @@ Generation usually takes 1–5 minutes, so it is split into three calls: start a
 - When `resolution` or `aspectRatio` is omitted, the service uses the model's default. Price depends on the model, length, and resolution.
 - `imagePath` accepts a PNG or JPEG file of up to 10 MB and uses it as the first frame. With an image, only the LTX models accept `aspectRatio` (including `auto`); the other models follow the shape of the image.
 - Videos include sound unless `generateAudio` is `false`. The MiniMax models always add sound, so they reject `false`.
-- `generate_video` checks that `OUTPUT_DIR` is writable before it starts the job, so a wrong folder does not cost anything.
+- `generate_video` checks that `FOUNDRY_MEDIA_OUTPUT_DIR` is writable before it starts the job, so a wrong folder does not cost anything.
 - Every `generate_video` call starts a new billable job, even if the video is never downloaded. If the call fails with a timeout or network error, the job may still have started.
 - Download finished videos soon, because the service may delete them later.
 - Sora, reference-to-video, end frames, multi-shot prompts, and job cancellation are not supported.
@@ -42,7 +42,7 @@ Text-to-speech output is capped at 10 minutes by the service.
 
 ## File and Error Handling
 
-- Input files must reside within `INPUT_ROOT` (`~/foundry-media/input` by default) or `OUTPUT_DIR` (`~/foundry-media/output` by default).
+- Input files must reside within `FOUNDRY_MEDIA_INPUT_DIR` (`~/foundry-media/input` by default) or `FOUNDRY_MEDIA_OUTPUT_DIR` (`~/foundry-media/output` by default).
 - Paths are normalized, and the resolved targets of symbolic links and Windows junctions are verified to remain inside the allowed directories.
 - This check is not a sandbox that replaces OS permissions. Because a race condition remains where another process could swap a file or link between path validation and file open, grant write access on allowed directories only to trusted users.
 - Only HTTP 429 responses are retried, up to 3 total attempts. `Retry-After` delays are clamped to 0–60 seconds and respect cancellation. Network errors with uncertain outcomes and HTTP 401/403 responses are not automatically retried to avoid duplicate generation and billing (on HTTP 401 in `entra` mode, the cached token for that OAuth scope is invalidated so the next call requests a fresh token).

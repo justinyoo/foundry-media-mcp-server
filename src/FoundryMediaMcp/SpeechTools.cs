@@ -122,7 +122,7 @@ internal sealed class SpeechTools(ApiHttp http, FoundrySettings settings, FileSt
     }
 
     [McpServerTool(Name = "speech_to_text", ReadOnly = true, OpenWorld = true)]
-    [Description("Transcribes a local audio file in INPUT_ROOT or OUTPUT_DIR. Audio must be under 500 MB and 5 hours.")]
+    [Description("Transcribes a local audio file in FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR. Audio must be under 500 MB and 5 hours.")]
     public async Task<string> SpeechToText(
         [Description("Absolute path of the audio file.")] string audioPath,
         [Description("Expected locale such as ko-KR.")] string locale = "ko-KR",

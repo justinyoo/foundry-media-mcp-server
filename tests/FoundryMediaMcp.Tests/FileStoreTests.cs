@@ -18,7 +18,7 @@ public sealed class FileStoreTests
         File.WriteAllBytes(allowed, [1]);
         File.WriteAllBytes(generated, [2]);
         File.WriteAllBytes(outside, [3]);
-        var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+        var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
 
         Assert.Equal(Path.GetFullPath(allowed), store.ResolveInput(allowed));
         Assert.Equal(Path.GetFullPath(generated), store.ResolveInput(generated));
@@ -55,7 +55,7 @@ public sealed class FileStoreTests
         Assert.Equal(Path.Combine(temp.Path, "foundry-media", "output", "image.png"), saved);
 
         var missing = Assert.Throws<McpException>(() => store.ResolveInput(outside));
-        Assert.Contains("inside INPUT_ROOT or OUTPUT_DIR", missing.Message);
+        Assert.Contains("inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR", missing.Message);
 
         var input = Path.Combine(temp.CreateDirectory(Path.Combine("foundry-media", "input")), "photo.png");
         await File.WriteAllBytesAsync(input, [1], TestContext.Current.CancellationToken);
@@ -69,17 +69,17 @@ public sealed class FileStoreTests
         using var temp = new TestDirectory();
         var output = temp.CreateDirectory("output");
         var input = temp.CreateDirectory("input");
-        var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+        var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
         var missingOutside = Path.Combine(temp.Path, "outside", "missing.png");
 
         var error = Assert.Throws<McpException>(() => store.ResolveInput(missingOutside));
-        Assert.Contains("inside INPUT_ROOT or OUTPUT_DIR", error.Message);
+        Assert.Contains("inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR", error.Message);
 
         if (OperatingSystem.IsWindows())
         {
             var networkPath = @"\\192.0.2.123\share\missing.png";
             var networkError = Assert.Throws<McpException>(() => store.ResolveInput(networkPath));
-            Assert.Contains("inside INPUT_ROOT or OUTPUT_DIR", networkError.Message);
+            Assert.Contains("inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR", networkError.Message);
         }
     }
 
@@ -96,7 +96,7 @@ public sealed class FileStoreTests
         Directory.CreateSymbolicLink(link, outside);
         try
         {
-            var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+            var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
             Assert.Throws<McpException>(() => store.ResolveInput(Path.Combine(link, "secret.png")));
         }
         finally
@@ -117,7 +117,7 @@ public sealed class FileStoreTests
         Directory.CreateSymbolicLink(link, input);
         try
         {
-            var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = link });
+            var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = link });
             Assert.Equal(Path.GetFullPath(file), store.ResolveInput(Path.Combine(link, "allowed.png")));
         }
         finally
@@ -157,7 +157,7 @@ public sealed class FileStoreTests
         Assert.True(process.ExitCode == 0, (await stdout) + (await stderr));
         try
         {
-            var store = new FileStore(new FoundrySettings { OutputDir = output, InputRoot = input });
+            var store = new FileStore(new FoundrySettings { OutputDir = output, InputDir = input });
             Assert.Throws<McpException>(() => store.ResolveInput(Path.Combine(link, "secret.png")));
         }
         finally

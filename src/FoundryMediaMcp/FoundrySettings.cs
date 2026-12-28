@@ -33,7 +33,7 @@ internal sealed class FoundrySettings
     public string? SpeechKey { get; set; }
     public string? SpeechResourceId { get; set; }
     public string? OutputDir { get; set; }
-    public string? InputRoot { get; set; }
+    public string? InputDir { get; set; }
     internal string HomeDirectory { get; init; } = GetHomeDirectory();
 
     internal const string EnvFileVariable = "FOUNDRY_MEDIA_MCP_ENV_FILE";
@@ -77,8 +77,8 @@ internal sealed class FoundrySettings
             SpeechRegion = Get("SPEECH_REGION"),
             SpeechKey = Get("SPEECH_KEY"),
             SpeechResourceId = Get("SPEECH_RESOURCE_ID"),
-            OutputDir = Get("OUTPUT_DIR"),
-            InputRoot = Get("INPUT_ROOT")
+            OutputDir = Get("FOUNDRY_MEDIA_OUTPUT_DIR"),
+            InputDir = Get("FOUNDRY_MEDIA_INPUT_DIR")
         };
     }
 
@@ -319,28 +319,28 @@ internal sealed class FoundrySettings
     public string RequireOutputDirectory()
     {
         var output = OutputDir
-            ?? GetDefaultFolder("OUTPUT_DIR", HomeDirectory)
-            ?? throw new McpException("Set OUTPUT_DIR to an absolute directory path.");
-        return RequireAbsolutePath(output, "OUTPUT_DIR", HomeDirectory);
+            ?? GetDefaultFolder("FOUNDRY_MEDIA_OUTPUT_DIR", HomeDirectory)
+            ?? throw new McpException("Set FOUNDRY_MEDIA_OUTPUT_DIR to an absolute directory path.");
+        return RequireAbsolutePath(output, "FOUNDRY_MEDIA_OUTPUT_DIR", HomeDirectory);
     }
 
-    public string? GetInputRoot()
+    public string? GetInputDirectory()
     {
-        if (InputRoot is not null)
+        if (InputDir is not null)
         {
-            return RequireAbsolutePath(InputRoot, "INPUT_ROOT", HomeDirectory);
+            return RequireAbsolutePath(InputDir, "FOUNDRY_MEDIA_INPUT_DIR", HomeDirectory);
         }
 
         // Nobody asked for the default folder, so a missing one is not an error. It just holds no input files.
-        var folder = GetDefaultFolder("INPUT_ROOT", HomeDirectory);
+        var folder = GetDefaultFolder("FOUNDRY_MEDIA_INPUT_DIR", HomeDirectory);
         return Directory.Exists(folder) ? folder : null;
     }
 
     internal static string? GetDefaultFolder(string name, string? home) => name switch
     {
         _ when string.IsNullOrWhiteSpace(home) => null,
-        "OUTPUT_DIR" => Path.Combine(home, "foundry-media", "output"),
-        "INPUT_ROOT" => Path.Combine(home, "foundry-media", "input"),
+        "FOUNDRY_MEDIA_OUTPUT_DIR" => Path.Combine(home, "foundry-media", "output"),
+        "FOUNDRY_MEDIA_INPUT_DIR" => Path.Combine(home, "foundry-media", "input"),
         _ => null
     };
 

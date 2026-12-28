@@ -29,7 +29,7 @@
 - `resolution`이나 `aspectRatio`를 생략하면 서비스가 모델의 기본값을 사용합니다. 요금은 모델, 길이, 해상도에 따라 달라집니다.
 - `imagePath`에는 10MB 이하의 PNG 또는 JPEG 파일을 지정하며, 이 이미지가 첫 프레임이 됩니다. 이미지를 지정하면 LTX 모델만 `aspectRatio`(`auto` 포함)를 받고, 다른 모델은 이미지의 비율을 따릅니다.
 - `generateAudio`를 `false`로 지정하지 않으면 동영상에 소리가 포함됩니다. MiniMax 모델은 항상 소리를 넣으므로 `false`를 지정하면 오류를 반환합니다.
-- `generate_video`는 작업을 시작하기 전에 `OUTPUT_DIR`에 쓸 수 있는지 확인하므로, 폴더 설정이 잘못되어도 요금이 발생하지 않습니다.
+- `generate_video`는 작업을 시작하기 전에 `FOUNDRY_MEDIA_OUTPUT_DIR`에 쓸 수 있는지 확인하므로, 폴더 설정이 잘못되어도 요금이 발생하지 않습니다.
 - `generate_video`를 호출할 때마다 과금 대상인 새 작업이 시작되며, 동영상을 다운로드하지 않아도 마찬가지입니다. 시간 초과나 네트워크 오류로 호출이 실패해도 작업은 이미 시작되었을 수 있습니다.
 - 완성된 동영상은 나중에 서비스에서 삭제될 수 있으므로 되도록 빨리 다운로드하십시오.
 - Sora, 참조 동영상 입력(reference-to-video), 끝 프레임, 멀티샷 프롬프트, 작업 취소는 지원하지 않습니다.
@@ -42,7 +42,7 @@
 
 ## 파일 및 오류 처리
 
-- 입력 파일은 `INPUT_ROOT`(기본값 `~/foundry-media/input`) 또는 `OUTPUT_DIR`(기본값 `~/foundry-media/output`) 안에 있어야 합니다.
+- 입력 파일은 `FOUNDRY_MEDIA_INPUT_DIR`(기본값 `~/foundry-media/input`) 또는 `FOUNDRY_MEDIA_OUTPUT_DIR`(기본값 `~/foundry-media/output`) 안에 있어야 합니다.
 - 경로를 정규화하고 심볼릭 링크(Symbolic link)와 Windows junction이 가리키는 실제 대상이 허용 폴더 안에 있는지 검증합니다.
 - 이 검사는 OS 권한을 대체하는 샌드박스(Sandbox)가 아닙니다. 경로 검증과 파일 열기 사이에 다른 프로세스가 파일이나 링크를 바꾸는 경합 조건(Race condition)이 남을 수 있으므로, 허용 폴더의 쓰기 권한은 신뢰할 수 있는 사용자에게만 부여하십시오.
 - HTTP 429 응답에 한해 총 최대 3회까지 시도합니다. `Retry-After` 대기 시간은 0~60초로 제한하며 취소 요청을 반영합니다. 결과가 불확실한 네트워크 오류와 HTTP 401/403 응답은 중복 생성과 과금을 방지하기 위해 자동으로 재시도하지 않습니다(`entra` 모드에서 HTTP 401을 받으면 해당 OAuth 스코프의 캐시된 토큰을 무효화해 다음 호출에서 새 토큰을 발급합니다).
