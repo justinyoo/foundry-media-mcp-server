@@ -50,7 +50,7 @@
 |---|---|
 | `FOUNDRY_MEDIA_OUTPUT_DIR` | 출력 폴더의 절대 경로 또는 [홈 디렉터리 표현](#홈-디렉터리-표현)으로 시작하는 경로입니다. 기본값은 `~/foundry-media/output`입니다. |
 | `FOUNDRY_MEDIA_INPUT_DIR` | `FOUNDRY_MEDIA_OUTPUT_DIR`과 함께 입력 파일을 읽을 수 있는 폴더입니다. `FOUNDRY_MEDIA_OUTPUT_DIR`과 같은 형식의 경로를 사용할 수 있습니다. 기본값은 `~/foundry-media/input`입니다. |
-| `FOUNDRY_MEDIA_MCP_ENV_FILE` | 읽을 `.env` 파일의 절대 경로입니다. 설정하면 기본 위치를 탐색하지 않습니다. 선택 사항입니다. |
+| `FOUNDRY_MEDIA_ENV_FILE` | 읽을 `.env` 파일의 절대 경로입니다. 설정하면 기본 위치를 탐색하지 않습니다. 선택 사항입니다. |
 
 입력 파일을 사용하면 Azure나 fal로 전송되므로, `FOUNDRY_MEDIA_INPUT_DIR`에는 홈 디렉터리처럼 넓은 범위 대신 전용 폴더를 지정하십시오.
 
@@ -204,19 +204,19 @@ azd down
 
 서버는 시작할 때 `.env` 파일을 한 번 읽어 비어 있거나 누락된 설정을 채우며, 비어 있지 않은 프로세스 환경 변수가 항상 우선합니다. 다음 순서로 탐색해 처음 발견한 파일 하나만 읽습니다.
 
-1. `FOUNDRY_MEDIA_MCP_ENV_FILE`에 지정한 경로
+1. `FOUNDRY_MEDIA_ENV_FILE`에 지정한 경로
 2. `~/.foundry-media/.env` (`init`이 설정을 저장하는 위치)
 3. 실행 파일과 같은 폴더의 `.env`
 4. `src/FoundryMediaMcp/.env` (소스에서 빌드하거나 `dotnet run`으로 실행할 때 사용)
 
-- `FOUNDRY_MEDIA_MCP_ENV_FILE`이 가리키는 파일이 없으면 표준 오류에 경고를 기록하고 `.env` 값 없이 시작합니다.
+- `FOUNDRY_MEDIA_ENV_FILE`이 가리키는 파일이 없으면 표준 오류에 경고를 기록하고 `.env` 값 없이 시작합니다.
 - 값 안의 `${VAR}` 참조는 확장하지 않고 그대로 사용합니다. 단, `FOUNDRY_MEDIA_OUTPUT_DIR`과 `FOUNDRY_MEDIA_INPUT_DIR`의 맨 앞에 있는 [홈 디렉터리 표현](#홈-디렉터리-표현)은 절대 경로로 바꿉니다.
 
 ### `init`을 통한 대화형 설정
 
 대화형 터미널에서 `foundry-media init`을 실행해 `.env`를 만들거나 수정합니다(파이프와 입출력 리디렉션은 지원하지 않습니다). 명령 예시는 [빠른 시작](../README.md#빠른-시작) 또는 [Copilot 설정](copilot-setup.md#소스에서-빌드-및-게시)을 참고하십시오. 수동으로 설정하려면 [`.env.example`](../../../src/FoundryMediaMcp/.env.example)을 `~/.foundry-media/.env`로 복사합니다.
 
-- **대상 파일**: `~/.foundry-media/.env`를 만들거나 수정합니다. `FOUNDRY_MEDIA_MCP_ENV_FILE`을 설정하면 파일이 아직 없더라도 해당 절대 경로에 저장하며, 부모 폴더는 미리 존재해야 합니다.
+- **대상 파일**: `~/.foundry-media/.env`를 만들거나 수정합니다. `FOUNDRY_MEDIA_ENV_FILE`을 설정하면 파일이 아직 없더라도 해당 절대 경로에 저장하며, 부모 폴더는 미리 존재해야 합니다.
 - **`azd` 기본값**: `init`은 현재 폴더에서 `azd env get-values`를 실행해 `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION`, `SPEECH_RESOURCE_ID`, `VIDEO_ENDPOINT` 값을 기본값으로 보여 줍니다. `.env`에 이미 저장된 값은 유지하며, `azd` 값과 다른 항목이 있으면 `azd` 값으로 바꿀지 한 번 물어봅니다. `DISABLE_LOCAL_AUTH`가 `true`이면 인증 모드의 기본값은 `entra`입니다. API 키는 `azd`에서 읽지 않습니다. `azd`가 설치되어 있지 않거나 현재 폴더에 환경이 없으면 이 기본값 없이 계속합니다.
 - **프롬프트와 저장**: `init`은 먼저 `FOUNDRY_AUTH_MODE`(`apikey` 또는 `entra`, 빈 값은 `apikey`)를 입력받은 뒤 선택한 모드에 필요한 항목만 표시합니다(`entra` 모드에서는 API 키와 `SPEECH_REGION` 프롬프트를 생략). 각 프롬프트에는 현재 값이나 제안하는 값과 `(Enter: keep, !clear: clear)`가 표시됩니다. 이미지, 동영상, 음성 중 필요한 항목만 설정할 수 있습니다. fal 배포 이름은 입력받지 않으므로 기본값과 다르면 파일에 직접 추가하십시오. 비밀 키(기존 값과 새 입력 모두)는 화면에 표시하지 않으며, 프로세스 환경 변수는 파일에 복사하지 않습니다. 마지막 확인 프롬프트에 `y` 또는 `yes`를 입력해야 저장됩니다(기본값은 저장하지 않으며, Escape·Ctrl+C·EOF로 취소할 수 있습니다).
 - **폴더**: `init`은 `FOUNDRY_MEDIA_OUTPUT_DIR`의 기본값으로 `~/foundry-media/output`을, `FOUNDRY_MEDIA_INPUT_DIR`의 기본값으로 `~/foundry-media/input`을 보여 줍니다. 두 값은 절대 경로로 바꾸어 저장하고, 저장한 뒤에는 없는 폴더를 만듭니다. 경로가 올바르지 않으면 다시 입력받습니다.

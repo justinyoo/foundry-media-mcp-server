@@ -36,7 +36,7 @@ internal sealed class FoundrySettings
     public string? InputDir { get; set; }
     internal string HomeDirectory { get; init; } = GetHomeDirectory();
 
-    internal const string EnvFileVariable = "FOUNDRY_MEDIA_MCP_ENV_FILE";
+    internal const string EnvFileVariable = "FOUNDRY_MEDIA_ENV_FILE";
     private static readonly string[] HomeExpressions =
         ["~", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE", "$env:HOME"];
     private const string ProjectDirectoryMetadata = "FoundryMediaMcp.ProjectDirectory";

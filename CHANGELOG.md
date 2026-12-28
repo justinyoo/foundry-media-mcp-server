@@ -12,7 +12,7 @@
 ### Changed
 
 - **Breaking:** Renamed the executable from `foundry-media-mcp` to `foundry-media`, the release archives to `foundry-media-<RID>`, and the install folder to `~/.foundry-media/bin`. Settings are saved to and read from `~/.foundry-media/.env` first.
-- **Breaking:** Renamed `OUTPUT_DIR` to `FOUNDRY_MEDIA_OUTPUT_DIR` and `INPUT_ROOT` to `FOUNDRY_MEDIA_INPUT_DIR`. The earlier names are ignored.
+- **Breaking:** Renamed `OUTPUT_DIR` to `FOUNDRY_MEDIA_OUTPUT_DIR`, `INPUT_ROOT` to `FOUNDRY_MEDIA_INPUT_DIR`, and `FOUNDRY_MEDIA_MCP_ENV_FILE` to `FOUNDRY_MEDIA_ENV_FILE`. The earlier names are ignored.
 - **Breaking:** The output directory defaults to `~/foundry-media/output` instead of `~/foundry-media-mcp-output`. The input directory, which had no default, now defaults to `~/foundry-media/input`. `init` offers both and creates the folders.
 - `FOUNDRY_MEDIA_OUTPUT_DIR` and `FOUNDRY_MEDIA_INPUT_DIR` accept paths that start with `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, or `$env:USERPROFILE`. `init` saves them as absolute paths.
 - Tools that save files check that `FOUNDRY_MEDIA_OUTPUT_DIR` is writable before they send a billable request.

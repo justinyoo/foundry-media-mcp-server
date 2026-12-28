@@ -94,7 +94,7 @@ public sealed class McpIntegrationTests
         await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
         {
             ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output"),
-            ["FOUNDRY_MEDIA_MCP_ENV_FILE"] = envFile
+            ["FOUNDRY_MEDIA_ENV_FILE"] = envFile
         });
 
         var error = await client.CallToolAsync("generate_image", new { prompt = "test" });

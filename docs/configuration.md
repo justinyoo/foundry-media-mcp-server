@@ -50,7 +50,7 @@ Before using the video tools:
 |---|---|
 | `FOUNDRY_MEDIA_OUTPUT_DIR` | Absolute path to the output directory, or a path that starts with a [home directory expression](#home-directory-expressions). Defaults to `~/foundry-media/output` |
 | `FOUNDRY_MEDIA_INPUT_DIR` | Directory that input files are read from, in addition to `FOUNDRY_MEDIA_OUTPUT_DIR`. Accepts the same kinds of path. Defaults to `~/foundry-media/input` |
-| `FOUNDRY_MEDIA_MCP_ENV_FILE` | Optional absolute path to the `.env` file to read. When set, default locations are not searched |
+| `FOUNDRY_MEDIA_ENV_FILE` | Optional absolute path to the `.env` file to read. When set, default locations are not searched |
 
 Input files are sent to Azure or fal when you use them, so choose a dedicated `FOUNDRY_MEDIA_INPUT_DIR` instead of a broad one such as your home directory.
 
@@ -204,19 +204,19 @@ To reuse the same environment name immediately, run `azd down --purge` to perman
 
 At startup, the server reads a `.env` file once to fill in missing or empty settings; non-empty process environment variables always take precedence. It searches these locations in order and reads only the first file found:
 
-1. The path in `FOUNDRY_MEDIA_MCP_ENV_FILE`
+1. The path in `FOUNDRY_MEDIA_ENV_FILE`
 2. `~/.foundry-media/.env` (where `init` saves settings)
 3. `.env` next to the executable
 4. `src/FoundryMediaMcp/.env` (when building from source or running via `dotnet run`)
 
-- If `FOUNDRY_MEDIA_MCP_ENV_FILE` points to a missing file, the server logs a warning to standard error and starts without `.env` values.
+- If `FOUNDRY_MEDIA_ENV_FILE` points to a missing file, the server logs a warning to standard error and starts without `.env` values.
 - `${VAR}` references inside values are used verbatim without expansion, except for a [home directory expression](#home-directory-expressions) at the start of `FOUNDRY_MEDIA_OUTPUT_DIR` or `FOUNDRY_MEDIA_INPUT_DIR`.
 
 ### Interactive Setup with `init`
 
 Run `foundry-media init` in an interactive terminal (pipes and redirected input/output are not supported) to create or update `.env`. See the [Quickstart](../README.md#quickstart) or [Copilot Setup](copilot-setup.md#building-and-publishing-from-source) for command examples. To configure `.env` manually, copy [`.env.example`](../src/FoundryMediaMcp/.env.example) to `~/.foundry-media/.env`.
 
-- **Target file**: Creates or updates `~/.foundry-media/.env`. When `FOUNDRY_MEDIA_MCP_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
+- **Target file**: Creates or updates `~/.foundry-media/.env`. When `FOUNDRY_MEDIA_ENV_FILE` is set, saves to that absolute path even if the file does not exist yet; its parent directory must already exist.
 - **Defaults from `azd`**: `init` runs `azd env get-values` in the current directory and offers these values as defaults: `AZURE_TENANT_ID`, `FOUNDRY_ENDPOINT`, `MAI_IMAGE_DEPLOYMENT`, `SPEECH_ENDPOINT`, `SPEECH_REGION`, `SPEECH_RESOURCE_ID`, and `VIDEO_ENDPOINT`. Values already saved in `.env` are kept; if any of them differ, `init` asks once whether to use the `azd` values instead. When `DISABLE_LOCAL_AUTH` is `true`, the default authentication mode is `entra`. API keys are never read from `azd`. If `azd` is not installed or the directory has no environment, `init` continues without these defaults.
 - **Prompts and saving**: `init` first prompts for `FOUNDRY_AUTH_MODE` (`apikey` or `entra`; empty uses `apikey`) and then shows only the fields relevant to the selected mode (skipping API key and `SPEECH_REGION` prompts in `entra` mode). Each prompt shows the current or suggested value and `(Enter: keep, !clear: clear)`. Configure only the image, video, or speech settings you need. fal deployment names are not prompted for; add them to the file directly if yours differ from the defaults. Secret keys (existing and new) are never echoed, and process environment variables are not copied into the file. Changes are saved only if you enter `y` or `yes` at final confirmation (default: do not save; cancel with Escape, Ctrl+C, or EOF).
 - **Folders**: `init` offers `~/foundry-media/output` for `FOUNDRY_MEDIA_OUTPUT_DIR` and `~/foundry-media/input` for `FOUNDRY_MEDIA_INPUT_DIR`. Both are saved as absolute paths, and folders that do not exist are created after you save. If a path is not valid, `init` asks again.
