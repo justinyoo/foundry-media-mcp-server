@@ -162,11 +162,23 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
       - uses: actions/download-artifact@v8
         with:
           path: artifacts/packages
           pattern: packages-*
           merge-multiple: true
+      - name: Write release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node .github/scripts/release-notes.mjs "$RELEASE_TAG" > artifacts/release-notes.md
       - name: Create GitHub release
         shell: bash
         env:
@@ -188,7 +200,7 @@ jobs:
               exit 1
             fi
           done
-          options=(--verify-tag --draft --title "$RELEASE_TAG" --generate-notes)
+          options=(--verify-tag --draft --title "$RELEASE_TAG" --notes-file artifacts/release-notes.md)
           publish_options=(--draft=false)
           version_without_metadata="${RELEASE_TAG%%+*}"
           if [[ "$version_without_metadata" == *-* ]]; then
@@ -201,3 +213,40 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" "${assets[@]}" "${options[@]}"
           gh release edit "$RELEASE_TAG" "${publish_options[@]}"
+
+  update-changelog:
+    name: Update changelog on main
+    needs: github-release
+    # Without this condition, the job is skipped together with the publish jobs for tags with build metadata.
+    if: ${{ !failure() && !cancelled() && needs.github-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Update changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node .github/scripts/update-changelog.mjs "$RELEASE_TAG"
+      - name: Commit and push to main
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if git diff --quiet -- CHANGELOG.md; then
+            echo "CHANGELOG.md already has a section for $RELEASE_TAG."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: update changelog for $RELEASE_TAG" -- CHANGELOG.md
+          git push origin HEAD:main

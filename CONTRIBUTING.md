@@ -28,10 +28,10 @@ To run integration tests against a published Native AOT executable, set `FOUNDRY
 
 On macOS, set `TMPDIR` to its physical path (under `/private/var`) before you run the tests. The default path contains a symbolic link, which makes tests that compare paths fail.
 
-The npm launcher and the packaging scripts need [Node.js](https://nodejs.org/) 22 or later and have their own tests:
+The npm launcher, the packaging scripts, and the release scripts need [Node.js](https://nodejs.org/) 22 or later and have their own tests:
 
 ```sh
-node --test "npm/tests/*.test.mjs"
+node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
 ```
 
 ## Native AOT Publishing
@@ -116,6 +116,11 @@ Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-previe
 3. Wait for approval in the `release` environment. On the page of the workflow run, approve the deployment for both `Publish to nuget.org` and `Publish to npmjs.com`.
 4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
 5. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
+6. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
+
+The release notes and the new section in `CHANGELOG.md` list every commit since the previous release, including commits that were pushed without a pull request. If an earlier tag did not result in a release, its changes are included in the next one.
+
+To preview the release notes of an existing tag, run `node .github/scripts/release-notes.mjs <tag>`. This requires the GitHub CLI and changes nothing.
 
 The tag determines how the version is published:
 
@@ -154,8 +159,9 @@ If you rename `release.yml` or the `release` environment, register the new name 
 
 1. Create a branch starting with `feat/`, `fix/`, `docs/`, etc. from the latest `main`.
 2. Update the relevant tests and documentation, then run the build and tests.
-3. Commit one logical change at a time following [Conventional Commits](https://www.conventionalcommits.org/).
-4. In your PR description, include the motivation, verification results and any checks not run, and related issues.
+3. Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections, because the release workflow creates them.
+4. Commit one logical change at a time following [Conventional Commits](https://www.conventionalcommits.org/).
+5. In your PR description, include the motivation, verification results and any checks not run, and related issues.
    Describe any breaking changes or environment variable changes as well.
 
 Use the [Bug Report template](.github/ISSUE_TEMPLATE/bug_report.yml) and [Feature Request template](.github/ISSUE_TEMPLATE/feature_request.yml) for bugs and feature requests. See [AGENTS.md](AGENTS.md) for additional development guidelines.

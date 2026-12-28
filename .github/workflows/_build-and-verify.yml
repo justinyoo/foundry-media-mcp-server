@@ -67,7 +67,7 @@ jobs:
         shell: bash
         run: printf 'TMPDIR=%s/\n' "$(cd "$RUNNER_TEMP" && pwd -P)" >> "$GITHUB_ENV"
       - name: Test npm launcher and scripts
-        run: node --test "npm/tests/*.test.mjs"
+        run: node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
       - name: Restore
         run: dotnet restore FoundryMediaMcp.slnx
       - name: Build
