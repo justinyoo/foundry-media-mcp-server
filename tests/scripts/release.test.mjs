@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { findPreviousTag, listChanges, run } from "../../.github/scripts/changes.mjs";
 import { getReleaseDate, updateChangelog } from "../../.github/scripts/update-changelog.mjs";
-import { getLatestVersion, updateSkillVersion } from "../../.github/scripts/update-skill-versions.mjs";
+import { setSkillVersion } from "../../.github/scripts/sync-skill-versions.mjs";
 
 const url = "https://github.com/justinyoo/foundry-media-mcp-server";
 
@@ -89,11 +89,9 @@ test("uses the date in a preview tag", () => {
   assert.equal(getReleaseDate("v1.0.0", now), "2026-12-28");
 });
 
-test("sets the version of a skill to the newest section of the changelog", () => {
-  const changelog = `# Changelog\n\n## Unreleased\n\n- Later\n\n## v1.0.0+build-1 (2026-12-30)\n\n- Notes\n\n${older}`;
+test("sets only the version in the frontmatter of a skill", () => {
   const skill = '---\nname: example\nmetadata:\n  version: "1.0.0-preview.1"\n---\n\n```yaml\n  version: "2"\n```\n';
 
-  assert.equal(updateSkillVersion(skill, getLatestVersion(changelog)), skill.replace("1.0.0-preview.1", "1.0.0"));
-  assert.throws(() => updateSkillVersion("---\nname: example\n---\n", "1.0.0"), /no version/);
-  assert.throws(() => getLatestVersion("# Changelog\n\n## Unreleased\n"), /no section/);
+  assert.equal(setSkillVersion(skill, "1.0.0"), skill.replace("1.0.0-preview.1", "1.0.0"));
+  assert.throws(() => setSkillVersion("---\nname: example\n---\n", "1.0.0"), /no version/);
 });
