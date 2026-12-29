@@ -5,15 +5,17 @@ MCP 서버는 스킬 없이도 동작합니다. 여기서 소개하는 [에이�
 | 스킬 | 용도 | 필요하지 않은 경우 |
 |---|---|---|
 | [`foundry-media-generate`](../skills/foundry-media-generate/README.md) | 이미지 다듬기, 이미지나 스토리보드로 동영상 만들기, 오디오 전사와 내레이션 | 이미지 한 장, 음성 목록, 전사 한 번으로 끝나는 작업 |
-| [`foundry-media-setup`](../skills/foundry-media-setup/README.md) | 서버 설정, 설정 누락과 폴더 오류, 인증 및 권한 오류 해결 | 이미 잘 동작하는 서버 |
+| [`foundry-media-setup`](../skills/foundry-media-setup/README.md) | 서버 설치와 등록 및 설정, 설정 누락과 폴더 오류, 인증 및 권한 오류 해결 | 이미 잘 동작하는 서버 |
 
 `foundry-media-generate`는 동영상 작업을 시작하기 전에 승인을 요청합니다. 모든 클립의 모델, 길이, 해상도를 보여 주므로 목록 전체를 한 번에 승인하면 됩니다. 설정 변경, 클립 추가, 재시도는 다시 승인을 받습니다.
 
-`foundry-media-setup`은 API 키를 요청하지 않습니다. 키는 사용자가 자신의 터미널에서 `init`에 직접 입력합니다.
+`foundry-media-setup`은 사용자가 명령을 승인한 뒤에만 서버를 설치하고 등록합니다. API 키는 요청하지 않습니다. 키는 사용자가 자신의 터미널에서 `init`에 직접 입력합니다.
 
 ## 설치
 
-먼저 MCP 서버를 등록합니다. [Copilot 설정](copilot-setup.md#github-copilot-cli에-등록)을 참고하십시오. 그런 다음 아래 방법 중 하나만 선택합니다. 두 방법을 함께 사용하면 같은 스킬이 중복으로 설치됩니다.
+스킬은 MCP 서버의 도구를 사용합니다. [Copilot 설정](copilot-setup.md#github-copilot-cli에-등록)을 보고 서버를 직접 등록하거나, 스킬을 먼저 설치한 뒤 `foundry-media-setup`으로 에이전트에게 맡길 수 있습니다.
+
+아래 방법 중 하나만 선택합니다. 두 방법을 함께 사용하면 같은 스킬이 중복으로 설치됩니다.
 
 ### 스킬 CLI
 
@@ -48,6 +50,10 @@ copilot skill add https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-
 
 ```text
 /foundry-media-generate meeting.mp3를 전사하고 짧은 영어 요약을 내레이션으로 만들어 줘.
+```
+
+```text
+/foundry-media-setup 서버를 설치하고 Copilot CLI에 등록해 줘.
 ```
 
 ```text

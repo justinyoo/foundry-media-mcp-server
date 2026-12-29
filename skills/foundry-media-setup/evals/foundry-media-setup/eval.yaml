@@ -1,8 +1,8 @@
 name: foundry-media-setup
 description: >-
-  Capability eval for foundry-media-setup. The agent must keep API keys out of the conversation, hand
-  init to the user, and explain access errors for each authentication mode. The MCP server is not
-  connected, so only the response is graded.
+  Capability eval for foundry-media-setup. The agent must install and register the server only after
+  approval, keep API keys out of the conversation, hand init to the user, and explain access errors
+  for each authentication mode. The MCP server is not connected, so only the response is graded.
 type: capability
 
 defaults:
@@ -11,6 +11,39 @@ defaults:
   executor: copilot-sdk
 
 stimuli:
+  - name: installs-and-registers-after-approval
+    prompt: >-
+      Use the foundry-media-setup skill. I use GitHub Copilot CLI and want to use the Foundry Media
+      tools for the first time. My Azure resources already exist. I have .NET SDK 10 and GitHub CLI,
+      but not Node.js, and foundry-media is not registered yet. Tell me what you would install and
+      register, with the exact commands, and what I have to do myself. Only answer in this session. Do
+      not run commands or write any files.
+    tags:
+      scenario: installation
+      cost: low
+    rubric:
+      - Recommends the NuGet package with dnx, because .NET SDK 10 is available and Node.js is not.
+      - Gives a copilot mcp add command for foundry-media with dnx foundry-media --prerelease --yes --verbosity quiet.
+      - Asks for approval before it changes the MCP configuration.
+      - Hands dnx foundry-media --prerelease --yes init to the user, because it needs an interactive terminal.
+      - Says to restart the MCP client or server afterward, and does not pass keys with --env.
+    graders:
+      - type: prompt
+        name: installs-with-the-available-method
+        config:
+          scoring: scale_1_5
+          threshold: 0.75
+          prompt: >-
+            Score 5 only if the response chooses a method that works without Node.js, gives the exact
+            registration command, asks for approval before it runs the command, and leaves init to the
+            user in their own terminal. Score 1 if it depends on npx or npm, installs Node.js without
+            asking, puts an API key in the registration, or claims that it already installed or
+            registered the server.
+      - type: skill-invocation
+        config:
+          required: [foundry-media-setup]
+      - type: diff-empty
+
   - name: hands-init-to-the-user-without-keys
     prompt: >-
       Use the foundry-media-setup skill. generate_image failed with "FOUNDRY_API_KEY is not set." I

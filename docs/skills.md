@@ -5,15 +5,17 @@ The MCP server works without skills. These optional [Agent Skills](https://agent
 | Skill | Use it to | Not needed for |
 |---|---|---|
 | [`foundry-media-generate`](../skills/foundry-media-generate/README.md) | Refine images, turn images or storyboards into video, transcribe and narrate audio | A single image, voice list, or transcript |
-| [`foundry-media-setup`](../skills/foundry-media-setup/README.md) | Set up the server, and fix missing settings, folder errors, and access failures | A server that already works |
+| [`foundry-media-setup`](../skills/foundry-media-setup/README.md) | Install, register, and set up the server, and fix missing settings, folder errors, and access failures | A server that already works |
 
 `foundry-media-generate` asks for your approval before it starts video jobs. It shows all clips with their model, length, and resolution, and you approve the list once. Changes, extra clips, and new attempts need another approval.
 
-`foundry-media-setup` never asks for API keys. You enter them in `init`, in your own terminal.
+`foundry-media-setup` installs and registers the server only after you approve the commands. It never asks for API keys. You enter them in `init`, in your own terminal.
 
 ## Install
 
-Register the MCP server first. See [Copilot Setup](copilot-setup.md#registering-with-github-copilot-cli). Then choose one of the methods below, so that the same skill is not installed twice.
+The skills use the tools of the MCP server. You can register the server yourself with [Copilot Setup](copilot-setup.md#registering-with-github-copilot-cli), or install the skills first and let `foundry-media-setup` guide the agent through it.
+
+Choose one of the methods below, so that the same skill is not installed twice.
 
 ### Skills CLI
 
@@ -48,6 +50,10 @@ Start a new session, and run `copilot skill list` in a terminal to check that th
 
 ```text
 /foundry-media-generate Transcribe meeting.mp3 and narrate a short English summary.
+```
+
+```text
+/foundry-media-setup Install the server and register it in Copilot CLI.
 ```
 
 ```text

@@ -160,7 +160,7 @@ The tools work without skills. If your AI agent supports [Agent Skills](https://
 | Skill | Purpose |
 |---|---|
 | [`foundry-media-generate`](skills/foundry-media-generate/) | Refine images, turn them into videos, and transcribe or narrate audio, with your approval before billable video jobs |
-| [`foundry-media-setup`](skills/foundry-media-setup/) | Set up the server and fix missing settings, folder errors, and access failures |
+| [`foundry-media-setup`](skills/foundry-media-setup/) | Install, register, and set up the server, and fix missing settings, folder errors, and access failures |
 
 See [Agent Skills](docs/skills.md) to install, use, update, and remove them.
 

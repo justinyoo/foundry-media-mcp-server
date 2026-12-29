@@ -1,13 +1,15 @@
 ---
 name: foundry-media-setup
 description: >-
-  **WORKFLOW SKILL** - Set up the Foundry Media MCP server and fix missing settings, file folder
-  errors, sign-in and access failures, and video model deployment problems. USE FOR: running
-  foundry-media init, first-time setup, a setting that is not set, HTTP 401 or 403 from Foundry or
-  Azure Speech, Microsoft Entra ID sign-in and roles, input files outside the allowed folders,
-  Fal.EnableDeploy and fal model deployments. DO NOT USE FOR: creating or editing images, videos, or
-  speech (use foundry-media-generate), general Azure resource management, developing or releasing
-  the server itself.
+  **WORKFLOW SKILL** - Install, register, and set up the Foundry Media MCP server, and fix missing
+  tools and settings, file folder errors, sign-in and access failures, and video model deployment
+  problems. USE FOR: first-time setup, installing foundry-media with npx, dnx, npm, dotnet tool, or
+  the install script, registering it in Copilot CLI, foundry-media tools that do not appear, running
+  foundry-media init, a setting that is not set, HTTP 401 or 403 from Foundry or Azure Speech,
+  Microsoft Entra ID sign-in and roles, input files outside the allowed folders, Fal.EnableDeploy
+  and fal model deployments. DO NOT USE FOR: creating or editing images, videos, or speech (use
+  foundry-media-generate), general Azure resource management, developing or releasing the server
+  itself.
 metadata:
   version: "1.0.0"
 ---
@@ -18,22 +20,79 @@ metadata:
 
 # Set Up Foundry Media and Fix Access Problems
 
-Find the one setting, folder, or permission that is wrong, and hand over the steps that only the user
-can do.
+Install and register the server if it is missing. Otherwise, find the one setting, folder, or
+permission that is wrong. Hand over the steps that only the user can do.
 
 ## Workflow
 
-1. **Find the problem.** Use the exact error of the failed tool, and look it up in
-   [Errors](#errors). If the tools are missing, the server is not registered: follow
-   [Copilot Setup](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/copilot-setup.md#registering-with-github-copilot-cli).
-   If there are no Azure resources yet, start with the
-   [Quickstart](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/README.md#quickstart).
+1. **Find the problem.**
+   - If the `foundry-media` tools are missing, go to
+     [Install and Register the Server](#install-and-register-the-server).
+   - If a tool failed, look up its exact error in [Errors](#errors).
+   - If there are no Azure resources yet, the user creates them first with the
+     [Quickstart](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/README.md#quickstart).
 2. **Fix only that part.** Images, video, and speech have separate settings, and only the ones in use
-   are needed.
+   are needed. After a new installation, continue with [Save Settings with `init`](#save-settings-with-init).
 3. **Restart the server.** It reads settings only when it starts, so ask the user to restart it or
    the MCP client.
 4. **Check the result.** For speech, call `list_voices`. Images and video have no free check, so ask
    before you call `generate_image`, and never use `generate_video` as a test.
+
+## Install and Register the Server
+
+**1. Check what is there.** In GitHub Copilot CLI, run `copilot mcp get foundry-media`. It hides the
+values of environment variables. Never add `--json` or `--show-secrets`, because they print keys.
+
+| Result | Next step |
+|---|---|
+| Not found | Continue with step 2. |
+| Disabled | Ask the user, and then run `copilot mcp enable foundry-media`. |
+| Enabled, but the tools are missing | Check that the command in the result is installed and meets the requirement below. `npx` and `dnx` download the server at the first start, and the client may stop waiting. Running `init` once downloads it in advance. |
+
+**2. Choose one method.** Check `node --version`, `dotnet --list-sdks`, and `gh --version`. Unless the
+user has a preference, recommend the first method whose requirement is met. All methods run the same
+server and share the settings, so do not install more than one.
+
+| Method | Requires | Install command | Server command |
+|---|---|---|---|
+| npm package | Node.js 22+ | None | `npx -y foundry-media` |
+| NuGet package | .NET SDK 10+ | None | `dnx foundry-media --prerelease --yes --verbosity quiet` |
+| Install script | GitHub CLI | See below | Full path of `~/.foundry-media/bin/foundry-media`, or `foundry-media.exe` on Windows |
+
+`npx` and `dnx` look for a new version when the server starts. If the user does not want that, install
+the command with `npm install --global foundry-media` or
+`dotnet tool install --global foundry-media --prerelease`. The server command is then `foundry-media`.
+
+The install script downloads the latest release to `~/.foundry-media/bin`:
+
+```bash
+# macOS/Linux
+curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.sh | bash
+```
+
+```powershell
+# Windows
+& { irm 'https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/main/scripts/install.ps1' | iex }
+```
+
+If no requirement is met, let the user choose what to install. Do not install Node.js, the .NET SDK, or
+GitHub CLI on your own.
+
+**3. Get approval.** Show the exact install and registration commands, and run them only after the user
+agrees. They change the user's computer and MCP configuration.
+
+**4. Register the server.** In GitHub Copilot CLI, put the server command after `--`. For example:
+
+```bash
+copilot mcp add foundry-media --timeout 360000 -- npx -y foundry-media
+```
+
+- The timeout is 6 minutes, because one image or transcription call can take up to 5 minutes.
+- Do not pass keys with `--env`. The server reads them from the file that `init` saves.
+- If `foundry-media` is already registered, the command fails. Show the current entry, and ask before
+  you remove it, because its environment variables are lost.
+- For the JSON configuration or another MCP client, see
+  [Copilot Setup](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/copilot-setup.md#registering-with-github-copilot-cli).
 
 ## Save Settings with `init`
 
@@ -44,12 +103,11 @@ they run the server:
 |---|---|
 | npm package | `npx -y foundry-media init` |
 | NuGet package | `dnx foundry-media --prerelease --yes init` |
-| Installed command | `foundry-media init` |
+| Global npm or .NET tool | `foundry-media init` |
 | Install script on macOS or Linux | `"$HOME/.foundry-media/bin/foundry-media" init` |
 | Install script on Windows (PowerShell) | `& "$HOME/.foundry-media/bin/foundry-media.exe" init` |
 
-- If you do not know which one applies, ask. The MCP configuration shows it in `command` and `args`,
-  but do not print the `env` section, because it can contain keys.
+- If you do not know which one applies, run `copilot mcp get foundry-media` or ask.
 - If the user created the resources with `azd`, tell them to run `init` in that folder. It then
   offers the endpoints as defaults.
 - Settings are saved in `~/.foundry-media/.env`, or in the file that `FOUNDRY_MEDIA_ENV_FILE` names.
@@ -102,10 +160,12 @@ user decides on each one:
 ## Safety
 
 - If the user pastes a key, do not repeat or save it. Recommend replacing it with a new one.
-- Do not sign in, assign roles, register features, or deploy resources without the user's approval.
+- Do not install anything, change the MCP configuration, sign in, assign roles, register features, or
+  deploy resources without the user's approval.
 
 ## Exit Criteria
 
+- The server is registered once, with a method that works on the user's computer.
 - The cause is identified, and the user has the exact command or setting to change.
 - The failed tool works after a restart, or the remaining step is explained.
 - No key or `.env` content appeared in the conversation.

@@ -70,14 +70,27 @@ test("setup skill quotes the errors of the server", () => {
   }
 });
 
-test("setup skill gives the same init commands as the README files", () => {
+test("setup skill gives the same commands as the documentation", () => {
   const { text } = skills.find(({ name }) => name === "foundry-media-setup");
-  const readmes = ["README.md", "npm/foundry-media/README.md", "src/FoundryMediaMcp/README.md"].map(read).join("\n").split("\n");
-  const commands = inlineCode(text).filter((code) => / init$/.test(code) && !code.includes("`"));
-  assert.ok(commands.length >= 5);
-  for (const command of commands) {
-    assert.ok(readmes.includes(command), `Not in a README: ${command}`);
+  const commands = (markdown) => [...inlineCode(markdown), ...markdown.split("\n").map((line) => line.trim())];
+  const documented = new Set(
+    ["README.md", "docs/copilot-setup.md", "npm/foundry-media/README.md", "src/FoundryMediaMcp/README.md"]
+      .flatMap((file) => commands(read(file))));
+
+  const used = new Set(commands(text).filter((command) => /^((npx|dnx|npm|dotnet tool|curl|&|"\$HOME\S*) .+|foundry-media init)$/.test(command)));
+  assert.equal([...used].filter((command) => command.endsWith(" init")).length, 5);
+  for (const command of used) {
+    assert.ok(documented.has(command), `Not in the documentation: ${command}`);
   }
+
+  const [, registered] = /^copilot mcp add foundry-media .*-- (.+)$/m.exec(text);
+  assert.ok(documented.has(registered), `Not in the documentation: ${registered}`);
+});
+
+test("setup skill installs after approval and does not print keys", () => {
+  const { text } = skills.find(({ name }) => name === "foundry-media-setup");
+  assert.match(text, /run them only after the user\s+agrees/);
+  assert.match(text, /Never add `--json` or `--show-secrets`/);
 });
 
 test("skills keep the rules on billing and API keys at the top", () => {

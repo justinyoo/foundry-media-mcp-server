@@ -160,7 +160,7 @@ NuGet 패키지를 사용할 때는 다음 값으로 바꿉니다.
 | 스킬 | 용도 |
 |---|---|
 | [`foundry-media-generate`](skills/foundry-media-generate/README.md) | 이미지를 다듬고 동영상으로 만들며, 오디오를 전사하거나 내레이션을 만듭니다. 과금되는 동영상 작업은 먼저 승인을 받습니다. |
-| [`foundry-media-setup`](skills/foundry-media-setup/README.md) | 서버를 설정하고 설정 누락, 폴더 오류, 인증 및 권한 오류를 해결합니다. |
+| [`foundry-media-setup`](skills/foundry-media-setup/README.md) | 서버를 설치하고 등록하며, 설정 누락, 폴더 오류, 인증 및 권한 오류를 해결합니다. |
 
 설치, 사용, 업데이트 및 제거 방법은 [에이전트 스킬](docs/skills.md)을 참고하십시오.
 
