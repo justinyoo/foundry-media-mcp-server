@@ -19,7 +19,7 @@ Microsoft Foundry의 MAI 이미지 모델과 fal 동영상 모델, Azure Speech�
 - [Azure CLI](https://learn.microsoft.com/cli/azure/)
 - [서버 실행 방법](#2-서버-실행-방법-선택)에 따라 [Node.js 22+](https://nodejs.org/), [.NET SDK 10+](https://dotnet.microsoft.com/download), [GitHub CLI](https://cli.github.com/) 중 하나
 
-서버는 x64와 ARM64 기반의 Windows, macOS, Linux에서 실행됩니다. Linux에서는 Ubuntu 22.04나 Debian 12처럼 glibc 2.34 이상을 포함한 배포판이 필요합니다.
+서버는 x64와 ARM64 기반의 Windows, macOS, Linux에서 실행됩니다. Linux에서는 Ubuntu 22.04나 Debian 12처럼 glibc 2.34 이상을 포함한 배포판과 OpenSSL이 필요합니다. `node:24-bookworm-slim`처럼 작은 컨테이너 이미지에는 OpenSSL과 CA 인증서가 없으므로 `openssl`과 `ca-certificates` 패키지를 설치하십시오.
 
 ## 빠른 시작
 
@@ -153,11 +153,23 @@ NuGet 패키지를 사용할 때는 다음 값으로 바꿉니다.
 
 기본값, 지원 형식과 제한 사항, 파일 경로 제한 및 재시도 정책은 [도구와 동작](docs/tools.md)을 참고하십시오.
 
+## 스킬
+
+도구는 스킬 없이도 동작합니다. 사용하는 AI 에이전트가 [에이전트 스킬(Agent Skills)](https://agentskills.io/)을 지원한다면 다음 스킬을 선택해 설치할 수 있습니다. 여러 도구가 필요한 작업을 에이전트가 끝까지 진행하도록 안내합니다.
+
+| 스킬 | 용도 |
+|---|---|
+| [`foundry-media-generate`](skills/foundry-media-generate/README.md) | 이미지를 다듬고 동영상으로 만들며, 오디오를 전사하거나 내레이션을 만듭니다. 과금되는 동영상 작업은 먼저 승인을 받습니다. |
+| [`foundry-media-setup`](skills/foundry-media-setup/README.md) | 서버를 설치하고 등록하며, 설정 누락, 폴더 오류, 인증 및 권한 오류를 해결합니다. |
+
+설치, 사용, 업데이트 및 제거 방법은 [에이전트 스킬](docs/skills.md)을 참고하십시오.
+
 ## 문서
 
 - [구성](docs/configuration.md): 환경 변수, `.env` 탐색 순서, `init` 동작 및 보안 안내
 - [Copilot 설정](docs/copilot-setup.md): 설치 방법별 Copilot CLI 등록, 소스에서 빌드 및 게시, 타임아웃 설정
 - [도구와 동작](docs/tools.md): 도구 상세 사양, 파일 및 오류 처리, 검증 상태 및 API 참고 자료
+- [에이전트 스킬](docs/skills.md): 선택 사항인 스킬의 설치, 사용, 업데이트 및 제거
 
 ## 기여
 

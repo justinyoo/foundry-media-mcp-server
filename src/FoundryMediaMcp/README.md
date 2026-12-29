@@ -7,7 +7,7 @@ A local [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server 
 ## Requirements
 
 - [.NET SDK](https://dotnet.microsoft.com/download) 10 or later
-- Windows, macOS, or Linux on x64 or ARM64. Linux needs glibc 2.34 or later, such as Ubuntu 22.04 or Debian 12. Alpine Linux is not supported.
+- Windows, macOS, or Linux on x64 or ARM64. Linux needs glibc 2.34 or later, such as Ubuntu 22.04 or Debian 12, and OpenSSL. Small container images may need the packages `openssl` and `ca-certificates`. Alpine Linux is not supported.
 - An Azure subscription with a Microsoft Foundry resource. See [Provision Azure resources](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/README.md#1-provision-azure-resources) to create one with a single command.
 
 ## Get Started
@@ -72,6 +72,7 @@ Generated files are saved in `~/foundry-media/output`, and input files are read 
 
 - [Configuration](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/configuration.md)
 - [Tools and Behavior](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/tools.md)
+- [Agent Skills](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/skills.md), optional guidance for tasks that need several tools
 - [Changelog](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/CHANGELOG.md)
 - [Report an issue](https://github.com/justinyoo/foundry-media-mcp-server/issues)
 

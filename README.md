@@ -19,7 +19,7 @@ A local stdio MCP server powered by Microsoft Foundry MAI image models, fal vide
 - [Azure CLI](https://learn.microsoft.com/cli/azure/)
 - One of these, depending on [how you run the server](#2-choose-how-to-run-the-server): [Node.js 22+](https://nodejs.org/), [.NET SDK 10+](https://dotnet.microsoft.com/download), or [GitHub CLI](https://cli.github.com/)
 
-The server runs on Windows, macOS, and Linux, on x64 and ARM64. Linux needs glibc 2.34 or later, such as Ubuntu 22.04 or Debian 12.
+The server runs on Windows, macOS, and Linux, on x64 and ARM64. Linux needs glibc 2.34 or later, such as Ubuntu 22.04 or Debian 12, and OpenSSL. Small container images such as `node:24-bookworm-slim` do not include OpenSSL or CA certificates, so install the packages `openssl` and `ca-certificates` there.
 
 ## Quickstart
 
@@ -153,11 +153,23 @@ The video tools work only after you [add the video models](#optional-add-the-vid
 
 See [Tools and Behavior](docs/tools.md) for defaults, supported formats and limits, file path restrictions, and retry policies.
 
+## Skills
+
+The tools work without skills. If your AI agent supports [Agent Skills](https://agentskills.io/), you can also install these optional ones, which guide it through tasks that need several tools:
+
+| Skill | Purpose |
+|---|---|
+| [`foundry-media-generate`](skills/foundry-media-generate/) | Refine images, turn them into videos, and transcribe or narrate audio, with your approval before billable video jobs |
+| [`foundry-media-setup`](skills/foundry-media-setup/) | Install, register, and set up the server, and fix missing settings, folder errors, and access failures |
+
+See [Agent Skills](docs/skills.md) to install, use, update, and remove them.
+
 ## Documentation
 
 - [Configuration](docs/configuration.md): Environment variables, `.env` resolution order, `init` behavior, and security guidance
 - [Copilot Setup](docs/copilot-setup.md): Copilot CLI registration for each installation method, building and publishing from source, and timeout configuration
 - [Tools and Behavior](docs/tools.md): Detailed tool specifications, file and error handling, verification status, and API references
+- [Agent Skills](docs/skills.md): Installing, using, updating, and removing the optional skills
 
 ## Contributing
 

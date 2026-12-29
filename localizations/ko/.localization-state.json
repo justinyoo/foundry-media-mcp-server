@@ -3,8 +3,8 @@
   "files": {
     "README.md": {
       "source_commit": null,
-      "source_sha256": "8499182bbf888bc8b64441933f12a1096ea6b3a849f1e19abb8aa88db2179942",
-      "localized_sha256": "9863d1d9a460b60766321f12087454f7ae73855e5c90c971ea4b5f6986ab371a"
+      "source_sha256": "f6ea238ed8f890d6f6eaf53974f1a552c948018a1ce1b74a22cc0c009841e0a8",
+      "localized_sha256": "76b2648d5c4209699e476e8206d63598ff4a03d1404eb98baf3bf7744c737f0a"
     },
     "docs/configuration.md": {
       "source_commit": null,
@@ -20,6 +20,21 @@
       "source_commit": null,
       "source_sha256": "8a3ecbb8646e259d866931fba90677df033ab5a09e722a04f2945b5f37ea294f",
       "localized_sha256": "ea3df9ed3fbf1a90663ec92eaf4d9058e4ff639f66ea395a6918cff6fa08097b"
+    },
+    "docs/skills.md": {
+      "source_commit": null,
+      "source_sha256": "149b74435fb7ee6010bdd6b3b76abcd96f06ad83b1e4f82fc2e8cb3a139fb26b",
+      "localized_sha256": "742f25abf2a977f8d38c3ca809df10820d66977c0849e98f3815aebd1773fabc"
+    },
+    "skills/foundry-media-generate/README.md": {
+      "source_commit": null,
+      "source_sha256": "cc9c4725ed54c6d3148849a9e139e6102afa61225c99ca00cf9e6b59f152711a",
+      "localized_sha256": "1f57bd5dbb914f6c91e68c48329047a74ffd334a0a904bd7f6934ca1e303fc90"
+    },
+    "skills/foundry-media-setup/README.md": {
+      "source_commit": null,
+      "source_sha256": "0de7bdc85ada14325c994821d1cd5f60a60618129b347b1669abb1754ba6fd08",
+      "localized_sha256": "fe90fcc05c28c54b8c58861bdad172be7c1d774ccd391244230d6af781d83a7a"
     }
   }
 }

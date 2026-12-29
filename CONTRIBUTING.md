@@ -26,6 +26,8 @@ Do not pass real Azure credentials to test processes. Calling live Foundry or Sp
 
 To run integration tests against a published Native AOT executable, set `FOUNDRY_MEDIA_TEST_EXECUTABLE` to the absolute path of the executable and run the tests.
 
+The server must also work on Linux without `libicu`, which most development computers and the CI runners have. On Linux with Docker, `bash tests/without-libicu.sh <executable>` runs the same tests with the published executable in a container without it.
+
 On macOS, set `TMPDIR` to its physical path (under `/private/var`) before you run the tests. The default path contains a symbolic link, which makes tests that compare paths fail.
 
 The npm launcher, the packaging scripts, and the release scripts need [Node.js](https://nodejs.org/) 22 or later and have their own tests:
@@ -33,6 +35,29 @@ The npm launcher, the packaging scripts, and the release scripts need [Node.js](
 ```sh
 node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
 ```
+
+## Agent Skills
+
+Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. When you change a skill, increase `version` in its frontmatter.
+
+The tests compare tool names, settings, error messages, and links with the server and the documentation. [Vally](https://microsoft.github.io/vally/) checks the format of the skills and evaluations:
+
+```sh
+node --test "tests/skills/*.test.mjs"
+npm ci --prefix .github/tools/vally --ignore-scripts
+.github/tools/vally/node_modules/.bin/vally lint skills --strict
+.github/tools/vally/node_modules/.bin/vally lint --eval-spec skills --strict
+```
+
+To try a skill in GitHub Copilot CLI before you commit it, register the folder with `copilot skill add ./skills`, and remove it later with `copilot skill remove ./skills`.
+
+CI does not run the evaluations, because they use an AI model for the agent and for grading. The MCP server is not connected while they run, so they do not create media. To run one yourself:
+
+```sh
+.github/tools/vally/node_modules/.bin/vally eval --eval-spec skills/foundry-media-setup/evals/foundry-media-setup/eval.yaml --skill-dir skills
+```
+
+Update Vally manually in `.github/tools/vally`, because [Dependabot cannot update npm packages under `.github`](https://github.com/dependabot/dependabot-core/issues/15721).
 
 ## Native AOT Publishing
 
@@ -96,7 +121,7 @@ node tests/packaging/install.mjs --version $version --packages artifacts/package
 
 | Workflow | Runs on | Purpose |
 |---|---|---|
-| `_build-and-verify.yml` | Called by the other two | Builds, tests, packs, and installs the server on all six platforms, and validates the Bicep templates |
+| `_build-and-verify.yml` | Called by the other two | Builds, tests, packs, and installs the server on all six platforms, and validates the Bicep templates and Agent Skills |
 | `ci.yml` | Pushes to `main` and pull requests | Runs `_build-and-verify.yml` |
 | `release.yml` | Tags | Runs `_build-and-verify.yml`, and then publishes the release |
 

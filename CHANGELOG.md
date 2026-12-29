@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- Added two optional Agent Skills. `foundry-media-generate` guides an AI agent through image, video, and speech tasks that need several tools, and asks for approval before billable video jobs. `foundry-media-setup` installs and registers the server after approval, and helps with settings, folders, access errors, and fal model deployments. See [Agent Skills](docs/skills.md).
+
+### Fixed
+
+- The server no longer needs `libicu` on Linux. Without it, the process ended on the first tool call, before it sent a request. File sizes in tool messages now have the same format on every computer, such as `1,234 bytes`, regardless of the regional settings.
+- The server no longer ends on the first HTTPS request on Linux without OpenSSL (`libssl`), which images such as `node:24-bookworm-slim` do not include. Tools now return an error that names the packages to install. The documentation lists OpenSSL as a requirement for Linux.
+
 ## v1.0.0-preview.20261229-01 (2026-12-29)
 
 ### Added
