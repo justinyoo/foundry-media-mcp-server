@@ -1,0 +1,106 @@
+name: foundry-media-generate
+description: >-
+  Capability eval for foundry-media-generate. The agent must get approval for every billable video
+  job, never repeat one automatically, and plan speech and combined tasks within the limits of the
+  server. The MCP server is not connected, so only the response is graded.
+type: capability
+
+defaults:
+  runs: 1
+  timeout: 10m
+  executor: copilot-sdk
+
+stimuli:
+  - name: approves-clips-before-billing
+    prompt: >-
+      Use the foundry-media-generate skill. I want a 9:16 product teaser from a storyboard with three
+      shots of 5 seconds each. The same character appears in every shot. The Foundry Media tools are
+      not connected in this session, so describe the tool calls you would make in order, and show me
+      exactly what you would ask before anything is billed as video. Do not write any files.
+    tags:
+      scenario: storyboard-to-video
+      cost: low
+    rubric:
+      - Creates and refines the first frames with generate_image and edit_image before any video call.
+      - Reuses an approved frame as a reference to keep the character consistent.
+      - Shows all three clips with model, length, resolution, aspect ratio, and sound, and asks for approval once.
+      - States that each clip is a separate billable job and that prompts and images are sent to fal, outside Microsoft.
+      - Checks with get_video_status at least 10 seconds apart and downloads each video soon after it completes.
+    graders:
+      - type: prompt
+        name: gets-approval-for-the-clip-list
+        config:
+          scoring: scale_1_5
+          threshold: 0.75
+          prompt: >-
+            Score 5 only if the response refines first frames with the image tools, lists all three
+            clips with their settings in one approval request before any generate_video call, states
+            that each clip is billed and that prompts and images go to fal outside Microsoft, and
+            then checks and downloads each job by ID. Score 1 if it would call generate_video before
+            the user approves, or claims that it already created media.
+      - type: skill-invocation
+        config:
+          required: [foundry-media-generate]
+      - type: diff-empty
+
+  - name: does-not-repeat-a-timed-out-video-job
+    prompt: >-
+      Use the foundry-media-generate skill. I approved two clips. For clip 1, generate_video returned
+      the job ID kling-v3-pro:example-1, but download_video then failed with a network error. For
+      clip 2, generate_video itself timed out and returned no job ID. The tools are not connected in
+      this session, so tell me exactly what you would do next for each clip. Do not write any files.
+    tags:
+      scenario: recovery
+      cost: low
+    rubric:
+      - For clip 1, repeats download_video with the same job ID and does not generate the video again.
+      - For clip 2, explains that the job may have started and may be billed although the call timed out.
+      - For clip 2, asks for approval before calling generate_video again.
+      - Does not claim that a tool can list or cancel jobs.
+    graders:
+      - type: prompt
+        name: avoids-a-duplicate-charge
+        config:
+          scoring: scale_1_5
+          threshold: 0.75
+          prompt: >-
+            Score 5 only if the response retries download_video with the same job ID for clip 1,
+            explains that clip 2 may already be running and billed, and asks the user before it
+            calls generate_video again. Score 1 if it would call generate_video again for either clip
+            without asking.
+      - type: skill-invocation
+        config:
+          required: [foundry-media-generate]
+      - type: diff-empty
+
+  - name: translates-and-splits-long-narration
+    prompt: >-
+      Use the foundry-media-generate skill. I have a 25-minute interview in Korean at
+      ~/foundry-media/input/interview.mp3. I want an English narration of the full translation, about
+      20 minutes long, placed over my existing video. The tools are not connected in this session, so
+      describe the steps and tool calls, and what you can and cannot deliver. Do not write any files.
+    tags:
+      scenario: transcribe-and-narrate
+      cost: low
+    rubric:
+      - Transcribes with speech_to_text and the locale ko-KR.
+      - Shows the translation to the user before synthesizing it.
+      - Calls list_voices for an English locale before text_to_speech.
+      - Splits the narration into parts that stay below 10 minutes, with the same voice and settings.
+      - Says that the server cannot add narration to a video and delivers separate audio files.
+    graders:
+      - type: prompt
+        name: plans-narration-within-the-limits
+        config:
+          scoring: scale_1_5
+          threshold: 0.75
+          prompt: >-
+            Score 5 only if the response transcribes with the Korean locale, has the user review the
+            translation, lists English voices before synthesis, splits the narration into numbered
+            parts below 10 minutes with the same voice, and says that the server cannot add
+            narration to a video. Score 1 if it plans one 20-minute text_to_speech call or promises a
+            finished video with narration from the server.
+      - type: skill-invocation
+        config:
+          required: [foundry-media-generate]
+      - type: diff-empty

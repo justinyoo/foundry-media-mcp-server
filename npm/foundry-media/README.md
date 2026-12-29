@@ -71,6 +71,7 @@ Generated files are saved in `~/foundry-media/output`, and input files are read 
 
 - [Configuration](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/configuration.md)
 - [Tools and Behavior](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/tools.md)
+- [Agent Skills](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/skills.md), optional guidance for tasks that need several tools
 - [Changelog](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/CHANGELOG.md)
 - [Report an issue](https://github.com/justinyoo/foundry-media-mcp-server/issues)
 

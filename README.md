@@ -153,11 +153,23 @@ The video tools work only after you [add the video models](#optional-add-the-vid
 
 See [Tools and Behavior](docs/tools.md) for defaults, supported formats and limits, file path restrictions, and retry policies.
 
+## Skills
+
+The tools work without skills. If your AI agent supports [Agent Skills](https://agentskills.io/), you can also install these optional ones, which guide it through tasks that need several tools:
+
+| Skill | Purpose |
+|---|---|
+| [`foundry-media-generate`](skills/foundry-media-generate/) | Refine images, turn them into videos, and transcribe or narrate audio, with your approval before billable video jobs |
+| [`foundry-media-setup`](skills/foundry-media-setup/) | Set up the server and fix missing settings, folder errors, and access failures |
+
+See [Agent Skills](docs/skills.md) to install, use, update, and remove them.
+
 ## Documentation
 
 - [Configuration](docs/configuration.md): Environment variables, `.env` resolution order, `init` behavior, and security guidance
 - [Copilot Setup](docs/copilot-setup.md): Copilot CLI registration for each installation method, building and publishing from source, and timeout configuration
 - [Tools and Behavior](docs/tools.md): Detailed tool specifications, file and error handling, verification status, and API references
+- [Agent Skills](docs/skills.md): Installing, using, updating, and removing the optional skills
 
 ## Contributing
 

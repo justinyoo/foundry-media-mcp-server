@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Added two optional Agent Skills. `foundry-media-generate` guides an AI agent through image, video, and speech tasks that need several tools, and asks for approval before billable video jobs. `foundry-media-setup` helps with settings, folders, access errors, and fal model deployments. See [Agent Skills](docs/skills.md).
+
 ## v1.0.0-preview.20261229-01 (2026-12-29)
 
 ### Added
