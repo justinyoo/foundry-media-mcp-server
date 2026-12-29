@@ -2,6 +2,14 @@
 
 [English](../../README.md) | 한국어
 
+[![npm version](https://img.shields.io/npm/v/foundry-media?logo=npm&label=npm)](https://www.npmjs.com/package/foundry-media)
+[![npm downloads](https://img.shields.io/npm/d18m/foundry-media?logo=npm&label=npm%20downloads)](https://www.npmjs.com/package/foundry-media)
+[![NuGet version](https://img.shields.io/nuget/v/foundry-media?logo=nuget&label=NuGet)](https://www.nuget.org/packages/foundry-media)
+[![NuGet downloads](https://img.shields.io/nuget/dt/foundry-media?logo=nuget&label=NuGet%20downloads)](https://www.nuget.org/packages/foundry-media)
+[![MCP Registry version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0.1%2Fservers%2Fio.github.justinyoo%252Ffoundry-media-mcp-server%2Fversions%2Flatest&query=%24.server.version&prefix=v&logo=modelcontextprotocol&label=MCP%20Registry)](https://registry.modelcontextprotocol.io/?q=io.github.justinyoo%2Ffoundry-media-mcp-server)
+[![GitHub stars](https://img.shields.io/github/stars/justinyoo/foundry-media-mcp-server?style=flat&logo=github&label=GitHub%20stars)](https://github.com/justinyoo/foundry-media-mcp-server)
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Sponsor-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/justinyoo)
+
 Microsoft Foundry의 MAI 이미지 모델과 fal 동영상 모델, Azure Speech를 사용하는 로컬 stdio MCP 서버입니다. 별도의 스킬 없이 이미지를 생성하거나 편집하고, 동영상을 생성하고, 음성을 합성하거나 전사하며, 사용 가능한 음성 목록을 조회할 수 있습니다.
 
 ## 사전 준비
