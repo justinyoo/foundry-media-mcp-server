@@ -11,7 +11,7 @@ description: >-
   foundry-media-generate), general Azure resource management, developing or releasing the server
   itself.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 > [!IMPORTANT]
@@ -142,6 +142,7 @@ default) or `FOUNDRY_MEDIA_OUTPUT_DIR` (`~/foundry-media/output` by default).
 | `SPEECH_ENDPOINT must be` | `entra` mode needs a custom subdomain, such as `https://<resource>.cognitiveservices.azure.com`. `SPEECH_REGION` or a regional endpoint is not enough. An existing resource can [get a custom subdomain](https://learn.microsoft.com/azure/ai-services/cognitive-services-custom-subdomains) in the Azure portal, so do not recreate it. The name cannot be changed later. |
 | `Check the endpoint and deployment name.` | The endpoint or deployment name does not match the resource. For video, see [Video Models](#video-models). |
 | `Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.` | See [Folders](#folders). |
+| `HTTPS requests need OpenSSL, but libssl could not be loaded.` | The Linux system or container has no OpenSSL. The user installs the packages `openssl` and `ca-certificates`, and restarts the server. |
 
 If a long image or transcription call stops in the client, raise the client timeout to more than 5
 minutes, which is the limit of the server.

@@ -19,7 +19,7 @@ A local stdio MCP server powered by Microsoft Foundry MAI image models, fal vide
 - [Azure CLI](https://learn.microsoft.com/cli/azure/)
 - One of these, depending on [how you run the server](#2-choose-how-to-run-the-server): [Node.js 22+](https://nodejs.org/), [.NET SDK 10+](https://dotnet.microsoft.com/download), or [GitHub CLI](https://cli.github.com/)
 
-The server runs on Windows, macOS, and Linux, on x64 and ARM64. Linux needs glibc 2.34 or later, such as Ubuntu 22.04 or Debian 12.
+The server runs on Windows, macOS, and Linux, on x64 and ARM64. Linux needs glibc 2.34 or later, such as Ubuntu 22.04 or Debian 12, and OpenSSL. Small container images such as `node:24-bookworm-slim` do not include OpenSSL or CA certificates, so install the packages `openssl` and `ca-certificates` there.
 
 ## Quickstart
 
