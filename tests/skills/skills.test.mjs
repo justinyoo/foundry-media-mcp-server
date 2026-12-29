@@ -36,6 +36,7 @@ const anchors = (text) =>
 
 test("skills have portable frontmatter that matches their folder", () => {
   assert.ok(skills.length > 0);
+  const versions = new Set();
   for (const { name, text } of skills) {
     const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? "";
     const keys = [...frontmatter.matchAll(/^([a-z-]+):/gm)].map(([, key]) => key);
@@ -43,9 +44,12 @@ test("skills have portable frontmatter that matches their folder", () => {
 
     assert.deepEqual(keys, ["name", "description", "metadata"], name);
     assert.match(frontmatter, new RegExp(`^name: ${name}$`, "m"));
-    assert.match(frontmatter, /^ {2}version: "\d+\.\d+\.\d+"$/m, name);
+    const version = /^ {2}version: "(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)"$/m.exec(frontmatter)?.[1];
+    assert.ok(version, `${name}: no valid version`);
+    versions.add(version);
     assert.ok(description?.length > 0 && description.length <= 1024, `${name}: ${description?.length} characters`);
   }
+  assert.equal(versions.size, 1, `The skills have different versions: ${[...versions].join(", ")}`);
 });
 
 test("skills refer only to tools that the server provides, and cover all of them", () => {

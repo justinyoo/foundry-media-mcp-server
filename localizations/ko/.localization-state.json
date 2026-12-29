@@ -28,12 +28,12 @@
     },
     "skills/foundry-media-generate/README.md": {
       "source_commit": null,
-      "source_sha256": "cc9c4725ed54c6d3148849a9e139e6102afa61225c99ca00cf9e6b59f152711a",
-      "localized_sha256": "1f57bd5dbb914f6c91e68c48329047a74ffd334a0a904bd7f6934ca1e303fc90"
+      "source_sha256": "c852df6a25f51dc9406a9efdcfa696f572b0a53b9c915707529265ff22e870d0",
+      "localized_sha256": "a8fae48f9eff49e823ba93b3860717253d9fa41ad2389f65f53e101ede97d187"
     },
     "skills/foundry-media-setup/README.md": {
       "source_commit": null,
-      "source_sha256": "0de7bdc85ada14325c994821d1cd5f60a60618129b347b1669abb1754ba6fd08",
+      "source_sha256": "681f33904150c074a589843a191da01e5fd81ba8fa18e7d1d7fcc93d739ad0a2",
       "localized_sha256": "fe90fcc05c28c54b8c58861bdad172be7c1d774ccd391244230d6af781d83a7a"
     }
   }

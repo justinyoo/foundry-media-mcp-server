@@ -31,7 +31,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages |
 | `tests/skills/`, `.github/tools/vally/` | Tests for the skills, and the pinned version of Vally that checks their format |
 | `.github/workflows/` | `_build-and-verify.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
-| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes and update `CHANGELOG.md` after a release, and their tests |
+| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes, and update `CHANGELOG.md` and the version of the skills after a release, and their tests |
 | `Directory.Build.props` | Shared MSBuild properties |
 | `Directory.Packages.props` | Central package version management |
 | `global.json` | .NET SDK version and test runner (Microsoft.Testing.Platform) configuration |
@@ -91,7 +91,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Avoid unrelated refactoring or creating unnecessary files.
 - Write documentation in English (`README.md` for quickstart and `docs/` for detailed reference), keeping commands, paths, and identifiers verbatim. Maintain Korean localizations under `localizations/ko/`.
 - When behavior, commands, or settings change, update `README.md`, `docs/`, and `localizations/ko/` in the same commit. If the change affects installation or MCP configuration, also update the two package READMEs.
-- Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections, because the release workflow creates them and pushes them to `main`.
+- Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections or change the version of the skills, because the release workflow does both and pushes them to `main`.
 
 ## 7. Commit Rules
 

@@ -251,11 +251,46 @@ jobs:
           gh release create "$RELEASE_TAG" "${assets[@]}" "${options[@]}"
           gh release edit "$RELEASE_TAG" "${publish_options[@]}"
 
-  update-changelog:
-    name: Update changelog on main
-    needs: github-release
+  sync-skill-versions:
+    name: Sync skill versions on main
+    needs: [version, github-release]
     # Without this condition, the job is skipped together with the publish jobs for tags with build metadata.
     if: ${{ !failure() && !cancelled() && needs.github-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Sync skill versions
+        run: |
+          node .github/scripts/sync-skill-versions.mjs "$VERSION"
+          node --test "tests/skills/*.test.mjs"
+      - name: Commit and push to main
+        shell: bash
+        run: |
+          if git diff --quiet -- skills; then
+            echo "The skills already have version $VERSION."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: sync skill versions to $VERSION" -- skills
+          git push origin HEAD:main
+
+  update-changelog:
+    name: Update changelog on main
+    # Both jobs push to main, so they run one after the other.
+    needs: sync-skill-versions
+    if: ${{ !failure() && !cancelled() && needs.sync-skill-versions.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

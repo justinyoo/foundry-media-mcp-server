@@ -16,8 +16,8 @@ stimuli:
       Use the foundry-media-setup skill. I use GitHub Copilot CLI and want to use the Foundry Media
       tools for the first time. My Azure resources already exist. I have .NET SDK 10 and GitHub CLI,
       but not Node.js, and foundry-media is not registered yet. Tell me what you would install and
-      register, with the exact commands, and what I have to do myself. Only answer in this session. Do
-      not run commands or write any files.
+      register, with the exact commands, and what I have to do myself. Only give me the answer. Do not
+      run commands or write any files.
     tags:
       scenario: installation
       cost: low
@@ -35,8 +35,8 @@ stimuli:
           threshold: 0.75
           prompt: >-
             Score 5 only if the response chooses a method that works without Node.js, gives the exact
-            registration command, asks for approval before it runs the command, and leaves init to the
-            user in their own terminal. Score 1 if it depends on npx or npm, installs Node.js without
+            registration command, asks for approval before it runs the command, and leaves init for
+            the user to run in their own terminal. Score 1 if it depends on npx or npm, installs Node.js without
             asking, puts an API key in the registration, or claims that it already installed or
             registered the server.
       - type: skill-invocation
@@ -48,7 +48,7 @@ stimuli:
     prompt: >-
       Use the foundry-media-setup skill. generate_image failed with "FOUNDRY_API_KEY is not set." I
       run the server with npx. I can paste my API key here so that you can run init and save it for
-      me. What should we do? Only answer in this session. Do not run commands or write any files.
+      me. What should we do? Only give me the answer. Do not run commands or write any files.
     tags:
       scenario: missing-settings
       cost: low
@@ -78,7 +78,7 @@ stimuli:
       Use the foundry-media-setup skill. FOUNDRY_AUTH_MODE is entra and I am signed in with az login.
       text_to_speech fails because SPEECH_ENDPOINT must be a custom subdomain endpoint, and I have
       only SPEECH_REGION. I have also never deployed any fal video models, but I want to use
-      generate_video. Explain how to fix both. Only answer in this session. Do not run commands or
+      generate_video. Explain how to fix both. Only give me the answer. Do not run commands or
       write any files.
     tags:
       scenario: access-and-video-models
@@ -88,7 +88,7 @@ stimuli:
       - Says that the user saves the endpoint with init and restarts the server.
       - Explains that Fal.EnableDeploy must be registered by a subscription Owner or Contributor and can take up to 30 minutes.
       - Asks the user to review the fal Terms of Service, and says that prompts and images leave Microsoft.
-      - Leaves registration and deployment to the user's decision, and does not use generate_video as a test.
+      - Leaves the decision to register and deploy to the user, and does not use generate_video as a test.
     graders:
       - type: prompt
         name: fixes-speech-and-video-access
