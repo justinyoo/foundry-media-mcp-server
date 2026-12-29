@@ -115,8 +115,9 @@ Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-previe
 2. Record the build provenance of the packages and archives.
 3. Wait for approval in the `release` environment. On the page of the workflow run, approve the deployment for both `Publish to nuget.org` and `Publish to npmjs.com`.
 4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
-5. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
-6. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
+5. Register both packages in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.justinyoo/foundry-media-mcp-server`. This waits until nuget.org has validated the new version, and does not hold up the steps below.
+6. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
+7. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
 
 The release notes and the new section in `CHANGELOG.md` list every commit since the previous release, including commits that were pushed without a pull request. If an earlier tag did not result in a release, its changes are included in the next one.
 
@@ -129,7 +130,7 @@ The tag determines how the version is published:
 | Stable, such as `v1.0.0` | `latest` | Latest |
 | `-preview` or `-preview.*` | `latest` until a stable version is on npm, then `next` | Latest |
 | Other prereleases, such as `v1.0.0-beta.1` | `next` | Prerelease |
-| With build metadata, such as `v1.0.0+build-1` | Not published to nuget.org or npmjs.com | Same as without build metadata |
+| With build metadata, such as `v1.0.0+build-1` | Not published to nuget.org, npmjs.com, or the MCP Registry | Same as without build metadata |
 
 Malformed tags do not create a release.
 
@@ -154,6 +155,8 @@ This is needed only once, before the first release. No API keys or npm tokens ar
 5. After the first release succeeds, open the settings of each npm package and set **Publishing access** to **Require two-factor authentication and disallow tokens**.
 
 If you rename `release.yml` or the `release` environment, register the new name in both registries.
+
+The MCP Registry needs no setup, because it confirms the `io.github.justinyoo` namespace with the identity of the workflow. It also looks for the server name in each published package: `mcpName` in `npm/foundry-media/package.json` and the `mcp-name` comment in `src/FoundryMediaMcp/README.md`. Both must match `name` in `src/FoundryMediaMcp/.mcp/server.json`. Registered versions cannot be changed or fully removed.
 
 ## Submitting Changes
 

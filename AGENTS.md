@@ -22,7 +22,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
 | `src/FoundryMediaMcp/FileStore.cs` | Input path restrictions and output file saving |
 | `src/FoundryMediaMcp/JsonModels.cs` | JSON models and source-generation context (`ToolJsonContext`) |
-| `src/FoundryMediaMcp/README.md`, `src/FoundryMediaMcp/.mcp/server.json` | README for nuget.org and MCP server manifest of the NuGet package |
+| `src/FoundryMediaMcp/README.md`, `src/FoundryMediaMcp/.mcp/server.json` | README for nuget.org, and MCP server manifest for the NuGet package and the MCP Registry |
 | `npm/foundry-media/` | npm package: launcher, platform list, and README for npmjs.com |
 | `npm/scripts/`, `npm/tests/` | npm packaging and publishing scripts, and their tests |
 | `scripts/` | Install scripts that download the latest GitHub release |
@@ -44,6 +44,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 - When adding a new project, also register it in `FoundryMediaMcp.slnx`.
 - Keep the supported platforms the same in `FoundryMediaMcp.csproj` (`ToolPackageRuntimeIdentifiers`), `npm/foundry-media/platforms.json`, the workflows, and the install scripts.
 - Trusted publishing on nuget.org and npmjs.com depends on the workflow file name `release.yml` and the environment name `release`. Discuss with the user before renaming them.
+- The MCP Registry identifies the server by `name` in `.mcp/server.json`. Keep `mcpName` in `npm/foundry-media/package.json` and the `mcp-name` comment in `src/FoundryMediaMcp/README.md` the same.
 
 ## 3. Building and Testing
 
@@ -59,7 +60,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Real Foundry or Speech API calls incur charges; do not invoke them without explicit user approval.
 - Pass `TestContext.Current.CancellationToken` to async APIs in tests (`xUnit1051`).
 - When changing files under `npm/` or `.github/scripts/`, run `node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"`. See `CONTRIBUTING.md` for creating and testing the packages locally.
-- Never publish to nuget.org or npmjs.com, and never push a tag, without explicit user approval. Pushing a tag starts a release.
+- Never publish to nuget.org, npmjs.com, or the MCP Registry, and never push a tag, without explicit user approval. Pushing a tag starts a release.
 - When adding new behavior or fixing a bug, add tests that verify the behavior.
 
 ## 4. MCP and Native AOT Constraints

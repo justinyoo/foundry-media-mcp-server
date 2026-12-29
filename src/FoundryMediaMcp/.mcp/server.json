@@ -14,6 +14,23 @@
       "registryBaseUrl": "https://api.nuget.org/v3/index.json",
       "identifier": "foundry-media",
       "version": "{version}",
+      "runtimeHint": "dnx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--verbosity",
+          "value": "quiet"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "foundry-media",
+      "version": "{version}",
       "transport": {
         "type": "stdio"
       }

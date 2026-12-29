@@ -1,6 +1,7 @@
 {
   "name": "foundry-media",
   "version": "0.0.0-dev",
+  "mcpName": "io.github.justinyoo/foundry-media-mcp-server",
   "description": "MCP server that generates images and videos with Microsoft Foundry and converts text and speech with Azure Speech.",
   "keywords": [
     "mcp",

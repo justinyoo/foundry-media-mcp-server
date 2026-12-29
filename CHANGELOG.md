@@ -6,6 +6,7 @@
 
 - Published the server to nuget.org and npmjs.com as `foundry-media`, so that `dnx foundry-media --prerelease --yes` and `npx -y foundry-media` run it without a separate installation. Both packages contain the Native AOT executable and read the same settings as the installed one.
 - Added Windows ARM64, macOS x64, and Linux ARM64 to the release archives and install scripts. The new packages support the same six platforms.
+- Registered the server in the MCP Registry as `io.github.justinyoo/foundry-media-mcp-server`.
 - Added build provenance attestations for packages and release archives.
 
 ### Changed

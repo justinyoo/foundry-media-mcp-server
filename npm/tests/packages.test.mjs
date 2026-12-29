@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { platforms, repositoryRoot } from "../scripts/common.mjs";
+import { mainManifest } from "../scripts/pack.mjs";
 
 const read = (file) => readFileSync(path.join(repositoryRoot, file), "utf8");
 
@@ -16,10 +17,13 @@ test("NuGet and npm packages support the same platforms", () => {
   assert.deepEqual(platforms.map((platform) => platform.rid).sort(), rids.split(";").sort());
 });
 
-test("the MCP server manifest fits the limit of its schema", () => {
-  const { description } = JSON.parse(read("src/FoundryMediaMcp/.mcp/server.json"));
+test("the MCP Registry accepts the manifest and both packages", () => {
+  const { name, description } = JSON.parse(read("src/FoundryMediaMcp/.mcp/server.json"));
 
   assert.ok(description.length <= 100, `${description.length} characters`);
+  // The registry looks for its server name in each published package.
+  assert.equal(mainManifest("1.0.0").mcpName, name);
+  assert.ok(read("src/FoundryMediaMcp/README.md").includes(`<!-- mcp-name: ${name} -->`));
 });
 
 for (const file of ["src/FoundryMediaMcp/README.md", "npm/foundry-media/README.md"]) {

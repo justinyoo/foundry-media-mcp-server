@@ -1,5 +1,7 @@
 # Foundry Media MCP Server
 
+<!-- mcp-name: io.github.justinyoo/foundry-media-mcp-server -->
+
 A local [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server for Microsoft Foundry and Azure Speech. AI clients such as GitHub Copilot CLI use it to generate and edit images, generate videos, synthesize speech, and transcribe audio files.
 
 ## Requirements

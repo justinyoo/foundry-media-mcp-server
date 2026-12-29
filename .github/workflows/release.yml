@@ -152,6 +152,43 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: node npm/scripts/publish.mjs --version "$VERSION" --packages artifacts/packages/npm
 
+  # The registry is still a preview service, so a failure here does not stop the GitHub release.
+  publish-mcp-registry:
+    name: Publish to MCP Registry
+    needs: [version, publish-nuget, publish-npm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install mcp-publisher
+        shell: bash
+        env:
+          # To upgrade, verify the Sigstore bundle of the new release, and then update both values.
+          PUBLISHER_VERSION: v1.8.47
+          PUBLISHER_SHA256: 3c85748eb18d1cc31b12c306e50cecf5a5b61eb8e501e57732cea5f361648917
+        run: |
+          curl --fail --silent --show-error --location --output mcp-publisher.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/$PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$PUBLISHER_SHA256  mcp-publisher.tar.gz" | sha256sum --check
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
+      - name: Register packages
+        shell: bash
+        run: |
+          sed "s/{version}/$VERSION/g" src/FoundryMediaMcp/.mcp/server.json > server.json
+          # The registry reads both packages. nuget.org validates a new version for several minutes before it is available.
+          for url in \
+            "https://api.nuget.org/v3-flatcontainer/foundry-media/${VERSION,,}/readme" \
+            "https://registry.npmjs.org/foundry-media/$VERSION"; do
+            curl --fail --silent --show-error --output /dev/null --retry 80 --retry-delay 30 --retry-all-errors "$url"
+          done
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing server.json
+
   github-release:
     name: Create GitHub release
     needs: [verify, publish-nuget, publish-npm]
