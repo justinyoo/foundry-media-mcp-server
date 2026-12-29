@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.justinyoo/foundry-media-mcp-server",
+  "title": "Foundry Media MCP Server",
+  "description": "Generate images, videos, and speech, and transcribe audio with Microsoft Foundry and Azure Speech",
+  "version": "{version}",
+  "repository": {
+    "url": "https://github.com/justinyoo/foundry-media-mcp-server",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org/v3/index.json",
+      "identifier": "foundry-media",
+      "version": "{version}",
+      "runtimeHint": "dnx",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "--verbosity",
+          "value": "quiet"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "foundry-media",
+      "version": "{version}",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

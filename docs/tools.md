@@ -52,7 +52,7 @@ Text-to-speech output is capped at 10 minutes by the service.
 
 ## Verification Status
 
-Mock MCP integration tests (including both API key and Microsoft Entra ID modes) have been run against published Native AOT executables on Windows x64, and CI builds and tests on Windows x64, Linux x64, and macOS ARM64. macOS ARM64 Native AOT binaries are published and tested in CI release workflows.
+CI runs mock MCP integration tests, including both API key and Microsoft Entra ID modes, against Native AOT executables on Windows, macOS, and Linux, on x64 and ARM64. It repeats them with the server installed from the NuGet package, the npm package, and the install scripts.
 
 The fal REST API was checked against live deployments in `eastus2` on 2026-12-27 with MiniMax H3 Max Turbo, LTX 2.5 Fast, and Kling v3 Pro. Creating a job, checking its status, reading the result, and downloading the MP4 all worked with both an API key (`api-key` header) and Microsoft Entra ID. On 2026-12-28, the video tools themselves were run in `entra` mode against resources created by the `azd` template: text-to-video with MiniMax H3 Max Turbo and image-to-video with Kling v3 Pro. LTX 2.5 Pro and MiniMax H3 Max were not called, and the video tools were not run with an API key. The Microsoft documentation shows only Microsoft Entra ID examples for these preview models, so API key support may change.
 

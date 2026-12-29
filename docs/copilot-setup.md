@@ -28,6 +28,8 @@ dotnet publish src/FoundryMediaMcp/FoundryMediaMcp.csproj \
     -c Release -r osx-arm64 --self-contained true -o artifacts/publish/osx-arm64
 ```
 
+Replace the runtime identifier (`win-x64`, `linux-x64`, or `osx-arm64`) if your computer has a different architecture. The supported ones are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, and `osx-arm64`.
+
 The published executable is located at `artifacts/publish/<RID>/foundry-media` (with a `.exe` extension on Windows).
 
 Self-published executables can also be configured using the `init` argument. Do not pass `init` when registering the server with an MCP client.
@@ -38,9 +40,56 @@ See the [Contributing Guide](../CONTRIBUTING.md#native-aot-publishing) for Nativ
 
 You can edit GitHub Copilot CLI's user configuration at `~/.copilot/mcp-config.json` directly or enter the server and environment variables using the `/mcp add` form. The configuration is saved so you do not need to re-enter it on every run.
 
+Run `init` once before you register the server. See the [Quickstart](../README.md#3-initialize-settings) for the command of each installation method. The server reads settings from `~/.foundry-media/.env` regardless of the method.
+
+### Registering the npm Package
+
+This requires [Node.js 22+](https://nodejs.org/). `npx` downloads the server the first time and uses the latest version from then on.
+
+```json
+{
+  "mcpServers": {
+    "foundry-media": {
+      "type": "local",
+      "command": "npx",
+      "args": ["-y", "foundry-media"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+- To keep a specific version, use `foundry-media@<version>`.
+- Previews are published with the `latest` tag until the first stable version. After that, use `foundry-media@next` to get previews.
+
+### Registering the NuGet Package
+
+This requires the [.NET SDK 10+](https://dotnet.microsoft.com/download). `dnx` downloads the server the first time. After that, it checks for a new version at each start, but uses the downloaded one if nuget.org does not respond right away.
+
+```json
+{
+  "mcpServers": {
+    "foundry-media": {
+      "type": "local",
+      "command": "dnx",
+      "args": ["foundry-media", "--prerelease", "--yes", "--verbosity", "quiet"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+- `--prerelease` is required while only preview versions are available. Without it, `dnx` reports that the package is not found.
+- `--verbosity quiet` keeps `dnx` messages out of standard output, which is reserved for MCP messages.
+- To keep a specific version, use `foundry-media@<version>` and remove `--prerelease`. The two cannot be combined.
+
+### Registering an Installed Command
+
+To avoid checking for a new version each time the server starts, install the command with `npm install --global foundry-media` or `dotnet tool install --global foundry-media --prerelease`. Then set `command` to `foundry-media` and `args` to `[]`.
+
 ### Registering the AOT Binary
 
-When registering the native binary, replace `/path/to/home` below with the full path of your home directory, or use the path of the executable you published. On Windows, specify the path to the `.exe` file. The server reads settings from `~/.foundry-media/.env`.
+When registering the native binary, replace `/path/to/home` below with the full path of your home directory, or use the path of the executable you published. On Windows, specify the path to the `.exe` file.
 
 ```json
 {
@@ -57,7 +106,7 @@ When registering the native binary, replace `/path/to/home` below with the full 
 
 ### Registering the Source Project
 
-To run from source with `dotnet run`, use the following configuration. The server reads settings from `~/.foundry-media/.env`.
+To run from source with `dotnet run`, use the following configuration.
 
 ```json
 {
@@ -81,5 +130,7 @@ To use a dedicated Speech key or a different input directory, set `SPEECH_KEY` o
 Entering keys directly in user configuration may store them in plaintext. Do not share configuration files and restrict access to them. Repository-level configuration in Copilot CLI applies only in trusted Git repositories.
 
 Image generation and speech transcription can take a long time. The server's overall request timeout is 5 minutes, so configure the client timeout with extra headroom.
+
+With `npx` or `dnx`, the first start also downloads about 10 MB. If your client stops waiting before the download finishes, run `init` or the command once in a terminal so that the server is already in the cache.
 
 Copilot CLI's `copilot mcp add` supports millisecond timeouts such as `--timeout 360000`. The examples above do not include an explicit timeout setting. See the [CLI MCP configuration documentation](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) for registration methods and folder trust details.

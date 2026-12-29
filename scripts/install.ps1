@@ -8,9 +8,22 @@ $installDirectory = Join-Path $HOME ".foundry-media/bin"
 New-Item -ItemType Directory -Path $temporaryDirectory | Out-Null
 
 try {
+    # An x64 PowerShell on Windows ARM64 reports x64 for itself, so this reads the architecture of the operating system.
+    if ([Environment]::GetEnvironmentVariable("PROCESSOR_ARCHITECTURE", "Machine") -eq "ARM64") {
+        $assets = gh release view --repo $repository --json assets --jq ".assets[].name"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to read the latest release."
+        }
+
+        # Earlier releases have only the x64 archive, which Windows ARM64 can also run.
+        if ($assets -contains "foundry-media-win-arm64.zip") {
+            $archiveName = "foundry-media-win-arm64.zip"
+        }
+    }
+
     gh release download --repo $repository --pattern $archiveName --dir $temporaryDirectory
     if ($LASTEXITCODE -ne 0) {
-        throw "Failed to download the latest Windows x64 release."
+        throw "Failed to download $archiveName from the latest release."
     }
 
     New-Item -ItemType Directory -Force -Path $installDirectory | Out-Null

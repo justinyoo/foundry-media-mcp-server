@@ -6,11 +6,12 @@ A local stdio MCP server powered by Microsoft Foundry MAI image models, fal vide
 
 ## Prerequisites
 
-- [.NET SDK 11+](https://dotnet.microsoft.com/download/dotnet/11.0)
 - [Azure subscription](https://azure.microsoft.com/pricing/purchase-options/azure-account) for [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) access
 - [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/)
 - [Azure CLI](https://learn.microsoft.com/cli/azure/)
-- [GitHub CLI](https://cli.github.com/)
+- One of these, depending on [how you run the server](#2-choose-how-to-run-the-server): [Node.js 22+](https://nodejs.org/), [.NET SDK 10+](https://dotnet.microsoft.com/download), or [GitHub CLI](https://cli.github.com/)
+
+The server runs on Windows, macOS, and Linux, on x64 and ARM64. Linux needs glibc 2.34 or later, such as Ubuntu 22.04 or Debian 12.
 
 ## Quickstart
 
@@ -47,9 +48,19 @@ azd up
 
 See [Deploy fal Video Models](docs/configuration.md#deploy-fal-video-models) for details.
 
-### 2. Install the latest release
+### 2. Choose how to run the server
 
-Run the script below to install the latest release of the `foundry-media` command to `$HOME/.foundry-media/bin`.
+All three methods run the same native executable and share the settings in `~/.foundry-media/.env`, so you can switch at any time.
+
+| Method | Requires | Command |
+|---|---|---|
+| [npm package](https://www.npmjs.com/package/foundry-media) | Node.js 22+ | `npx -y foundry-media` |
+| [NuGet package](https://www.nuget.org/packages/foundry-media) | .NET SDK 10+ | `dnx foundry-media --prerelease --yes --verbosity quiet` |
+| Installed executable | GitHub CLI | `~/.foundry-media/bin/foundry-media` |
+
+`npx` and `dnx` download the server when you first run it, so you can continue with step 3. While only preview versions are available, `dnx` needs `--prerelease`.
+
+To use the installed executable, run the script below. It installs the latest release to `$HOME/.foundry-media/bin`.
 
 ```powershell
 # Windows
@@ -65,16 +76,26 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 Run initial setup from the folder that `azd` created. `init` reads the endpoints of your `azd` environment and offers them as defaults, so you can press Enter to accept each value or type a different one. Choose API key authentication (`apikey`, default) or passwordless Microsoft Entra ID authentication (`entra`). Settings are saved to `~/.foundry-media/.env`, where the server reads them. This command does not start the MCP server or call any Azure APIs.
 
-```powershell
-# Windows
+```bash
 cd foundry-media-mcp-server
-& "$HOME/.foundry-media/bin/foundry-media.exe" init
 ```
 
+Then run the command for your method:
+
 ```bash
-# macOS/Linux
-cd foundry-media-mcp-server
+# npm package
+npx -y foundry-media init
+
+# NuGet package
+dnx foundry-media --prerelease --yes init
+
+# Installed executable (macOS/Linux)
 "$HOME/.foundry-media/bin/foundry-media" init
+```
+
+```powershell
+# Installed executable (Windows)
+& "$HOME/.foundry-media/bin/foundry-media.exe" init
 ```
 
 By default, `init` also creates two folders. Put images and audio that you want to use in `~/foundry-media/input`, and find the results in `~/foundry-media/output`.
@@ -83,22 +104,29 @@ See [Configuration](docs/configuration.md) for all environment variables, Micros
 
 ### 4. Register with GitHub Copilot CLI
 
-Add the server to `~/.copilot/mcp-config.json` (or run `/mcp add`), replacing `/path/to/home` with the full path of your home directory (add `.exe` on Windows):
+Add the server to `~/.copilot/mcp-config.json` (or run `/mcp add`). For the npm package:
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/home/.foundry-media/bin/foundry-media",
-      "args": [],
+      "command": "npx",
+      "args": ["-y", "foundry-media"],
       "tools": ["*"]
     }
   }
 }
 ```
 
-See [Copilot Setup](docs/copilot-setup.md) for running from source (`dotnet run`), publishing locally, and configuring client timeouts.
+For the NuGet package, use these values instead:
+
+```json
+"command": "dnx",
+"args": ["foundry-media", "--prerelease", "--yes", "--verbosity", "quiet"],
+```
+
+See [Copilot Setup](docs/copilot-setup.md) for the installed executable, pinning a version, running from source (`dotnet run`), publishing locally, and configuring client timeouts.
 
 ## Tools
 
@@ -120,7 +148,7 @@ See [Tools and Behavior](docs/tools.md) for defaults, supported formats and limi
 ## Documentation
 
 - [Configuration](docs/configuration.md): Environment variables, `.env` resolution order, `init` behavior, and security guidance
-- [Copilot Setup](docs/copilot-setup.md): Building and publishing from source, Copilot CLI registration, and timeout configuration
+- [Copilot Setup](docs/copilot-setup.md): Copilot CLI registration for each installation method, building and publishing from source, and timeout configuration
 - [Tools and Behavior](docs/tools.md): Detailed tool specifications, file and error handling, verification status, and API references
 
 ## Contributing

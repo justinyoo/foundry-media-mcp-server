@@ -6,11 +6,12 @@ Microsoft Foundry의 MAI 이미지 모델과 fal 동영상 모델, Azure Speech�
 
 ## 사전 준비
 
-- [.NET SDK 11+](https://dotnet.microsoft.com/download/dotnet/11.0)
 - [Microsoft Foundry](https://learn.microsoft.com/azure/foundry/) 접근용 [Azure 구독](https://azure.microsoft.com/pricing/purchase-options/azure-account)
 - [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/)
 - [Azure CLI](https://learn.microsoft.com/cli/azure/)
-- [GitHub CLI](https://cli.github.com/)
+- [서버 실행 방법](#2-서버-실행-방법-선택)에 따라 [Node.js 22+](https://nodejs.org/), [.NET SDK 10+](https://dotnet.microsoft.com/download), [GitHub CLI](https://cli.github.com/) 중 하나
+
+서버는 x64와 ARM64 기반의 Windows, macOS, Linux에서 실행됩니다. Linux에서는 Ubuntu 22.04나 Debian 12처럼 glibc 2.34 이상을 포함한 배포판이 필요합니다.
 
 ## 빠른 시작
 
@@ -47,9 +48,19 @@ azd up
 
 자세한 내용은 [fal 동영상 모델 배포](docs/configuration.md#fal-동영상-모델-배포)를 참고하십시오.
 
-### 2. 최신 릴리스 설치
+### 2. 서버 실행 방법 선택
 
-아래 스크립트를 실행하여 최신 릴리스의 `foundry-media` 명령을 `$HOME/.foundry-media/bin`에 설치합니다.
+세 가지 방법 모두 같은 네이티브 실행 파일을 실행하고 `~/.foundry-media/.env`의 설정을 함께 사용하므로, 언제든지 다른 방법으로 바꿀 수 있습니다.
+
+| 방법 | 필요한 도구 | 명령 |
+|---|---|---|
+| [npm 패키지](https://www.npmjs.com/package/foundry-media) | Node.js 22+ | `npx -y foundry-media` |
+| [NuGet 패키지](https://www.nuget.org/packages/foundry-media) | .NET SDK 10+ | `dnx foundry-media --prerelease --yes --verbosity quiet` |
+| 설치한 실행 파일 | GitHub CLI | `~/.foundry-media/bin/foundry-media` |
+
+`npx`와 `dnx`는 처음 실행할 때 서버를 다운로드하므로 바로 3단계로 넘어가면 됩니다. 프리뷰 버전만 있는 동안에는 `dnx`에 `--prerelease`가 필요합니다.
+
+실행 파일을 설치해 사용하려면 아래 스크립트를 실행합니다. 최신 릴리스를 `$HOME/.foundry-media/bin`에 설치합니다.
 
 ```powershell
 # Windows
@@ -65,16 +76,26 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 
 `azd`가 만든 폴더에서 초기 설정을 진행합니다. `init`이 `azd` 환경의 엔드포인트를 읽어 기본값으로 보여 주므로, 각 값은 Enter를 눌러 그대로 쓰거나 다른 값을 입력해 바꿀 수 있습니다. API 키 인증(`apikey`, 기본값) 또는 비밀번호 없는 Microsoft Entra ID 인증(`entra`)을 선택할 수 있습니다. 설정은 `~/.foundry-media/.env`에 저장되며 서버도 이 파일을 읽습니다. 이 명령은 MCP 서버를 시작하거나 Azure API를 호출하지 않습니다.
 
-```powershell
-# Windows
+```bash
 cd foundry-media-mcp-server
-& "$HOME/.foundry-media/bin/foundry-media.exe" init
 ```
 
+그런 다음 선택한 방법에 맞는 명령을 실행합니다.
+
 ```bash
-# macOS/Linux
-cd foundry-media-mcp-server
+# npm 패키지
+npx -y foundry-media init
+
+# NuGet 패키지
+dnx foundry-media --prerelease --yes init
+
+# 설치한 실행 파일(macOS/Linux)
 "$HOME/.foundry-media/bin/foundry-media" init
+```
+
+```powershell
+# 설치한 실행 파일(Windows)
+& "$HOME/.foundry-media/bin/foundry-media.exe" init
 ```
 
 기본 설정에서는 `init`이 폴더도 두 개 만듭니다. 사용할 이미지와 오디오는 `~/foundry-media/input`에 넣고, 결과물은 `~/foundry-media/output`에서 확인하십시오.
@@ -83,22 +104,29 @@ cd foundry-media-mcp-server
 
 ### 4. GitHub Copilot CLI에 등록
 
-`~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. 아래 설정의 `/path/to/home`을 홈 디렉터리의 전체 경로로 바꾸어 입력합니다(Windows에서는 `.exe`를 붙입니다).
+`~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. npm 패키지를 사용할 때는 다음과 같이 설정합니다.
 
 ```json
 {
   "mcpServers": {
     "foundry-media": {
       "type": "local",
-      "command": "/path/to/home/.foundry-media/bin/foundry-media",
-      "args": [],
+      "command": "npx",
+      "args": ["-y", "foundry-media"],
       "tools": ["*"]
     }
   }
 }
 ```
 
-소스에서 실행(`dotnet run`), 로컬 직접 게시 및 클라이언트 타임아웃 설정은 [Copilot 설정](docs/copilot-setup.md)을 참고하십시오.
+NuGet 패키지를 사용할 때는 다음 값으로 바꿉니다.
+
+```json
+"command": "dnx",
+"args": ["foundry-media", "--prerelease", "--yes", "--verbosity", "quiet"],
+```
+
+설치한 실행 파일 등록, 버전 고정, 소스에서 실행(`dotnet run`), 로컬 직접 게시 및 클라이언트 타임아웃 설정은 [Copilot 설정](docs/copilot-setup.md)을 참고하십시오.
 
 ## 도구
 
@@ -120,7 +148,7 @@ cd foundry-media-mcp-server
 ## 문서
 
 - [구성](docs/configuration.md): 환경 변수, `.env` 탐색 순서, `init` 동작 및 보안 안내
-- [Copilot 설정](docs/copilot-setup.md): 소스에서 빌드 및 게시, Copilot CLI 등록 및 타임아웃 설정
+- [Copilot 설정](docs/copilot-setup.md): 설치 방법별 Copilot CLI 등록, 소스에서 빌드 및 게시, 타임아웃 설정
 - [도구와 동작](docs/tools.md): 도구 상세 사양, 파일 및 오류 처리, 검증 상태 및 API 참고 자료
 
 ## 기여

@@ -3,9 +3,21 @@ set -euo pipefail
 
 repository="justinyoo/foundry-media-mcp-server"
 
-case "$(uname -s):$(uname -m)" in
+platform="$(uname -s):$(uname -m)"
+# A terminal that runs under Rosetta on Apple silicon reports x86_64.
+if [[ "$platform" == Darwin:x86_64 && "$(sysctl -n hw.optional.arm64 2> /dev/null || true)" == 1 ]]; then
+    platform="Darwin:arm64"
+fi
+
+case "$platform" in
     Linux:x86_64|Linux:amd64)
         archive_name="foundry-media-linux-x64.tar.gz"
+        ;;
+    Linux:aarch64|Linux:arm64)
+        archive_name="foundry-media-linux-arm64.tar.gz"
+        ;;
+    Darwin:x86_64)
+        archive_name="foundry-media-osx-x64.tar.gz"
         ;;
     Darwin:arm64|Darwin:aarch64)
         archive_name="foundry-media-osx-arm64.tar.gz"

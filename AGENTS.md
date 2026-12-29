@@ -22,7 +22,14 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
 | `src/FoundryMediaMcp/FileStore.cs` | Input path restrictions and output file saving |
 | `src/FoundryMediaMcp/JsonModels.cs` | JSON models and source-generation context (`ToolJsonContext`) |
+| `src/FoundryMediaMcp/README.md`, `src/FoundryMediaMcp/.mcp/server.json` | README for nuget.org, and MCP server manifest for the NuGet package and the MCP Registry |
+| `npm/foundry-media/` | npm package: launcher, platform list, and README for npmjs.com |
+| `npm/scripts/`, `npm/tests/` | npm packaging and publishing scripts, and their tests |
+| `scripts/` | Install scripts that download the latest GitHub release |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |
+| `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages |
+| `.github/workflows/` | `_build-and-verify.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
+| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes and update `CHANGELOG.md` after a release, and their tests |
 | `Directory.Build.props` | Shared MSBuild properties |
 | `Directory.Packages.props` | Central package version management |
 | `global.json` | .NET SDK version and test runner (Microsoft.Testing.Platform) configuration |
@@ -35,6 +42,9 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 - Manage package versions exclusively in `Directory.Packages.props`. Do not specify `Version` on `PackageReference` items in `.csproj` files.
 - Float package versions by major version (for example, `11.*`, `4.*`). Rebuild and run the full test suite whenever bumping a major version.
 - When adding a new project, also register it in `FoundryMediaMcp.slnx`.
+- Keep the supported platforms the same in `FoundryMediaMcp.csproj` (`ToolPackageRuntimeIdentifiers`), `npm/foundry-media/platforms.json`, the workflows, and the install scripts.
+- Trusted publishing on nuget.org and npmjs.com depends on the workflow file name `release.yml` and the environment name `release`. Discuss with the user before renaming them.
+- The MCP Registry identifies the server by `name` in `.mcp/server.json`. Keep `mcpName` in `npm/foundry-media/package.json` and the `mcp-name` comment in `src/FoundryMediaMcp/README.md` the same.
 
 ## 3. Building and Testing
 
@@ -49,11 +59,13 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Tests use only a local mock server. Never pass real Azure credentials to test processes.
 - Real Foundry or Speech API calls incur charges; do not invoke them without explicit user approval.
 - Pass `TestContext.Current.CancellationToken` to async APIs in tests (`xUnit1051`).
+- When changing files under `npm/` or `.github/scripts/`, run `node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"`. See `CONTRIBUTING.md` for creating and testing the packages locally.
+- Never publish to nuget.org, npmjs.com, or the MCP Registry, and never push a tag, without explicit user approval. Pushing a tag starts a release.
 - When adding new behavior or fixing a bug, add tests that verify the behavior.
 
 ## 4. MCP and Native AOT Constraints
 
-- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error.
+- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error. This also applies to the npm launcher.
 - Native AOT publishing must remain supported. Do not introduce reflection-based JSON serialization, dynamic code generation, or runtime assembly loading.
 - Register new JSON models in `ToolJsonContext` in `JsonModels.cs`.
 - Do not suppress trimming or AOT warnings (`IL2xxx`, `IL3xxx`); fix the underlying cause.
@@ -75,7 +87,8 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Write comments only where intent needs explanation.
 - Avoid unrelated refactoring or creating unnecessary files.
 - Write documentation in English (`README.md` for quickstart and `docs/` for detailed reference), keeping commands, paths, and identifiers verbatim. Maintain Korean localizations under `localizations/ko/`.
-- When behavior, commands, or settings change, update `README.md`, `docs/`, and `localizations/ko/` in the same commit.
+- When behavior, commands, or settings change, update `README.md`, `docs/`, and `localizations/ko/` in the same commit. If the change affects installation or MCP configuration, also update the two package READMEs.
+- Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections, because the release workflow creates them and pushes them to `main`.
 
 ## 7. Commit Rules
 

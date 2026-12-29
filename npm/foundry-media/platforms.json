@@ -1,0 +1,8 @@
+[
+  { "rid": "win-x64", "package": "@justinyoo/foundry-media-win32-x64", "os": "win32", "cpu": "x64", "executable": "foundry-media.exe" },
+  { "rid": "win-arm64", "package": "@justinyoo/foundry-media-win32-arm64", "os": "win32", "cpu": "arm64", "executable": "foundry-media.exe" },
+  { "rid": "osx-x64", "package": "@justinyoo/foundry-media-darwin-x64", "os": "darwin", "cpu": "x64", "executable": "foundry-media" },
+  { "rid": "osx-arm64", "package": "@justinyoo/foundry-media-darwin-arm64", "os": "darwin", "cpu": "arm64", "executable": "foundry-media" },
+  { "rid": "linux-x64", "package": "@justinyoo/foundry-media-linux-x64", "os": "linux", "cpu": "x64", "libc": "glibc", "executable": "foundry-media" },
+  { "rid": "linux-arm64", "package": "@justinyoo/foundry-media-linux-arm64", "os": "linux", "cpu": "arm64", "libc": "glibc", "executable": "foundry-media" }
+]
