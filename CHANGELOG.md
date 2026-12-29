@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.0.0-preview.20261229-01 (2026-12-29)
+
 ### Added
 
 - Published the server to nuget.org and npmjs.com as `foundry-media`, so that `dnx foundry-media --prerelease --yes` and `npx -y foundry-media` run it without a separate installation. Both packages contain the Native AOT executable and read the same settings as the installed one.
@@ -15,6 +17,12 @@
 - Release notes list every commit since the previous release, including commits without a pull request, and each release adds its section to `CHANGELOG.md` on `main`.
 - `scripts/install.ps1` installs the ARM64 executable instead of the x64 one on Windows ARM64.
 - The Windows executable no longer contains the path of the build folder.
+
+### All Changes
+
+- feat: publish NuGet and npm packages for six platforms ([#16](https://github.com/justinyoo/foundry-media-mcp-server/pull/16))
+
+[Compare the code](https://github.com/justinyoo/foundry-media-mcp-server/compare/v1.0.0-preview.20261228-01...v1.0.0-preview.20261229-01)
 
 ## v1.0.0-preview.20261228-01 (2026-12-28)
 
