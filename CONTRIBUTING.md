@@ -38,7 +38,7 @@ node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
 
 ## Agent Skills
 
-Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. When you change a skill, increase `version` in its frontmatter.
+Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. Do not change `version` in the frontmatter, because the release workflow sets it to the version of the latest release.
 
 The tests compare tool names, settings, error messages, and links with the server and the documentation. [Vally](https://microsoft.github.io/vally/) checks the format of the skills and evaluations:
 
@@ -142,7 +142,7 @@ Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-previe
 4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
 5. Register both packages in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.justinyoo/foundry-media-mcp-server`. This waits until nuget.org has validated the new version, and does not hold up the steps below.
 6. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
-7. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
+7. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, set the version of the skills, and push both changes directly to `main`.
 
 The release notes and the new section in `CHANGELOG.md` list every commit since the previous release, including commits that were pushed without a pull request. If an earlier tag did not result in a release, its changes are included in the next one.
 

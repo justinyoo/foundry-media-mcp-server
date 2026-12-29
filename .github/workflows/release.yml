@@ -252,7 +252,7 @@ jobs:
           gh release edit "$RELEASE_TAG" "${publish_options[@]}"
 
   update-changelog:
-    name: Update changelog on main
+    name: Update changelog and skills on main
     needs: github-release
     # Without this condition, the job is skipped together with the publish jobs for tags with build metadata.
     if: ${{ !failure() && !cancelled() && needs.github-release.result == 'success' }}
@@ -274,16 +274,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: node .github/scripts/update-changelog.mjs "$RELEASE_TAG"
+      - name: Update skill versions
+        run: node .github/scripts/update-skill-versions.mjs
       - name: Commit and push to main
         shell: bash
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          if git diff --quiet -- CHANGELOG.md; then
-            echo "CHANGELOG.md already has a section for $RELEASE_TAG."
+          if git diff --quiet -- CHANGELOG.md skills; then
+            echo "CHANGELOG.md and the skills are already up to date for $RELEASE_TAG."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "docs: update changelog for $RELEASE_TAG" -- CHANGELOG.md
+          git commit -m "docs: update changelog and skill versions for $RELEASE_TAG" -- CHANGELOG.md skills
           git push origin HEAD:main

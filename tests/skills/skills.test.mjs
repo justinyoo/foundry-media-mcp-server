@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { getLatestVersion } from "../../.github/scripts/update-skill-versions.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const repositoryUrl = "https://github.com/justinyoo/foundry-media-mcp-server/blob/main/";
@@ -34,8 +35,9 @@ const anchors = (text) =>
   [...text.matchAll(/^#{1,6} (.+)$/gm)].map(([, heading]) =>
     heading.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replaceAll(" ", "-"));
 
-test("skills have portable frontmatter that matches their folder", () => {
+test("skills have portable frontmatter that matches their folder and the latest release", () => {
   assert.ok(skills.length > 0);
+  const latestVersion = getLatestVersion(read("CHANGELOG.md"));
   for (const { name, text } of skills) {
     const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? "";
     const keys = [...frontmatter.matchAll(/^([a-z-]+):/gm)].map(([, key]) => key);
@@ -43,7 +45,7 @@ test("skills have portable frontmatter that matches their folder", () => {
 
     assert.deepEqual(keys, ["name", "description", "metadata"], name);
     assert.match(frontmatter, new RegExp(`^name: ${name}$`, "m"));
-    assert.match(frontmatter, /^ {2}version: "\d+\.\d+\.\d+"$/m, name);
+    assert.equal(/^ {2}version: "(.+)"$/m.exec(frontmatter)?.[1], latestVersion, name);
     assert.ok(description?.length > 0 && description.length <= 1024, `${name}: ${description?.length} characters`);
   }
 });
