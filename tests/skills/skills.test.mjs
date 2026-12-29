@@ -89,13 +89,15 @@ test("setup skill gives the same commands as the documentation", () => {
 
 test("setup skill installs after approval and does not print keys", () => {
   const { text } = skills.find(({ name }) => name === "foundry-media-setup");
-  assert.match(text, /run them only after the user\s+agrees/);
+  assert.match(text, /A request such as "install the server" is not that approval/);
+  assert.match(text, /After the user agrees, run exactly those commands/);
   assert.match(text, /Never add `--json` or `--show-secrets`/);
 });
 
 test("skills keep the rules on billing and API keys at the top", () => {
   const callout = (name) => /\n---\n\n((?:>.*\n)+)/.exec(skills.find((skill) => skill.name === name).text)[1].replace(/\n> ?/g, " ");
   assert.match(callout("foundry-media-generate"), /only for clips that the user approved, and never repeat it automatically/);
+  assert.match(callout("foundry-media-generate"), /A request such as "make a video" is not that approval/);
   assert.match(callout("foundry-media-setup"), /Never ask for an API key in the conversation/);
 });
 

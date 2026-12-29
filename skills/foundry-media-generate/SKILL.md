@@ -17,6 +17,9 @@ metadata:
 > Every `generate_video` call starts a new billable job and sends the prompt and image to fal,
 > outside Microsoft. Call it only for clips that the user approved, and never repeat it
 > automatically, because a call that failed may still have started a job.
+>
+> A request such as "make a video" is not that approval. Show the list of clips first, and end your
+> turn.
 
 # Create Images, Videos, and Speech with Foundry Media
 
@@ -58,7 +61,8 @@ Image and speech calls are billed too. Agree on the number before you make many 
 3. **Get approval for the full list of clips.** Show one table with the prompt, first frame, model,
    length, resolution, aspect ratio, and sound of every clip. State that each row is a separate
    billable job, and that prompts and images are sent to fal, outside Microsoft. The tools do not
-   return prices, so do not guess them.
+   return prices, so do not guess them. Then end your turn and wait for the answer, even if tools are
+   approved automatically or you cannot ask a question.
 4. **Start each approved clip once**, exactly as shown. A new clip, a changed setting, or another
    attempt needs new approval. Start the clips one at a time, because deployments often allow only
    a few requests per minute.

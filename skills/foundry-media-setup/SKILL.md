@@ -17,6 +17,9 @@ metadata:
 > [!IMPORTANT]
 > Never ask for an API key in the conversation, and never read or print `~/.foundry-media/.env`.
 > The user enters keys only in `foundry-media init`, in their own terminal.
+>
+> Do not install or register anything until the user has seen the exact commands and agreed to them.
+> A request such as "install the server" is not that approval.
 
 # Set Up Foundry Media and Fix Access Problems
 
@@ -78,8 +81,12 @@ curl -fsSL https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-server/
 If no requirement is met, let the user choose what to install. Do not install Node.js, the .NET SDK, or
 GitHub CLI on your own.
 
-**3. Get approval.** Show the exact install and registration commands, and run them only after the user
-agrees. They change the user's computer and MCP configuration.
+**3. Show the commands, and stop.** List the exact install and registration commands, ask whether to run
+them, and end your turn. They change the user's computer and MCP configuration, and the user has not seen
+them yet. Stop here even if tools are approved automatically or you cannot ask a question.
+
+After the user agrees, run exactly those commands. If one fails or you prefer another one, explain why,
+and ask again before you run anything different.
 
 **4. Register the server.** In GitHub Copilot CLI, put the server command after `--`. For example:
 
