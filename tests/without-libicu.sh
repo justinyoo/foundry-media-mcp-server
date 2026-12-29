@@ -21,7 +21,7 @@ fi
 cat > "$temporary_directory/server" <<EOF
 #!/usr/bin/env bash
 mapfile -t names < <(compgen -e)
-exec docker run --rm -i --network host --user "\$(id -u):\$(id -g)" "\${names[@]/#/--env=}" \\
+exec docker run --rm -i --init --network host --user "\$(id -u):\$(id -g)" "\${names[@]/#/--env=}" \\
     -v "\${TMPDIR:-/tmp}:\${TMPDIR:-/tmp}" -v "$executable:$executable:ro" "$image" "$executable" "\$@"
 EOF
 chmod +x "$temporary_directory/server"
