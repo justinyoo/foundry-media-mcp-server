@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.0.0-preview.20261230-01 (2026-12-30)
+
 ### Added
 
 - Added two optional Agent Skills. `foundry-media-generate` guides an AI agent through image, video, and speech tasks that need several tools, and asks for approval before billable video jobs. `foundry-media-setup` installs and registers the server after approval, and helps with settings, folders, access errors, and fal model deployments. See [Agent Skills](docs/skills.md).
@@ -10,6 +12,15 @@
 
 - The server no longer needs `libicu` on Linux. Without it, the process ended on the first tool call, before it sent a request. File sizes in tool messages now have the same format on every computer, such as `1,234 bytes`, regardless of the regional settings.
 - The server no longer ends on the first HTTPS request on Linux without OpenSSL (`libssl`), which images such as `node:24-bookworm-slim` do not include. Tools now return an error that names the packages to install. The documentation lists OpenSSL as a requirement for Linux.
+
+### All Changes
+
+- docs(skills): polish the skills and sync their version with releases ([#24](https://github.com/justinyoo/foundry-media-mcp-server/pull/24))
+- feat(skills): add workflow skills for media tasks and setup ([#18](https://github.com/justinyoo/foundry-media-mcp-server/pull/18))
+- docs: add README badges and GitHub Sponsors funding file ([#17](https://github.com/justinyoo/foundry-media-mcp-server/pull/17))
+- docs: update changelog for v1.0.0-preview.20261229-01 ([`374dccc`](https://github.com/justinyoo/foundry-media-mcp-server/commit/374dccc))
+
+[Compare the code](https://github.com/justinyoo/foundry-media-mcp-server/compare/v1.0.0-preview.20261229-01...v1.0.0-preview.20261230-01)
 
 ## v1.0.0-preview.20261229-01 (2026-12-29)
 
