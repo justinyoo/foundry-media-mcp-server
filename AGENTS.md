@@ -26,8 +26,10 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `npm/foundry-media/` | npm package: launcher, platform list, and README for npmjs.com |
 | `npm/scripts/`, `npm/tests/` | npm packaging and publishing scripts, and their tests |
 | `scripts/` | Install scripts that download the latest GitHub release |
+| `skills/` | Optional Agent Skills: `SKILL.md`, README, and evaluation for each skill |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |
 | `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages |
+| `tests/skills/`, `.github/tools/vally/` | Tests for the skills, and the pinned version of Vally that checks their format |
 | `.github/workflows/` | `_build-and-verify.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
 | `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes and update `CHANGELOG.md` after a release, and their tests |
 | `Directory.Build.props` | Shared MSBuild properties |
@@ -60,6 +62,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Real Foundry or Speech API calls incur charges; do not invoke them without explicit user approval.
 - Pass `TestContext.Current.CancellationToken` to async APIs in tests (`xUnit1051`).
 - When changing files under `npm/` or `.github/scripts/`, run `node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"`. See `CONTRIBUTING.md` for creating and testing the packages locally.
+- When changing files under `skills/`, or tools, settings, or error messages that a skill mentions, run `node --test "tests/skills/*.test.mjs"` and the Vally checks in `CONTRIBUTING.md`. Do not run the evaluations without explicit user approval, because they use an AI model.
 - Never publish to nuget.org, npmjs.com, or the MCP Registry, and never push a tag, without explicit user approval. Pushing a tag starts a release.
 - When adding new behavior or fixing a bug, add tests that verify the behavior.
 
@@ -69,7 +72,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Native AOT publishing must remain supported. Do not introduce reflection-based JSON serialization, dynamic code generation, or runtime assembly loading.
 - Register new JSON models in `ToolJsonContext` in `JsonModels.cs`.
 - Do not suppress trimming or AOT warnings (`IL2xxx`, `IL3xxx`); fix the underlying cause.
-- When adding or modifying tools, keep the `McpServerTool` attribute's name and `ReadOnly`, `Destructive`, and `OpenWorld` hints aligned with actual behavior, and update the tool list in `README.md`, `docs/tools.md`, and `localizations/ko/`.
+- When adding or modifying tools, keep the `McpServerTool` attribute's name and `ReadOnly`, `Destructive`, and `OpenWorld` hints aligned with actual behavior, and update the tool list in `README.md`, `docs/tools.md`, `localizations/ko/`, and the skills that use the tool.
 - For changes that affect AOT, also test against the executable published for the target runtime. See `docs/copilot-setup.md` and `CONTRIBUTING.md` for publish commands.
 
 ## 5. Security and File Handling
