@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <PublishAot>true</PublishAot>
+    <!-- Otherwise .NET ends the process on Linux without libicu, even when it only creates an HTTP client. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
     <AssemblyName Condition="('$(_IsPublishing)' == 'true' or '$(_IsPacking)' == 'true') and '$(PublishAot)' == 'true'">foundry-media</AssemblyName>
   </PropertyGroup>
 

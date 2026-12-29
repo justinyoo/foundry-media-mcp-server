@@ -26,6 +26,8 @@ Do not pass real Azure credentials to test processes. Calling live Foundry or Sp
 
 To run integration tests against a published Native AOT executable, set `FOUNDRY_MEDIA_TEST_EXECUTABLE` to the absolute path of the executable and run the tests.
 
+The server must also work on Linux without `libicu`, which most development computers and the CI runners have. On Linux with Docker, `bash tests/without-libicu.sh <executable>` runs the same tests with the published executable in a container without it.
+
 On macOS, set `TMPDIR` to its physical path (under `/private/var`) before you run the tests. The default path contains a symbolic link, which makes tests that compare paths fail.
 
 The npm launcher, the packaging scripts, and the release scripts need [Node.js](https://nodejs.org/) 22 or later and have their own tests:

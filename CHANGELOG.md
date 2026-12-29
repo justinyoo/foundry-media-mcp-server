@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- The server no longer needs `libicu` on Linux. Without it, the process ended on the first tool call, before it sent a request. File sizes in tool messages now have the same format on every computer, such as `1,234 bytes`, regardless of the regional settings.
+
 ## v1.0.0-preview.20261229-01 (2026-12-29)
 
 ### Added

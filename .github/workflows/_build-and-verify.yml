@@ -85,6 +85,9 @@ jobs:
         run: |
           $env:FOUNDRY_MEDIA_TEST_EXECUTABLE = Join-Path $env:GITHUB_WORKSPACE 'artifacts/publish/${{ matrix.rid }}/${{ matrix.executable }}'
           dotnet test --solution FoundryMediaMcp.slnx --no-restore --no-build
+      - name: Test Native AOT executable without libicu
+        if: runner.os == 'Linux'
+        run: bash tests/without-libicu.sh artifacts/publish/${{ matrix.rid }}/${{ matrix.executable }}
       - name: Package Native AOT output
         shell: pwsh
         run: |
