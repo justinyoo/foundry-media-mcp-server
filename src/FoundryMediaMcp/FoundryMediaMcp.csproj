@@ -5,6 +5,8 @@
     <PublishAot>true</PublishAot>
     <!-- Otherwise .NET ends the process on Linux without libicu, even when it only creates an HTTP client. -->
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- With Xcode 15 and 16, .NET uses the deprecated linker, which can fail with "unaligned pointer(s)" on x64. ARM64 is not affected. -->
+    <UseLdClassicXCodeLinker Condition="'$(RuntimeIdentifier)' == 'osx-x64'">false</UseLdClassicXCodeLinker>
     <AssemblyName Condition="('$(_IsPublishing)' == 'true' or '$(_IsPacking)' == 'true') and '$(PublishAot)' == 'true'">foundry-media</AssemblyName>
   </PropertyGroup>
 
