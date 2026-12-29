@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -583,6 +585,77 @@ public sealed class McpIntegrationTests
             var stderr = await client.StopAsync();
             Assert.DoesNotContain("raw-az-secret-stderr", stderr);
             Assert.DoesNotContain("raw-azd-secret-stderr", stderr);
+        }
+    }
+
+    [Fact]
+    public async Task MissingOpenSslIsReportedWithoutEndingTheServer()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), ".NET uses OpenSSL for HTTPS only on Linux.");
+
+        using var temp = new TestDirectory();
+        var output = temp.CreateDirectory("output");
+        // Linux finds these empty files before the installed libraries, and .NET cannot load them.
+        var libraries = temp.CreateDirectory("libraries");
+        foreach (var version in new[] { "3", "1.1", "4" })
+        {
+            File.WriteAllBytes(Path.Combine(libraries, $"libssl.so.{version}"), []);
+        }
+
+        // The process would end after the connection is open, so this accepts connections but never answers.
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var https = $"https://{listener.LocalEndpoint}/";
+        const string jobs = "/providers/falai/v1/minimax/h3-max/requests/";
+        MockAzureServer? server = null;
+        await using var mock = server = new MockAzureServer(request => request.Path switch
+        {
+            $"{jobs}https" => MockResponse.Json($$$"""{"video":{"url":"{{{https}}}asset"}}"""),
+            $"{jobs}redirect" => MockResponse.Json($$$"""{"video":{"url":"{{{server!.Endpoint}}}redirect"}}"""),
+            "/redirect" => MockResponse.Json("{}", 302, new Dictionary<string, string> { ["Location"] = $"{https}asset" }),
+            _ => MockResponse.Json("""{"request_id":"job","status":"COMPLETED"}""")
+        });
+
+        await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["LD_LIBRARY_PATH"] = libraries,
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["FOUNDRY_API_KEY"] = FakeKey,
+            ["SPEECH_ENDPOINT"] = https,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output
+        }))
+        {
+            AssertMissingOpenSsl(await client.CallToolAsync("list_voices", new { }));
+            Assert.Empty(mock.Requests);
+
+            AssertMissingOpenSsl(await client.CallToolAsync("download_video", new { jobId = "minimax-h3-max:https" }));
+            AssertMissingOpenSsl(await client.CallToolAsync("download_video", new { jobId = "minimax-h3-max:redirect" }));
+            Assert.Equal("/redirect", mock.Requests.Last().Path);
+        }
+
+        mock.Requests.Clear();
+        await using (var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["LD_LIBRARY_PATH"] = libraries,
+            ["FOUNDRY_AUTH_MODE"] = "entra",
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = output,
+            ["HTTPS_PROXY"] = mock.Endpoint,
+            ["AZURE_TENANT_ID"] = "00000000-0000-0000-0000-000000000000",
+            ["AZURE_CLIENT_ID"] = "00000000-0000-0000-0000-000000000000",
+            ["AZURE_CLIENT_SECRET"] = "fake-secret"
+        }))
+        {
+            AssertMissingOpenSsl(await client.CallToolAsync("generate_image", new { prompt = "entra" }));
+            Assert.Empty(mock.Requests);
+        }
+
+        Assert.False(listener.Pending());
+
+        static void AssertMissingOpenSsl(JsonElement result)
+        {
+            Assert.True(IsError(result));
+            Assert.Contains("libssl could not be loaded", Text(result));
         }
     }
 

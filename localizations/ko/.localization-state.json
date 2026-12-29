@@ -3,8 +3,8 @@
   "files": {
     "README.md": {
       "source_commit": null,
-      "source_sha256": "cf62b79a15f5c49bdde3db402fe7873435175184b74019ab1ba8cc8a6d2e7739",
-      "localized_sha256": "57de845fceec98610f42aac91c24df1e53a3d9afba32785122b0ea0949e837a3"
+      "source_sha256": "f6ea238ed8f890d6f6eaf53974f1a552c948018a1ce1b74a22cc0c009841e0a8",
+      "localized_sha256": "76b2648d5c4209699e476e8206d63598ff4a03d1404eb98baf3bf7744c737f0a"
     },
     "docs/configuration.md": {
       "source_commit": null,

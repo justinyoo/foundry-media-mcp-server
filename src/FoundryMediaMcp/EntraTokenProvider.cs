@@ -129,6 +129,12 @@ internal sealed class AzureEntraTokenProvider : IEntraTokenProvider, IDisposable
     internal static TokenCredential CreateDefaultCredential(FoundrySettings settings)
     {
         var tenantId = settings.GetAzureTenantId();
+        // EnvironmentCredential sends its own HTTPS requests if a client ID is set. The others run a separate command.
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AZURE_CLIENT_ID")))
+        {
+            OpenSsl.EnsureAvailable();
+        }
+
         return new ChainedTokenCredential(
             new EnvironmentCredential(),
             new AzureCliCredential(new AzureCliCredentialOptions { TenantId = tenantId }),

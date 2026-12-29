@@ -19,7 +19,7 @@ Microsoft Foundry의 MAI 이미지 모델과 fal 동영상 모델, Azure Speech�
 - [Azure CLI](https://learn.microsoft.com/cli/azure/)
 - [서버 실행 방법](#2-서버-실행-방법-선택)에 따라 [Node.js 22+](https://nodejs.org/), [.NET SDK 10+](https://dotnet.microsoft.com/download), [GitHub CLI](https://cli.github.com/) 중 하나
 
-서버는 x64와 ARM64 기반의 Windows, macOS, Linux에서 실행됩니다. Linux에서는 Ubuntu 22.04나 Debian 12처럼 glibc 2.34 이상을 포함한 배포판이 필요합니다.
+서버는 x64와 ARM64 기반의 Windows, macOS, Linux에서 실행됩니다. Linux에서는 Ubuntu 22.04나 Debian 12처럼 glibc 2.34 이상을 포함한 배포판과 OpenSSL이 필요합니다. `node:24-bookworm-slim`처럼 작은 컨테이너 이미지에는 OpenSSL과 CA 인증서가 없으므로 `openssl`과 `ca-certificates` 패키지를 설치하십시오.
 
 ## 빠른 시작
 
