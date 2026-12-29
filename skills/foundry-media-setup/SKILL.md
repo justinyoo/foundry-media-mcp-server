@@ -132,7 +132,7 @@ default) or `FOUNDRY_MEDIA_OUTPUT_DIR` (`~/foundry-media/output` by default).
 | `VIDEO_KEY (required with VIDEO_ENDPOINT)` | In `apikey` mode, a separate video resource needs its own key, because `FOUNDRY_API_KEY` is never sent to another resource. The user enters it in `init`. |
 | `Microsoft Entra ID authentication failed.` | In `entra` mode, nobody is signed in. The user runs `az login` or `azd auth login`, and sets `AZURE_TENANT_ID` if they use several tenants. |
 | `Check Microsoft Entra ID sign-in, Azure RBAC roles, and custom subdomain endpoint.` | The account has no access. Check the [roles](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/configuration.md#rbac-prerequisites) on the resource that was called. Video needs only **Foundry User**. New roles can take a few minutes to work. |
-| `SPEECH_ENDPOINT must be` | `entra` mode needs a custom subdomain, such as `https://<resource>.cognitiveservices.azure.com`. `SPEECH_REGION` or a regional endpoint is not enough. |
+| `SPEECH_ENDPOINT must be` | `entra` mode needs a custom subdomain, such as `https://<resource>.cognitiveservices.azure.com`. `SPEECH_REGION` or a regional endpoint is not enough. An existing resource can [get a custom subdomain](https://learn.microsoft.com/azure/ai-services/cognitive-services-custom-subdomains) in the Azure portal, so do not recreate it. The name cannot be changed later. |
 | `Check the endpoint and deployment name.` | The endpoint or deployment name does not match the resource. For video, see [Video Models](#video-models). |
 | `Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.` | See [Folders](#folders). |
 
