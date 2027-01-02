@@ -346,6 +346,15 @@ public sealed class McpIntegrationTests
     }
 
     [Fact]
+    public async Task VersionIsPrintedWithoutStartingTheServer()
+    {
+        var (exitCode, output) = await McpTestClient.RunAsync("--version");
+
+        Assert.Equal(0, exitCode);
+        Assert.Matches(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?\r?\n$", output);
+    }
+
+    [Fact]
     public async Task SlowRequestReportsProgressUntilTheResult()
     {
         using var temp = new TestDirectory();

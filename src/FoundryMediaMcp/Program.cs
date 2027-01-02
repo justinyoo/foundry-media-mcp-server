@@ -1,3 +1,4 @@
+using System.Reflection;
 using FoundryMediaMcp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -6,6 +7,14 @@ using Microsoft.Extensions.Logging;
 if (args.Length > 0 && args[0] == "init")
 {
     Environment.ExitCode = InitCommand.Run(args[1..], new TerminalInitConsole(), readAzd: AzdEnvironment.Read);
+    return;
+}
+
+if (args is ["--version"])
+{
+    // The SDK appends the commit as build metadata, which is not part of the package version.
+    Console.WriteLine(typeof(FoundrySettings).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0]);
     return;
 }
 

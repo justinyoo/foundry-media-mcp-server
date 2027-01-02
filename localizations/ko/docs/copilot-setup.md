@@ -85,7 +85,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 ### 설치한 명령 등록
 
-서버를 시작할 때마다 새 버전을 확인하지 않게 하려면 `npm install --global foundry-media` 또는 `dotnet tool install --global foundry-media --prerelease`로 명령을 설치합니다. 그런 다음 `command`를 `foundry-media`로, `args`를 `[]`로 설정합니다.
+서버를 시작할 때마다 새 버전을 확인하지 않게 하려면 `npm install --global foundry-media` 또는 `dotnet tool install --global foundry-media --prerelease`로 명령을 설치합니다. 그런 다음 `command`를 `foundry-media`로, `args`를 `[]`로 설정합니다. 설치된 버전은 `foundry-media --version`으로 확인합니다.
 
 ### AOT 바이너리 등록
 

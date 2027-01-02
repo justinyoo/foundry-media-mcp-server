@@ -69,7 +69,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 
 ## 4. MCP and Native AOT Constraints
 
-- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error. This also applies to the npm launcher.
+- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error. This also applies to the npm launcher. Only commands that exit without starting the server, such as `init` and `--version`, may write to it.
 - Native AOT publishing must remain supported. Do not introduce reflection-based JSON serialization, dynamic code generation, or runtime assembly loading.
 - Register new JSON models in `ToolJsonContext` in `JsonModels.cs`.
 - Do not suppress trimming or AOT warnings (`IL2xxx`, `IL3xxx`); fix the underlying cause.

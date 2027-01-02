@@ -85,7 +85,7 @@ This requires the [.NET SDK 10+](https://dotnet.microsoft.com/download). `dnx` d
 
 ### Registering an Installed Command
 
-To avoid checking for a new version each time the server starts, install the command with `npm install --global foundry-media` or `dotnet tool install --global foundry-media --prerelease`. Then set `command` to `foundry-media` and `args` to `[]`.
+To avoid checking for a new version each time the server starts, install the command with `npm install --global foundry-media` or `dotnet tool install --global foundry-media --prerelease`. Then set `command` to `foundry-media` and `args` to `[]`. Run `foundry-media --version` to see which version is installed.
 
 ### Registering the AOT Binary
 

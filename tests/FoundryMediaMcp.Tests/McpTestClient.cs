@@ -64,6 +64,25 @@ internal sealed class McpTestClient : IAsyncDisposable
         }
     }
 
+    /// <summary>Starts the server under test with arguments instead of as an MCP server, and returns what it wrote.</summary>
+    public static async Task<(int ExitCode, string Output)> RunAsync(params string[] arguments)
+    {
+        var start = CreateStartInfo();
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Failed to start the server.");
+        process.StandardInput.Close();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var error = process.StandardError.ReadToEndAsync(timeout.Token);
+        var output = await process.StandardOutput.ReadToEndAsync(timeout.Token);
+        await process.WaitForExitAsync(timeout.Token);
+        Assert.Empty(await error);
+        return (process.ExitCode, output);
+    }
+
     private static ProcessStartInfo CreateStartInfo()
     {
         var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_TEST_EXECUTABLE");
