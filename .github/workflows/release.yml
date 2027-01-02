@@ -266,6 +266,13 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      - name: Wait for nuget.org
+        shell: bash
+        run: |
+          # This comes before the checkout, so that changes to main during the wait do not block the push.
+          # The plugin starts exactly this version with dnx. nuget.org validates it for several minutes before it is available.
+          curl --fail --silent --show-error --output /dev/null --retry 80 --retry-delay 30 --retry-all-errors \
+            "https://api.nuget.org/v3-flatcontainer/foundry-media/${VERSION,,}/readme"
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -273,12 +280,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Wait for nuget.org
-        shell: bash
-        run: |
-          # The plugin starts exactly this version with dnx. nuget.org validates it for several minutes before it is available.
-          curl --fail --silent --show-error --output /dev/null --retry 80 --retry-delay 30 --retry-all-errors \
-            "https://api.nuget.org/v3-flatcontainer/foundry-media/${VERSION,,}/readme"
       - name: Sync versions
         run: |
           node .github/scripts/sync-skill-versions.mjs "$VERSION"
