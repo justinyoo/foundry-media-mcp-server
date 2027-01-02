@@ -54,7 +54,7 @@
 
 ## 검증 상태
 
-CI는 x64와 ARM64 기반의 Windows, macOS, Linux에서 Native AOT 실행 파일로 API 키 및 Microsoft Entra ID 모드의 모의 MCP 통합 테스트를 실행합니다. NuGet 패키지, npm 패키지, 설치 스크립트로 설치한 서버에서도 같은 테스트를 반복합니다.
+CI는 x64와 ARM64 기반의 Windows, macOS, Linux에서 Native AOT 실행 파일로 API 키 및 Microsoft Entra ID 모드의 모의 MCP 통합 테스트를 실행합니다. NuGet 패키지, npm 패키지, 설치 스크립트로 설치한 서버에서도 같은 테스트를 반복합니다. 같은 플랫폼에서 GitHub Copilot CLI에 [플러그인](plugin.md)을 설치해 세션에 도구와 스킬이 나타나는지도 확인합니다. 이 검사는 실제 모델 없이 실행합니다.
 
 fal REST API는 2026-12-27에 `eastus2`의 실제 배포에서 MiniMax H3 Max Turbo, LTX 2.5 Fast, Kling v3 Pro로 확인했습니다. 작업 생성, 상태 조회, 결과 조회, MP4 다운로드가 API 키(`api-key` 헤더)와 Microsoft Entra ID에서 모두 동작했습니다. 2026-12-28에는 `azd` 템플릿으로 만든 리소스에서 동영상 도구 자체를 `entra` 모드로 실행해, MiniMax H3 Max Turbo로 텍스트에서, Kling v3 Pro로 이미지에서 동영상을 만들었습니다. LTX 2.5 Pro와 MiniMax H3 Max는 호출하지 않았고, 동영상 도구를 API 키로 실행하지는 않았습니다. 이 프리뷰 모델의 Microsoft 문서에는 Microsoft Entra ID 예제만 있으므로 API 키 지원은 바뀔 수 있습니다.
 
