@@ -1,0 +1,27 @@
+{
+  "name": "foundry-media",
+  "description": "Generate images, videos, and speech, and transcribe audio with Microsoft Foundry and Azure Speech. Includes the MCP server and skills for media tasks and setup.",
+  "version": "1.0.0-preview.20261230-01",
+  "author": {
+    "name": "Justin Yoo",
+    "url": "https://github.com/justinyoo"
+  },
+  "homepage": "https://github.com/justinyoo/foundry-media-mcp-server#readme",
+  "repository": "https://github.com/justinyoo/foundry-media-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "agent-skills",
+    "microsoft-foundry",
+    "azure-speech",
+    "image-generation",
+    "video-generation",
+    "text-to-speech",
+    "speech-to-text"
+  ],
+  "mcpServers": {
+    "foundry-media": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/start-server"
+    }
+  }
+}

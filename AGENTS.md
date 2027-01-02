@@ -28,6 +28,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `npm/scripts/`, `npm/tests/` | npm packaging and publishing scripts, and their tests |
 | `scripts/` | Install scripts that download the latest GitHub release |
 | `plugin.json`, `mcp.json`, `marketplace.json` | Agent Plugin with the MCP server and the skills, and the marketplace that offers it |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/`, `gemini-extension.json` | Plugin and marketplace files for Claude Code, Codex, Cursor, and Gemini CLI |
 | `scripts/start-server`, `scripts/start-server.cmd` | Start the server of the plugin: an installed executable, `dnx`, or `npx` |
 | `skills/` | Optional Agent Skills: `SKILL.md`, README, evaluation, plugin manifest, and thumbnail for each skill |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |
@@ -79,6 +80,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Do not suppress trimming or AOT warnings (`IL2xxx`, `IL3xxx`); fix the underlying cause.
 - When adding or modifying tools, keep the `McpServerTool` attribute's name and `ReadOnly`, `Destructive`, and `OpenWorld` hints aligned with actual behavior, and update the tool list in `README.md`, `docs/tools.md`, `localizations/ko/`, and the skills that use the tool.
 - Keep `mcp.json` within the fields of Agent Plugins 1.0.0, because clients skip a server that has other fields, such as `timeout`. Do not set `FOUNDRY_MEDIA_ENV_FILE` there, because `init` saves to the default location.
+- When changing the server or the description in `mcp.json` or `plugin.json`, also change `.claude-plugin/` and `gemini-extension.json`, because Claude Code and Gemini CLI do not read these files.
 - Keep the same order of methods in `scripts/start-server` and `scripts/start-server.cmd`, and describe it in `docs/plugin.md`.
 - For changes that affect AOT, also test against the executable published for the target runtime. See `docs/copilot-setup.md` and `CONTRIBUTING.md` for publish commands.
 

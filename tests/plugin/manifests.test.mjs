@@ -45,6 +45,24 @@ test("the marketplace offers the plugin and each skill", () => {
   }
 });
 
+test("the manifests for other clients describe the same plugin", () => {
+  const claude = parse(".claude-plugin/plugin.json");
+  const gemini = parse("gemini-extension.json");
+  for (const manifest of [claude, gemini]) {
+    assert.deepEqual([manifest.name, manifest.description], [plugin.name, plugin.description]);
+    assert.deepEqual(Object.keys(manifest.mcpServers), Object.keys(parse("mcp.json").mcpServers));
+  }
+  // These clients do not read mcp.json.
+  assert.deepEqual(claude.mcpServers["foundry-media"], { command: "${CLAUDE_PLUGIN_ROOT}/scripts/start-server" });
+  assert.deepEqual(gemini.mcpServers["foundry-media"], { command: "${extensionPath}/scripts/start-server", cwd: "${extensionPath}" });
+
+  for (const file of [".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json", ".agents/plugins/marketplace.json"]) {
+    const { name, plugins } = parse(file);
+    assert.equal(name, plugin.name, file);
+    assert.deepEqual(plugins.map((entry) => [entry.name, entry.source.path ?? entry.source]), [[plugin.name, "./"]], file);
+  }
+});
+
 test("each skill has a 1024x1024 thumbnail", () => {
   for (const name of skills) {
     const png = readFileSync(path.join(repositoryRoot, "skills", name, "thumbnail.png"));

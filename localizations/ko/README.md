@@ -65,7 +65,7 @@ copilot plugin marketplace add justinyoo/foundry-media-mcp-server
 copilot plugin install foundry-media@foundry-media
 ```
 
-그런 다음 [설정을 저장](#3-설정-초기화)하고 4단계는 건너뜁니다. 이미 서버를 등록했다면 먼저 [기존 설치를 정리](docs/plugin.md#기존-설치-정리)하십시오.
+그런 다음 [설정을 저장](#3-설정-초기화)하고 4단계는 건너뜁니다. 이미 서버를 등록했다면 먼저 [기존 설치를 정리](docs/plugin.md#기존-설치-정리)하십시오. 이 플러그인은 [Claude Code, Codex 등 다른 클라이언트](docs/plugin.md#다른-클라이언트)에서도 사용할 수 있습니다.
 
 서버를 직접 등록하거나 다른 MCP 클라이언트를 사용하려면 아래 방법 중 하나를 선택합니다.
 

@@ -30,6 +30,19 @@ npx -y foundry-media init
 
 새 세션을 시작합니다. 설치 결과는 터미널에서 `copilot mcp get foundry-media`와 `copilot skill list`로 확인합니다.
 
+### 다른 클라이언트
+
+저장소에는 다음 클라이언트에 필요한 파일도 들어 있습니다.
+
+| 클라이언트 | 설치 | 확인한 범위 |
+|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/discover-plugins) | `claude plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`claude plugin install foundry-media@foundry-media` | macOS ARM64의 2.1.358 버전에서 설치, 스킬, 서버 연결 |
+| [Codex](https://developers.openai.com/codex/plugins/build) | `codex plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`codex plugin add foundry-media@foundry-media` | macOS ARM64의 0.180.0 버전에서 설치, 스킬, 200초가 걸리는 모의 이미지 요청 |
+| [Gemini CLI](https://geminicli.com/docs/extensions/) | `gemini extensions install https://github.com/justinyoo/foundry-media-mcp-server` | macOS ARM64의 0.74.1 버전에서 설치, 스킬, 서버 연결 |
+| [Cursor](https://cursor.com/docs/plugins) | 대시보드에서 저장소를 팀 마켓플레이스로 가져온 뒤 **Customize**에서 **foundry-media** 설치 | 확인하지 않음 |
+
+위 클라이언트는 저장소의 로컬 복사본으로, 실제 모델 없이 확인했습니다. Windows와 Linux에서는 GitHub Copilot CLI만 확인했습니다. Agent Plugins를 지원하는 다른 클라이언트에서도 동작할 수 있지만 확인하지 않았습니다.
+
 ## 서버 시작 방식
 
 플러그인 버전마다 사용할 서버 버전이 정해져 있습니다. 플러그인은 그 버전의 서버를 다음 순서로 찾습니다.
@@ -55,12 +68,16 @@ copilot plugin update foundry-media
 
 스킬과, `dnx`나 `npx`로 시작하는 서버의 버전을 함께 업데이트합니다. 업데이트한 뒤에는 새 세션을 시작하십시오. 실행 파일을 직접 설치했다면 실행 파일도 새 버전으로 설치합니다.
 
+다른 클라이언트에서는 `claude plugin update foundry-media@foundry-media`, `codex plugin marketplace upgrade foundry-media`, `gemini extensions update foundry-media`를 사용합니다.
+
 ## 제거
 
 ```bash
 copilot plugin uninstall foundry-media
 copilot plugin marketplace remove foundry-media
 ```
+
+다른 클라이언트에서는 `claude plugin uninstall foundry-media@foundry-media`, `codex plugin remove foundry-media@foundry-media`, `gemini extensions uninstall foundry-media`를 사용합니다.
 
 `~/.foundry-media`의 설정과 `~/foundry-media`의 파일은 그대로 남습니다.
 

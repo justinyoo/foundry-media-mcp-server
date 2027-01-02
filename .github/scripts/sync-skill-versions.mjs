@@ -5,7 +5,15 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { isMain } from "../../npm/scripts/common.mjs";
 
-const pluginFiles = ["plugin.json", "marketplace.json", "scripts/start-server", "scripts/start-server.cmd"];
+const pluginFiles = [
+  "plugin.json",
+  "marketplace.json",
+  ".claude-plugin/plugin.json",
+  ".claude-plugin/marketplace.json",
+  "gemini-extension.json",
+  "scripts/start-server",
+  "scripts/start-server.cmd",
+];
 
 const patterns = [
   [/\.json$/, /("version": ")[^"]*(?=")/g],

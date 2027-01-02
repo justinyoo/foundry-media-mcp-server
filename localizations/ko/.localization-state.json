@@ -3,8 +3,8 @@
   "files": {
     "README.md": {
       "source_commit": null,
-      "source_sha256": "156f0d69fdd2b4b62999b13c256b60cc1cd442aa7dfb3c853b9a3967f47230a8",
-      "localized_sha256": "f32134ecd0a31e6330e629b1f5b0e05f8ef5d27365df0ac007ef7f45262e81fe"
+      "source_sha256": "733647318f8e81b74cea9990616e95373cb1f59a2c3a3d2668611b11867a12f5",
+      "localized_sha256": "28355dad1d2261765ada36bb99ebcc905b55dde576186c1a0238a24f19982530"
     },
     "docs/configuration.md": {
       "source_commit": null,
@@ -38,8 +38,8 @@
     },
     "docs/plugin.md": {
       "source_commit": null,
-      "source_sha256": "684131438c20349ddb21eb4a8b067190612135f79a635aad4b39e2ad1ed6f935",
-      "localized_sha256": "28c3db6c0db3fae5c46497bc0edb4e2269da739085affcc0eb629e750614e041"
+      "source_sha256": "b4e9bb3715af75b036d56907002d90908c9d3d065f9d35f9c9fee015e830d82e",
+      "localized_sha256": "2376e45e96999ef61757ae967422ba440913bd30638d34e69c4905f118fb7d0b"
     }
   }
 }

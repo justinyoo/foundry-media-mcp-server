@@ -30,6 +30,19 @@ npx -y foundry-media init
 
 Start a new session. To check the result, run `copilot mcp get foundry-media` and `copilot skill list` in a terminal.
 
+### Other Clients
+
+The repository also contains the files that these clients need:
+
+| Client | Install | Checked |
+|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/discover-plugins) | `claude plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`claude plugin install foundry-media@foundry-media` | Version 2.1.358 on macOS ARM64: installation, skills, and connection to the server |
+| [Codex](https://developers.openai.com/codex/plugins/build) | `codex plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`codex plugin add foundry-media@foundry-media` | Version 0.180.0 on macOS ARM64: installation, skills, and a simulated image request of 200 seconds |
+| [Gemini CLI](https://geminicli.com/docs/extensions/) | `gemini extensions install https://github.com/justinyoo/foundry-media-mcp-server` | Version 0.74.1 on macOS ARM64: installation, skills, and connection to the server |
+| [Cursor](https://cursor.com/docs/plugins) | Import the repository as a team marketplace in the dashboard, and then install **foundry-media** in **Customize** | Not checked |
+
+These clients were checked with a local copy of the repository and without a real model. Windows and Linux were checked only with GitHub Copilot CLI. Other clients that support Agent Plugins may also work, but have not been checked.
+
 ## How the Server Starts
 
 Each version of the plugin belongs to one version of the server. The plugin looks for that version in this order:
@@ -55,12 +68,16 @@ copilot plugin update foundry-media
 
 This updates the skills and the version of the server that `dnx` and `npx` start. Start a new session afterward. If you installed the executable yourself, install the new version as well.
 
+For other clients, use `claude plugin update foundry-media@foundry-media`, `codex plugin marketplace upgrade foundry-media`, or `gemini extensions update foundry-media`.
+
 ## Remove
 
 ```bash
 copilot plugin uninstall foundry-media
 copilot plugin marketplace remove foundry-media
 ```
+
+For other clients, use `claude plugin uninstall foundry-media@foundry-media`, `codex plugin remove foundry-media@foundry-media`, or `gemini extensions uninstall foundry-media`.
 
 Your settings in `~/.foundry-media` and your files in `~/foundry-media` stay.
 

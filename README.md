@@ -65,7 +65,7 @@ copilot plugin marketplace add justinyoo/foundry-media-mcp-server
 copilot plugin install foundry-media@foundry-media
 ```
 
-Then [save your settings](#3-initialize-settings), and skip step 4. If you already registered the server, [replace it](docs/plugin.md#replace-an-existing-installation) first.
+Then [save your settings](#3-initialize-settings), and skip step 4. If you already registered the server, [replace it](docs/plugin.md#replace-an-existing-installation) first. The plugin also supports [Claude Code, Codex, and other clients](docs/plugin.md#other-clients).
 
 To register the server yourself, or for other MCP clients, choose one of the methods below.
 

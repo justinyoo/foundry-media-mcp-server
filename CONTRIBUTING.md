@@ -61,7 +61,7 @@ Update Vally manually in `.github/tools/vally`, because [Dependabot cannot updat
 
 ## Agent Plugin
 
-The repository root is the plugin. `plugin.json` describes it, `mcp.json` starts the server with `scripts/start-server`, and `marketplace.json` offers the plugin for installation. On Windows, clients run `scripts/start-server.cmd` instead. Do not change the versions in these files, because the release workflow sets them.
+The repository root is the plugin. `plugin.json` describes it, `mcp.json` starts the server with `scripts/start-server`, and `marketplace.json` offers the plugin for installation. On Windows, clients run `scripts/start-server.cmd` instead. Codex and Cursor read the same files, and have their own marketplace files in `.agents/plugins/` and `.cursor-plugin/`. Claude Code and Gemini CLI use `.claude-plugin/` and `gemini-extension.json`, which define the server themselves. Do not change the versions in these files, because the release workflow sets them.
 
 The tests check the manifests, the versions, and the order in which the start scripts look for the server:
 
