@@ -2,9 +2,9 @@
   "version": 1,
   "files": {
     "README.md": {
-      "source_commit": null,
+      "source_commit": "f68351c141dc544cd1bb20a07f11fc8ace9df9f4",
       "source_sha256": "96841aeda5c5c4ca387b6d869ab7ff90a53e0f642c12d59015b048a0bd28d502",
-      "localized_sha256": "509256a8a514bb69a64390b44c8e8bb02bbc90ba5a412abbd2060fc97bfaed02"
+      "localized_sha256": "a6ae0e6e406e5abf7d8719bab828f1fb5ac8a0d855e78e0519b8d1bca5c633c9"
     },
     "docs/configuration.md": {
       "source_commit": null,
@@ -12,19 +12,19 @@
       "localized_sha256": "2b67f4355b5bc88e0f2de22b48dd15f49c3be338c51b8b676a5e05c0c52adf6e"
     },
     "docs/copilot-setup.md": {
-      "source_commit": null,
+      "source_commit": "f68351c141dc544cd1bb20a07f11fc8ace9df9f4",
       "source_sha256": "985e92d5fddbbdd036e22105911c8c7c2bb610470b7c22cd3c98abaa86c54c49",
-      "localized_sha256": "e96eb6eb9a8892b9f9219fef296cdb3e07f05ee49bfa25627e2d88d4a905a3d8"
+      "localized_sha256": "c390937f05bca2caa40b46ae9d93af55e3c58029e8d96af9c0ce876bf8febfae"
     },
     "docs/tools.md": {
-      "source_commit": null,
+      "source_commit": "9416752c1f915b43828fc565522381a161a928ee",
       "source_sha256": "064b4adeaa504e0100a3c57ce37504d833c8bd21035df34ee45270bab853ad04",
-      "localized_sha256": "2084e0bdec9136f59d965bfb663cfaa8c6476162055cbb82359c644deca0f2fe"
+      "localized_sha256": "25ca9c4764fd9c01bc19cd364d326bfb2e7e113f9a449b046b05d087446d668c"
     },
     "docs/skills.md": {
-      "source_commit": null,
+      "source_commit": "f68351c141dc544cd1bb20a07f11fc8ace9df9f4",
       "source_sha256": "6392afe306d655107a390097e721ceb1b1a0672c01a6d2e73df21070bc680061",
-      "localized_sha256": "8cc6b395cfe0181ac8e7717e7668653e18c820de0436b1e49f52443e48820182"
+      "localized_sha256": "ecb489f4183c22ad11863380adceb8a9915d45966222948451413621318c1999"
     },
     "skills/foundry-media-generate/README.md": {
       "source_commit": null,
@@ -37,9 +37,9 @@
       "localized_sha256": "fe90fcc05c28c54b8c58861bdad172be7c1d774ccd391244230d6af781d83a7a"
     },
     "docs/plugin.md": {
-      "source_commit": null,
+      "source_commit": "9416752c1f915b43828fc565522381a161a928ee",
       "source_sha256": "d0b5c71ce54539712ca1710f2d6a0bcbdfb55bfb335cf18e12235d6d2573ec9f",
-      "localized_sha256": "e8a37a578e479d6237ef8e4063c2807acbd1930015375508d1db29b4068df5d9"
+      "localized_sha256": "2c9003fedb7abc9e990fdaf5ad5ccd05270727b8dd26eb3ef64e328334094d36"
     }
   }
 }

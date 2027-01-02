@@ -58,7 +58,7 @@ azd up
 
 ### 2. 서버 실행 방법 선택
 
-GitHub Copilot CLI에서는 [플러그인](docs/plugin.md)이 가장 간편합니다. 서버를 등록하고 [스킬](#스킬)도 함께 설치하며, .NET SDK나 Node.js로 서버를 시작합니다. 이미 서버를 등록했거나 스킬을 설치했다면 먼저 [기존 설치를 정리](docs/plugin.md#기존-설치-정리)하십시오. 그런 다음 플러그인을 설치합니다.
+GitHub Copilot CLI에서는 [플러그인](docs/plugin.md)이 가장 간편합니다. 서버를 등록해 .NET SDK나 Node.js로 시작하고, [스킬](#스킬)도 함께 설치합니다. 이미 서버를 등록했거나 스킬을 설치했다면 먼저 [기존 설치를 정리](docs/plugin.md#기존-설치-정리)하십시오. 그런 다음 플러그인을 설치합니다.
 
 ```bash
 copilot plugin marketplace add justinyoo/foundry-media-mcp-server
@@ -67,7 +67,7 @@ copilot plugin install foundry-media@foundry-media
 
 설치한 뒤에는 [설정을 저장](#3-설정-초기화)하고 4단계는 건너뜁니다. 이 플러그인은 [Claude Code, Codex 등 다른 클라이언트](docs/plugin.md#다른-클라이언트)에서도 사용할 수 있습니다.
 
-서버를 직접 등록하거나 다른 MCP 클라이언트를 사용하려면 아래 방법 중 하나를 선택합니다.
+GitHub Copilot CLI나 다른 MCP 클라이언트에 서버를 직접 등록하려면 아래 방법 중 하나를 선택합니다.
 
 세 가지 방법 모두 같은 네이티브 실행 파일을 실행하고 `~/.foundry-media/.env`의 설정을 함께 사용하므로, 언제든지 다른 방법으로 바꿀 수 있습니다.
 
