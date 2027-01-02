@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.0.0 (2027-01-02)
+
 ### Added
 
 - Added an [Agent Plugin](docs/plugin.md), which adds the MCP server and both skills to GitHub Copilot CLI with `copilot plugin marketplace add justinyoo/foundry-media-mcp-server` and `copilot plugin install foundry-media@foundry-media`. It starts an installed server if the version is the same, and otherwise uses `dnx` or `npx`. If you already registered the server or installed the skills, see [Replace an Existing Installation](docs/plugin.md#replace-an-existing-installation).
@@ -16,6 +18,14 @@
 ### Fixed
 
 - Slow requests, such as image generation and transcription, no longer end early in GitHub Copilot CLI. If the server was registered without `--timeout`, Copilot CLI stopped waiting after 3 minutes, and the result was lost. The server now sends a progress notification every 10 seconds, so Copilot CLI keeps waiting up to the server's limit of 5 minutes.
+
+### All Changes
+
+- feat(plugin): package the server and skills as an agent plugin ([#25](https://github.com/justinyoo/foundry-media-mcp-server/pull/25))
+- docs: update changelog for v1.0.0-preview.20261230-01 ([`f3ce619`](https://github.com/justinyoo/foundry-media-mcp-server/commit/f3ce619))
+- chore: sync skill versions to 1.0.0-preview.20261230-01 ([`48b3e01`](https://github.com/justinyoo/foundry-media-mcp-server/commit/48b3e01))
+
+[Compare the code](https://github.com/justinyoo/foundry-media-mcp-server/compare/v1.0.0-preview.20261230-01...v1.0.0)
 
 ## v1.0.0-preview.20261230-01 (2026-12-30)
 
