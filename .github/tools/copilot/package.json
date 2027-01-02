@@ -5,6 +5,6 @@
   "license": "MIT",
   "type": "module",
   "devDependencies": {
-    "@github/copilot": "1.0.129"
+    "@github/copilot": "1.0.127"
   }
 }

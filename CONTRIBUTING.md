@@ -78,7 +78,7 @@ copilot plugin install foundry-media@foundry-media
 copilot mcp get foundry-media
 ```
 
-[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin in the version of Copilot CLI that `.github/tools/copilot` pins. It runs without signing in and without a model. Update this version manually, for the same reason as Vally.
+[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin in the version of Copilot CLI that `.github/tools/copilot` pins. It runs without signing in and without a model. Update this version manually, for the same reason as Vally. Version 1.0.129 does not start on Intel Macs, so check that a newer version does.
 
 ## Native AOT Publishing
 
