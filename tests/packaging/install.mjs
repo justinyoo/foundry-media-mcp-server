@@ -1,6 +1,6 @@
 // Installs the server from local packages with every documented method, and runs the test suite against each installed command.
-// Then installs the plugin in GitHub Copilot CLI, where it starts the same packages.
-// Build the test project and run npm ci in .github/tools/copilot first. Nothing is downloaded from or sent to the package pages of foundry-media.
+// Then installs the plugin in GitHub Copilot CLI, Claude Code, Codex, and Gemini CLI, where it starts the same packages.
+// Build the test project, and run npm ci in .github/tools/copilot and .github/tools/other-clients first. Nothing is downloaded from or sent to the package pages of foundry-media.
 //
 //   node tests/packaging/install.mjs --version <version> --packages <folder>
 //
@@ -15,7 +15,8 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { commandLine, platforms, repositoryRoot, run } from "../../npm/scripts/common.mjs";
-import { checkPlugin } from "./plugin.mjs";
+import { checkOtherClients } from "./clients.mjs";
+import { checkCopilot, createPlugin } from "./plugin.mjs";
 import { startRegistry } from "./registry.mjs";
 
 const { values } = parseArgs({ options: { version: { type: "string" }, packages: { type: "string" } } });
@@ -24,7 +25,8 @@ const packages = path.resolve(values.packages);
 const isWindows = process.platform === "win32";
 const host = platforms.find((platform) => platform.os === process.platform && platform.cpu === process.arch);
 const temporary = mkdtempSync(path.join(tmpdir(), "foundry-media-install-"));
-const nugetConfiguration = path.join(temporary, "nuget.config");
+// NuGet also reads nuget.config from parent folders, so this has a folder of its own.
+const nugetConfiguration = path.join(temporary, "nuget-configuration/nuget.config");
 const nugetPackages = path.join(temporary, "nuget-packages");
 const show = { stdio: ["ignore", "inherit", "inherit"] };
 
@@ -61,6 +63,7 @@ async function checkServer(command, args, env) {
 }
 
 async function installFromNuGet() {
+  mkdirSync(path.dirname(nugetConfiguration));
   writeFileSync(
     nugetConfiguration,
     `<configuration>
@@ -148,10 +151,10 @@ async function installWithScript() {
 }
 
 try {
-  const commands = [await installFromNuGet(), await installFromNpm()];
-  if (!isWindows || process.env.CI) {
-    commands.push(await installWithScript());
-  }
+  const fromNuGet = await installFromNuGet();
+  const fromNpm = await installFromNpm();
+  const fromScript = !isWindows || process.env.CI ? await installWithScript() : undefined;
+  const commands = [fromNuGet, fromNpm, fromScript].filter(Boolean);
 
   for (const command of commands) {
     console.log(`Testing ${command}`);
@@ -162,7 +165,16 @@ try {
     });
   }
 
-  await checkPlugin({ version, temporary, installed: path.dirname(commands[1]), nugetConfiguration, nugetPackages });
+  const plugin = path.join(temporary, "plugin");
+  await createPlugin(plugin, version);
+  const options = { temporary, plugin, installed: path.dirname(fromNpm) };
+  await checkCopilot({
+    ...options,
+    installedByScript: fromScript && path.dirname(fromScript),
+    nugetConfiguration,
+    npmPackages: path.join(packages, "npm"),
+  });
+  await checkOtherClients(options);
 } finally {
   rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
 }

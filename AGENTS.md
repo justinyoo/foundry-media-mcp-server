@@ -32,8 +32,8 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `scripts/start-server`, `scripts/start-server.cmd` | Scripts that start the server for the plugin with an installed executable, `dnx`, or `npx` |
 | `skills/` | Optional Agent Skills: `SKILL.md`, README, evaluation, plugin manifest, and thumbnail for each skill |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |
-| `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages, and for the plugin in GitHub Copilot CLI |
-| `tests/plugin/`, `.github/tools/copilot/` | Tests for the plugin files and the start scripts, and the pinned version of GitHub Copilot CLI that CI uses to install the plugin |
+| `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages, and for the plugin in GitHub Copilot CLI, Claude Code, Codex, and Gemini CLI |
+| `tests/plugin/`, `.github/tools/copilot/`, `.github/tools/other-clients/` | Tests for the plugin files and the start scripts, and the pinned versions of the clients that CI uses to install the plugin |
 | `tests/skills/`, `.github/tools/vally/` | Tests for the skills, and the pinned version of Vally that checks their format |
 | `.github/workflows/` | `_build-and-verify.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
 | `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes and, after a release, update `CHANGELOG.md` and the version of the skills and the plugin, and the tests for these scripts |

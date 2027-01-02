@@ -85,7 +85,15 @@ copilot plugin install foundry-media@foundry-media
 copilot mcp get foundry-media
 ```
 
-[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin, in the version of Copilot CLI that is pinned in `.github/tools/copilot`. This test needs neither a sign-in nor a model. Update the pinned version manually, for the same reason as Vally. Version 1.0.129 does not start on Intel Macs, so check that a new version starts there before you pin it.
+[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin in the clients below. These tests need neither a sign-in nor a model.
+
+| Client | Pinned in | What the test checks |
+|---|---|---|
+| GitHub Copilot CLI | `.github/tools/copilot` | A session gets the tools and skills, and a tool answers. Repeated for each way to start the server: an installed command, the install script, `npx`, and `dnx`. |
+| Codex | `.github/tools/other-clients` | A session gets the tools and skills, and a tool answers. |
+| Claude Code and Gemini CLI | `.github/tools/other-clients` | The client connects to the server and finds the skills. |
+
+Update the pinned versions manually, for the same reason as Vally. Version 1.0.129 of Copilot CLI does not start on Intel Macs, so check that a new version starts there before you pin it.
 
 ## Native AOT Publishing
 
@@ -141,6 +149,7 @@ node npm/scripts/pack.mjs --version $version --output artifacts/packages/npm
 node tests/packaging/contents.mjs artifacts/packages/nuget/* artifacts/packages/npm/*
 dotnet build tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
 npm ci --prefix .github/tools/copilot --ignore-scripts
+npm ci --prefix .github/tools/other-clients --ignore-scripts
 node tests/packaging/install.mjs --version $version --packages artifacts/packages
 ```
 
