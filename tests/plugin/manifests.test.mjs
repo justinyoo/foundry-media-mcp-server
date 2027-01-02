@@ -75,9 +75,9 @@ test("each skill has a 1024x1024 thumbnail", () => {
 test("all files have the same version, and a release updates it everywhere", () => {
   const files = versionedFiles(skills);
   for (const file of files) {
-    assert.ok(read(file).includes(plugin.version), `${file} does not have version ${plugin.version}`);
     const updated = setVersions(file, read(file), "9.8.7-test.1");
-    assert.ok(updated.includes("9.8.7-test.1") && !updated.includes(plugin.version), file);
+    assert.ok(updated.includes("9.8.7-test.1"), file);
+    assert.equal(setVersions(file, updated, plugin.version), read(file), `${file} does not have version ${plugin.version}`);
   }
 
   const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: repositoryRoot, encoding: "utf8" }).trim().split("\n");

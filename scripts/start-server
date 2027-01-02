@@ -4,6 +4,9 @@
 
 version="1.0.0-preview.20261230-01"
 
+# Clients start this script in the folder of the plugin. In .NET SDKs before 10.0.400, dnx would follow the global.json there.
+cd "$HOME" || cd /
+
 # An installed executable starts fastest, but only the version of the plugin matches its skills.
 # Servers without --version see that their input is empty and end without printing anything.
 other=""

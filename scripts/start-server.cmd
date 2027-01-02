@@ -4,6 +4,8 @@ setlocal
 
 set "version=1.0.0-preview.20261230-01"
 
+cd /d "%USERPROFILE%" || cd /d "%SystemDrive%\"
+
 set "installed="
 set "other="
 for %%I in (foundry-media.exe foundry-media.cmd) do call :check "%%~$PATH:I"

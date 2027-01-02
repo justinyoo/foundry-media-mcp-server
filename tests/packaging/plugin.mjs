@@ -115,7 +115,7 @@ export async function checkPlugin({ version, temporary, installed, nugetConfigur
 
     // dnx cannot find the version without the NuGet configuration, so the first session works only with the installed command.
     await checkSession("an installed command", { ...env, [pathName]: `${installed}${path.delimiter}${env[pathName]}` });
-    writeFileSync(path.join(plugin, "nuget.config"), readFileSync(nugetConfiguration));
+    writeFileSync(path.join(home, "nuget.config"), readFileSync(nugetConfiguration));
     await checkSession("dnx", env);
 
     await run(copilot, ["plugin", "uninstall", "foundry-media"], { env });

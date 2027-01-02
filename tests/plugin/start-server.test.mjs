@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -11,20 +11,20 @@ const script = path.join(repositoryRoot, "scripts", isWindows ? "start-server.cm
 const { version } = JSON.parse(readFileSync(path.join(repositoryRoot, "plugin.json"), "utf8"));
 const installScript = `.foundry-media/bin/foundry-media${isWindows ? ".exe" : ""}`;
 
-/** Creates a command that logs its arguments. An old server does not know --version, and waits for the end of its input. */
+/** Creates a command that logs its working directory and arguments. An old server does not know --version, and waits for the end of its input. */
 function createCommand(file, reportedVersion) {
   mkdirSync(path.dirname(file), { recursive: true });
   if (isWindows) {
     const answer = reportedVersion ? `echo ${reportedVersion}` : "more >nul";
     writeFileSync(
       `${file}.cmd`,
-      `@echo off\r\nif "%~1"=="--version" (\r\n  ${answer}\r\n  exit /b 0\r\n)\r\n>>"%CALL_LOG%" echo %~f0 %*\r\necho started\r\nexit /b 7\r\n`,
+      `@echo off\r\nif "%~1"=="--version" (\r\n  ${answer}\r\n  exit /b 0\r\n)\r\n>>"%CALL_LOG%" echo %CD%: %~f0 %*\r\necho started\r\nexit /b 7\r\n`,
     );
   } else {
     const answer = reportedVersion ? `echo ${reportedVersion}` : "/bin/cat >/dev/null";
     writeFileSync(
       file,
-      `#!/bin/sh\nif [ "$1" = --version ]; then ${answer}; exit 0; fi\necho "$0 $*" >> "$CALL_LOG"\necho started\nexit 7\n`,
+      `#!/bin/sh\nif [ "$1" = --version ]; then ${answer}; exit 0; fi\necho "$(pwd -P): $0 $*" >> "$CALL_LOG"\necho started\nexit 7\n`,
     );
     chmodSync(file, 0o755);
   }
@@ -32,7 +32,7 @@ function createCommand(file, reportedVersion) {
 
 /** Runs the script with stand-ins for the installed commands. */
 function start(t, { onPath, dotnetTool, fromScript, commands = ["dnx", "npx"] }) {
-  const temporary = mkdtempSync(path.join(tmpdir(), "foundry media "));
+  const temporary = realpathSync.native(mkdtempSync(path.join(tmpdir(), "foundry media ")));
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
   const home = path.join(temporary, "home");
   const tools = path.join(temporary, "tools");
@@ -50,7 +50,12 @@ function start(t, { onPath, dotnetTool, fromScript, commands = ["dnx", "npx"] })
 
   const result = spawnSync(isWindows ? `"${script}"` : script, [], { env, encoding: "utf8", input: "", shell: isWindows });
   const calls = existsSync(log) ? readFileSync(log, "utf8").trim().replaceAll(temporary, "").replaceAll("\\", "/") : "";
-  return { status: result.status, stdout: result.stdout.trim(), stderr: result.stderr, calls: calls.replaceAll('"', "").replace(/\.cmd\b/, "") };
+  const [folder, call] = calls.replaceAll('"', "").replace(/\.cmd\b/, "").split(": ");
+  if (call) {
+    // The folder of the plugin has a global.json that some versions of dnx follow.
+    assert.equal(folder, "/home");
+  }
+  return { status: result.status, stdout: result.stdout.trim(), stderr: result.stderr, calls: call ?? "" };
 }
 
 const dnx = `/tools/dnx foundry-media@${version} --yes --verbosity quiet`;
