@@ -20,20 +20,20 @@ exit /b 1
 
 :start_installed
 call "%installed%"
-exit /b
+exit /b %errorlevel%
 
 :start_dnx
 call dnx "foundry-media@%version%" --yes --verbosity quiet
-exit /b
+exit /b %errorlevel%
 
 :start_npx
 call npx -y "foundry-media@%version%"
-exit /b
+exit /b %errorlevel%
 
 :start_other
 echo foundry-media: Starting %other%, which is not version %version% of the plugin. Update it, or install the .NET SDK 10+ or Node.js 22+. 1>&2
 call "%other%"
-exit /b
+exit /b %errorlevel%
 
 :check
 if "%~1"=="" exit /b
