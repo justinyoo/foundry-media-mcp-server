@@ -129,8 +129,8 @@ To use a dedicated Speech key or a different input directory, set `SPEECH_KEY` o
 
 Entering keys directly in user configuration may store them in plaintext. Do not share configuration files and restrict access to them. Repository-level configuration in Copilot CLI applies only in trusted Git repositories.
 
-Image generation and speech transcription can take a long time. The server's overall request timeout is 5 minutes, so configure the client timeout with extra headroom.
+Image generation and speech transcription can take a long time, and the server stops a request after 5 minutes. If the client gives up earlier, the result is lost, but the request may still be billed. To prevent this, the server sends a progress notification every 10 seconds when the client asks for progress. GitHub Copilot CLI does, and keeps waiting as long as the notifications arrive. For a client that does not extend its timeout on progress, set the timeout to more than 5 minutes.
 
 With `npx` or `dnx`, the first start also downloads about 10 MB. If your client stops waiting before the download finishes, run `init` or the command once in a terminal so that the server is already in the cache.
 
-Copilot CLI's `copilot mcp add` supports millisecond timeouts such as `--timeout 360000`. The examples above do not include an explicit timeout setting. See the [CLI MCP configuration documentation](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) for registration methods and folder trust details.
+Copilot CLI's `copilot mcp add` supports millisecond timeouts such as `--timeout 360000`. Use it with server versions that do not send progress notifications, up to `1.0.0-preview.20261230-01`. The examples above do not include an explicit timeout setting. See the [CLI MCP configuration documentation](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) for registration methods and folder trust details.

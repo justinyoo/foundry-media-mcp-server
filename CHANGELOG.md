@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Image, transcription, and other slow requests no longer end early in GitHub Copilot CLI. It stopped waiting after 3 minutes without `--timeout`, and the result was lost. The server now sends a progress notification every 10 seconds, so the client waits up to the server's limit of 5 minutes.
+
 ## v1.0.0-preview.20261230-01 (2026-12-30)
 
 ### Added

@@ -20,6 +20,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `src/FoundryMediaMcp/AzdEnvironment.cs` | `azd` environment values used as `init` defaults |
 | `src/FoundryMediaMcp/EntraTokenProvider.cs` | Per-scope Microsoft Entra ID token provider and request authentication models |
 | `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
+| `src/FoundryMediaMcp/ProgressHeartbeat.cs` | Progress notifications that keep clients waiting during slow tool calls |
 | `src/FoundryMediaMcp/FileStore.cs` | Input path restrictions and output file saving |
 | `src/FoundryMediaMcp/JsonModels.cs` | JSON models and source-generation context (`ToolJsonContext`) |
 | `src/FoundryMediaMcp/README.md`, `src/FoundryMediaMcp/.mcp/server.json` | README for nuget.org, and MCP server manifest for the NuGet package and the MCP Registry |

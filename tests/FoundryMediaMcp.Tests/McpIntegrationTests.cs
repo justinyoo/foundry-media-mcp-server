@@ -346,6 +346,30 @@ public sealed class McpIntegrationTests
     }
 
     [Fact]
+    public async Task SlowRequestReportsProgressUntilTheResult()
+    {
+        using var temp = new TestDirectory();
+        await using var mock = new MockAzureServer(_ =>
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(12));
+            return MockResponse.Json($$"""{"data":[{"b64_json":"{{Convert.ToBase64String(Png)}}"}]}""");
+        });
+        await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["FOUNDRY_API_KEY"] = FakeKey,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output")
+        });
+
+        var response = await client.CallToolWithProgressAsync("generate_image", new { prompt = "slow" }, "slow-image");
+
+        Assert.Contains("Saved image:", Text(response.GetProperty("result")));
+        var progress = Assert.Single(client.ProgressNotifications);
+        Assert.Equal("slow-image", progress.GetProperty("progressToken").GetString());
+        Assert.Equal(10, progress.GetProperty("progress").GetDouble());
+    }
+
+    [Fact]
     public async Task McpCancellationStopsAWaitingRetry()
     {
         using var temp = new TestDirectory();

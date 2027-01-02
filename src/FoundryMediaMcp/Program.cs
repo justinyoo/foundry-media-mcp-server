@@ -38,6 +38,7 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<ImageTools>(serializerOptions: ToolJson.Mcp)
     .WithTools<VideoTools>(serializerOptions: ToolJson.Mcp)
-    .WithTools<SpeechTools>(serializerOptions: ToolJson.Mcp);
+    .WithTools<SpeechTools>(serializerOptions: ToolJson.Mcp)
+    .WithProgressHeartbeat();
 
 await builder.Build().RunAsync();
