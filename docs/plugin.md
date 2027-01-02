@@ -43,7 +43,7 @@ The repository also contains the plugin files for these clients:
 
 For Gemini CLI, `--ref main` is required. Without it, Gemini CLI installs the files from the latest release, which still refer to the previous version of the server. If Gemini CLI offers to install with `git clone` instead, accept the offer.
 
-CI checks the plugin in Claude Code, Codex, and Gemini CLI on Windows, macOS, and Linux, on x64 and ARM64. It uses a local copy of the plugin and no real model. Installation from GitHub was checked only on macOS ARM64. The plugin may also work in other clients that support Agent Plugins, but this has not been checked.
+CI installs the plugin in GitHub Copilot CLI, Claude Code, Codex, and Gemini CLI on Windows, macOS, and Linux, on x64 and ARM64. It installs both a local copy and the plugin on GitHub, and uses no real model. The plugin may also work in other clients that support Agent Plugins, but this has not been checked.
 
 ## How the Server Starts
 

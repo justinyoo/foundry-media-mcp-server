@@ -18,3 +18,10 @@ jobs:
     uses: ./.github/workflows/_build-and-verify.yml
     with:
       version: 0.0.0-ci.${{ github.run_number }}
+
+  # Separate from _build-and-verify.yml, so that a problem with GitHub or a package registry does not stop a release.
+  plugin:
+    uses: ./.github/workflows/_check-plugin.yml
+    with:
+      repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+      ref: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -15,7 +15,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { commandLine, platforms, repositoryRoot, run } from "../../npm/scripts/common.mjs";
-import { checkOtherClients } from "./clients.mjs";
+import { checkOtherClients, withoutInternet } from "./clients.mjs";
 import { checkCopilot, createPlugin } from "./plugin.mjs";
 import { startRegistry } from "./registry.mjs";
 
@@ -167,14 +167,21 @@ try {
 
   const plugin = path.join(temporary, "plugin");
   await createPlugin(plugin, version);
-  const options = { temporary, plugin, installed: path.dirname(fromNpm) };
+  const installed = path.dirname(fromNpm);
   await checkCopilot({
-    ...options,
+    temporary,
+    plugin,
+    installed,
     installedByScript: fromScript && path.dirname(fromScript),
     nugetConfiguration,
     npmPackages: path.join(packages, "npm"),
   });
-  await checkOtherClients(options);
+  await checkOtherClients({
+    temporary,
+    sources: { claude: [plugin], codex: [plugin], gemini: [plugin] },
+    environment: withoutInternet,
+    folders: [installed],
+  });
 } finally {
   rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
 }

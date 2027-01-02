@@ -1,5 +1,5 @@
 // Installs the plugin in Claude Code, Codex, and Gemini CLI, and checks that each client starts the server and finds the skills.
-// The clients have empty settings and no access to the internet. Codex calls a tool with a local stand-in for the model.
+// The clients have empty settings and no sign-in. Codex calls a tool with a local stand-in for the model.
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -11,23 +11,25 @@ import { createEnvironment, missingSetting, skills } from "./plugin.mjs";
 
 const modules = path.join(repositoryRoot, ".github/tools/other-clients/node_modules");
 
+const unreachable = "http://127.0.0.1:9";
+const localAddresses = "127.0.0.1,localhost";
+/** Environment variables that keep a client from the internet. */
+export const withoutInternet = {
+  HTTP_PROXY: unreachable,
+  HTTPS_PROXY: unreachable,
+  NO_PROXY: localAddresses,
+  http_proxy: unreachable,
+  https_proxy: unreachable,
+  no_proxy: localAddresses,
+};
+
 /** Returns a function that runs a client, and returns everything that it wrote. */
-function createClient(name, { temporary, installed }, variables = {}) {
+function createClient(name, { temporary, environment, folders }, variables = {}) {
   const home = path.join(temporary, `${name}-home`);
   const work = path.join(temporary, `${name}-work`);
   mkdirSync(home);
   mkdirSync(work);
-  const noProxy = "127.0.0.1,localhost";
-  const unreachable = "http://127.0.0.1:9";
-  const env = createEnvironment(home, {
-    HTTP_PROXY: unreachable,
-    HTTPS_PROXY: unreachable,
-    NO_PROXY: noProxy,
-    http_proxy: unreachable,
-    https_proxy: unreachable,
-    no_proxy: noProxy,
-    ...variables,
-  }, [installed]);
+  const env = createEnvironment(home, { ...environment, ...variables }, folders);
   const cwd = realpathSync.native(work);
 
   const runClient = async (...args) => {
@@ -67,7 +69,7 @@ async function checkClaudeCode(options) {
     JSON.stringify({ projects: { [cwd]: trusted, [cwd.replaceAll("\\", "/")]: trusted } }),
   );
 
-  await run("plugin", "marketplace", "add", options.plugin);
+  await run("plugin", "marketplace", "add", ...options.sources.claude);
   await run("plugin", "install", "foundry-media@foundry-media");
   assertSkills(await run("plugin", "details", "foundry-media@foundry-media"));
   assert.match(await run("mcp", "list"), /foundry-media: .*start-server.* Connected/);
@@ -140,13 +142,13 @@ enabled = false
   );
 
   try {
-    await run("plugin", "marketplace", "add", options.plugin);
+    await run("plugin", "marketplace", "add", ...options.sources.codex);
     await run("plugin", "add", "foundry-media@foundry-media");
     const output = await run("exec", "--skip-git-repo-check", "test");
     const [first, second] = model.requests;
     assert.equal(first?.tools.length, 8, `Codex has ${first?.tools.length} tools of the plugin.\n${output}`);
     assertSkills(first.body);
-    assert.match(JSON.stringify(second.last), missingSetting);
+    assert.match(JSON.stringify(second.last), options.answer ?? missingSetting);
     await run("plugin", "remove", "foundry-media@foundry-media");
   } finally {
     model.close();
@@ -159,15 +161,17 @@ async function checkGemini(options) {
     GEMINI_CLI_TRUST_WORKSPACE: "true",
     GEMINI_TELEMETRY_ENABLED: "false",
   });
-  await run("extensions", "install", options.plugin, "--consent");
+  await run("extensions", "install", ...options.sources.gemini, "--consent");
   assertSkills(await run("skills", "list"));
   assert.match(await run("mcp", "list"), /foundry-media .*start-server.* Connected/);
   await run("extensions", "uninstall", "foundry-media");
 }
 
 /**
- * @param plugin Folder that createPlugin() created.
- * @param installed Folder of an installed foundry-media command with the version of the plugin.
+ * @param sources For claude, codex, and gemini, the arguments that tell the client where the plugin is.
+ * @param answer Expected answer of a tool without settings.
+ * @param environment Environment variables for all clients.
+ * @param folders Folders to put before PATH.
  */
 export async function checkOtherClients(options) {
   assert.ok(existsSync(modules), "Run 'npm ci --prefix .github/tools/other-clients --ignore-scripts' first.");

@@ -1,5 +1,5 @@
 // Installs the plugin in GitHub Copilot CLI, and checks that a session gets the tools and skills with each way to start the server.
-// Copilot CLI runs offline with empty settings. A local stand-in replaces the model, so nothing is billed.
+// Copilot CLI has empty settings and no sign-in. A local stand-in replaces the model, so nothing is billed.
 
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -56,7 +56,7 @@ export async function createPlugin(folder, version) {
   await run(process.execPath, [".github/scripts/sync-skill-versions.mjs", version], { cwd: folder });
 }
 
-/** Returns the environment for a client with empty settings. dnx and npx find no package with the version of the plugin there. */
+/** Returns the environment for a client with empty settings and package caches. */
 export function createEnvironment(home, variables = {}, folders = []) {
   const env = {
     ...Object.fromEntries(
@@ -92,15 +92,12 @@ function foldersWithoutDnx(temporary) {
 }
 
 /**
- * Starts a session for each method of scripts/start-server. Only that method can find the version of the plugin.
+ * Installs the plugin, and passes an object to use() that checks sessions. Removes the plugin at the end.
  *
- * @param plugin Folder that createPlugin() created.
- * @param installed Folder of an installed foundry-media command with the version of the plugin.
- * @param installedByScript Folder that the install script created, if it ran.
- * @param nugetConfiguration NuGet configuration with the local packages.
- * @param npmPackages Folder with the local npm packages.
+ * @param source Marketplace with the plugin: a folder, or a GitHub repository with an optional #ref.
+ * @param answer Expected answer of a tool without settings.
  */
-export async function checkCopilot({ temporary, plugin, installed, installedByScript, nugetConfiguration, npmPackages }) {
+async function withCopilot({ temporary, source, answer = missingSetting }, use) {
   assert.ok(existsSync(copilot), "Run 'npm ci --prefix .github/tools/copilot --ignore-scripts' first.");
 
   const home = path.join(temporary, "copilot-home");
@@ -109,7 +106,6 @@ export async function checkCopilot({ temporary, plugin, installed, installedBySc
   mkdirSync(work);
 
   const model = await startModel();
-  const registry = await startRegistry(npmPackages);
   const env = createEnvironment(home, {
     COPILOT_HOME: path.join(home, ".copilot"),
     COPILOT_CACHE_HOME: path.join(home, "cache"),
@@ -140,30 +136,66 @@ export async function checkCopilot({ temporary, plugin, installed, installedBySc
     for (const skill of skills) {
       assert.ok(first.body.includes(skill), `Copilot CLI did not load ${skill}.`);
     }
-    assert.match(JSON.stringify(second.last.content), missingSetting);
+    assert.match(JSON.stringify(second.last.content), answer);
     console.log(`Passed: plugin in Copilot CLI with ${method}`);
   };
 
   try {
-    await run(copilot, ["plugin", "marketplace", "add", plugin], { env });
+    await run(copilot, ["plugin", "marketplace", "add", source], { env });
     await run(copilot, ["plugin", "install", "foundry-media@foundry-media"], { env });
-
-    await checkSession("an installed command", withPath(env, (current) => [installed, current]));
-    if (installedByScript) {
-      const folder = path.join(home, ".foundry-media/bin");
-      cpSync(installedByScript, folder, { recursive: true });
-      await checkSession("the install script", env);
-      rmSync(folder, { recursive: true, maxRetries: 5 });
-    }
-
-    await checkSession("npx", withPath({ ...env, npm_config_registry: registry.url }, () => foldersWithoutDnx(temporary)));
-    writeFileSync(path.join(home, "nuget.config"), readFileSync(nugetConfiguration));
-    await checkSession("dnx", env);
-
+    await use({ home, env, checkSession });
     await run(copilot, ["plugin", "uninstall", "foundry-media"], { env });
     await run(copilot, ["plugin", "marketplace", "remove", "foundry-media"], { env });
   } finally {
     model.close();
+  }
+}
+
+/**
+ * Starts a session for each method of scripts/start-server. Only that method can find the version of the plugin.
+ *
+ * @param plugin Folder that createPlugin() created.
+ * @param installed Folder of an installed foundry-media command with the version of the plugin.
+ * @param installedByScript Folder that the install script created, if it ran.
+ * @param nugetConfiguration NuGet configuration with the local packages.
+ * @param npmPackages Folder with the local npm packages.
+ */
+export async function checkCopilot({ temporary, plugin, installed, installedByScript, nugetConfiguration, npmPackages }) {
+  const registry = await startRegistry(npmPackages);
+  try {
+    await withCopilot({ temporary, source: plugin }, async ({ home, env, checkSession }) => {
+      await checkSession("an installed command", withPath(env, (current) => [installed, current]));
+      if (installedByScript) {
+        const folder = path.join(home, ".foundry-media/bin");
+        cpSync(installedByScript, folder, { recursive: true });
+        await checkSession("the install script", env);
+        rmSync(folder, { recursive: true, maxRetries: 5 });
+      }
+
+      await checkSession("npx", withPath({ ...env, npm_config_registry: registry.url }, () => foldersWithoutDnx(temporary)));
+      writeFileSync(path.join(home, "nuget.config"), readFileSync(nugetConfiguration));
+      await checkSession("dnx", env);
+    });
+  } finally {
     registry.close();
   }
+}
+
+/**
+ * Starts a session with the published server from npmjs.com, and one with the published server from nuget.org.
+ *
+ * @param source GitHub repository with an optional #ref.
+ * @param answer Expected answer of a tool without settings.
+ * @param version Expected version of the plugin, if it is known.
+ */
+export async function checkCopilotFromGitHub({ temporary, source, answer, version }) {
+  await withCopilot({ temporary, source, answer }, async ({ env, checkSession }) => {
+    if (version) {
+      const plugins = await run(copilot, ["plugin", "list"], { env });
+      assert.ok(plugins.includes(`foundry-media@foundry-media (v${version})`), `The plugin does not have version ${version}.\n${plugins}`);
+    }
+
+    await checkSession("npx", withPath(env, () => foldersWithoutDnx(temporary)));
+    await checkSession("dnx", env);
+  });
 }
