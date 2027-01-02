@@ -46,25 +46,22 @@ Text-to-speech output is capped at 10 minutes by the service.
 - Paths are normalized, and the resolved targets of symbolic links and Windows junctions are verified to remain inside the allowed directories.
 - This check is not a sandbox that replaces OS permissions. Because a race condition remains where another process could swap a file or link between path validation and file open, grant write access on allowed directories only to trusted users.
 - Only HTTP 429 responses are retried, up to 3 total attempts. `Retry-After` delays are clamped to 0–60 seconds and respect cancellation. Network errors with uncertain outcomes and HTTP 401/403 responses are not automatically retried to avoid duplicate generation and billing (on HTTP 401 in `entra` mode, the cached token for that OAuth scope is invalidated so the next call requests a fresh token).
-- The server stops requests that take longer than 5 minutes. Until then, it sends a progress notification every 10 seconds to clients that request progress updates, so that they keep waiting. See [Client Requirements and Timeouts](copilot-setup.md#client-requirements-and-timeouts).
-- If a setting is missing, the error message names it and tells you to run `init` and restart the server.
+- The server stops requests that take longer than 5 minutes. See [Client Requirements and Timeouts](copilot-setup.md#client-requirements-and-timeouts).
 - Automatic HTTP redirects are disabled. Only `download_video` follows redirects, up to 5. Credential headers (`Authorization`, `api-key`, `Ocp-Apim-Subscription-Key`) are never sent to a different host, including when the service returns a download URL on another host.
 - Videos are streamed to disk and checked for an MP4 header. A failed, invalid, or cancelled download leaves no file behind.
 - In `entra` mode, MAI Image, fal video, and Azure Speech REST calls request Microsoft Entra ID tokens scoped to `https://cognitiveservices.azure.com/.default`. Service and authentication errors return sanitized troubleshooting guidance without exposing Bearer tokens, API keys, raw CLI output, or remote error bodies.
 
 ## Verification Status
 
-CI runs mock MCP integration tests, including both API key and Microsoft Entra ID modes, against Native AOT executables on Windows, macOS, and Linux, on x64 and ARM64. It repeats them with the server installed from the NuGet package, the npm package, and the install scripts. On the same platforms, CI also installs the [plugin](plugin.md) in GitHub Copilot CLI, Claude Code, Codex, and Gemini CLI, both from a local copy and from GitHub, and checks that each client starts the server and finds the skills. These checks do not use a real model.
+The tools have been tested with live Azure resources, except for the following:
 
-The fal REST API was checked against live deployments in `eastus2` on 2026-12-27 with MiniMax H3 Max Turbo, LTX 2.5 Fast, and Kling v3 Pro. Creating a job, checking its status, reading the result, and downloading the MP4 all worked with both an API key (`api-key` header) and Microsoft Entra ID. On 2026-12-28, the video tools themselves were run in `entra` mode against resources created by the `azd` template: text-to-video with MiniMax H3 Max Turbo and image-to-video with Kling v3 Pro. LTX 2.5 Pro and MiniMax H3 Max were not called. The Microsoft documentation shows only Microsoft Entra ID examples for these preview models, so API key support may change.
+- Transparent backgrounds
+- The LTX 2.5 Pro and MiniMax H3 Max video models
+- `generate_image` and the Speech tools with Microsoft Entra ID. For Speech, see [Speech Custom Subdomain and `SPEECH_RESOURCE_ID`](configuration.md#speech-custom-subdomain-and-speech_resource_id).
 
-`edit_image` was also run in `entra` mode with `MAI-Image-2.7` on 2026-12-28.
+The fal video models are in preview, and the Microsoft documentation shows only Microsoft Entra ID examples for them, so API key support may change.
 
-On 2027-01-02, all eight tools were run in `apikey` mode on macOS ARM64, by a real model in GitHub Copilot CLI with the [plugin](plugin.md). This covered listing voices, synthesizing speech, transcribing it again, generating and editing an image with `MAI-Image-2.7`, and text-to-video with MiniMax H3 Max Turbo. The Speech tools used `FOUNDRY_API_KEY`, because their endpoint belongs to the same resource.
-
-Other real Azure integration has not yet been verified. In particular, transparent background support, `generate_image` in `entra` mode, and live Microsoft Entra ID authentication for Speech (including whether Speech TTS REST on custom subdomains accepts plain `Authorization: Bearer <token>` or requires `SPEECH_RESOURCE_ID` for `aad#<resourceId>#<token>`) should be confirmed against live resources.
-
-### References
+## References
 
 - [MAI Image Models](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-mai-image)
 - [Fal models on Microsoft Foundry](https://learn.microsoft.com/azure/foundry/how-to/fal-ai-models/enable-fal-models)
