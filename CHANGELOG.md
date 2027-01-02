@@ -4,18 +4,18 @@
 
 ### Added
 
-- Added an [Agent Plugin](docs/plugin.md), which adds the MCP server and both skills to GitHub Copilot CLI with `copilot plugin marketplace add justinyoo/foundry-media-mcp-server` and `copilot plugin install foundry-media@foundry-media`. It starts an installed server of the same version, `dnx`, or `npx`, whichever it finds first. If you already registered the server or installed the skills, see [Replace an Existing Installation](docs/plugin.md#replace-an-existing-installation).
-- The plugin can also be installed in Claude Code, Codex, Gemini CLI, and Cursor. See [Other Clients](docs/plugin.md#other-clients) for what was checked.
-- Each skill is also available as a separate plugin, `foundry-media-generate@foundry-media` and `foundry-media-setup@foundry-media`, for people who registered the server themselves. See [Agent Skills](docs/skills.md#one-skill-as-a-plugin).
+- Added an [Agent Plugin](docs/plugin.md), which adds the MCP server and both skills to GitHub Copilot CLI with `copilot plugin marketplace add justinyoo/foundry-media-mcp-server` and `copilot plugin install foundry-media@foundry-media`. It starts an installed server if the version is the same, and otherwise uses `dnx` or `npx`. If you already registered the server or installed the skills, see [Replace an Existing Installation](docs/plugin.md#replace-an-existing-installation).
+- Added plugin files for Claude Code, Codex, Gemini CLI, and Cursor. Cursor has not been checked. See [Other Clients](docs/plugin.md#other-clients) for how to install the plugin and what was checked.
+- Added a separate plugin for each skill, for people who register the server themselves: `foundry-media-generate@foundry-media` and `foundry-media-setup@foundry-media`. See [Agent Skills](docs/skills.md#one-skill-as-a-plugin).
 - Added `foundry-media --version`, which prints the version and exits.
 
 ### Changed
 
-- Errors about a missing setting now tell you to run `init` and restart the server.
+- Errors about missing settings now tell you to run `init` and restart the server.
 
 ### Fixed
 
-- Image, transcription, and other slow requests no longer end early in GitHub Copilot CLI. It stopped waiting after 3 minutes without `--timeout`, and the result was lost. The server now sends a progress notification every 10 seconds, so the client waits up to the server's limit of 5 minutes.
+- Slow requests, such as image generation and transcription, no longer end early in GitHub Copilot CLI. If the server was registered without `--timeout`, Copilot CLI stopped waiting after 3 minutes, and the result was lost. The server now sends a progress notification every 10 seconds, so Copilot CLI keeps waiting up to the server's limit of 5 minutes.
 
 ## v1.0.0-preview.20261230-01 (2026-12-30)
 

@@ -22,14 +22,14 @@ npx -y foundry-media init
 
 ### 2. Add the Server to Your MCP Client
 
-In GitHub Copilot CLI, the [plugin](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/plugin.md) adds the server together with skills for media tasks and setup:
+For GitHub Copilot CLI, install the [plugin](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/plugin.md), which adds the server and skills for media tasks and setup:
 
 ```bash
 copilot plugin marketplace add justinyoo/foundry-media-mcp-server
 copilot plugin install foundry-media@foundry-media
 ```
 
-To add only the server, edit `~/.copilot/mcp-config.json`:
+To add only the server, add this to `~/.copilot/mcp-config.json` instead:
 
 ```json
 {

@@ -51,7 +51,7 @@ print the values, which can include keys.
 |---|---|
 | Not found | Continue with step 2. |
 | Disabled | Ask the user whether to enable it. If they agree, run `copilot mcp enable foundry-media`. |
-| `Source: Plugin` | The Foundry Media plugin starts the server, so do not register or install it again. If the tools are missing, check that the .NET SDK 10+ or Node.js 22+ is installed, and ask the user to run `init` once, which downloads the server in advance. For an older version, suggest `copilot plugin update foundry-media`. |
+| `Source: Plugin` | The Foundry Media plugin starts the server, so do not register or install it again. If the tools are missing, check that the .NET SDK 10+ or Node.js 22+ is installed, and ask the user to run `init` once, which downloads the server in advance. If the plugin is outdated, suggest `copilot plugin update foundry-media`. |
 | Enabled, but the tools are missing | Check that the command in the result exists, and that the computer meets its requirement in step 2. `npx` and `dnx` download the server at the first start, and the client may stop waiting before the download ends. In that case, ask the user to run `init` once, which downloads the server in advance. |
 
 **2. Choose one method.** Check `node --version`, `dotnet --list-sdks`, and `gh --version`. Unless the
@@ -117,8 +117,8 @@ how they run the server:
 | Install script on macOS or Linux | `"$HOME/.foundry-media/bin/foundry-media" init` |
 | Install script on Windows (PowerShell) | `& "$HOME/.foundry-media/bin/foundry-media.exe" init` |
 
-- If you do not know which one applies, run `copilot mcp get foundry-media` or ask. With the plugin,
-  use the npm or NuGet command, depending on what is installed.
+- If you do not know which one applies, run `copilot mcp get foundry-media` or ask. If the
+  plugin starts the server, use the npm command with Node.js, or the NuGet command with the .NET SDK.
 - If the user created the resources with `azd`, tell them to run `init` in the folder that `azd`
   created. It then offers the endpoints as defaults.
 - Settings are saved in `~/.foundry-media/.env`, or in the file that `FOUNDRY_MEDIA_ENV_FILE` points to.
@@ -148,9 +148,9 @@ default) or `FOUNDRY_MEDIA_OUTPUT_DIR` (`~/foundry-media/output` by default).
 | `Input files must be inside FOUNDRY_MEDIA_INPUT_DIR or FOUNDRY_MEDIA_OUTPUT_DIR.` | See [Folders](#folders). |
 | `HTTPS requests need OpenSSL, but libssl could not be loaded.` | The Linux system or container has no OpenSSL. The user installs the packages `openssl` and `ca-certificates`, and restarts the server. |
 
-If a long image or transcription call stops in the client, update the server, because newer versions
-keep the client waiting. For a client that stops anyway, raise its timeout above 5 minutes. The server
-itself stops a request after 5 minutes.
+If the client stops a long image or transcription call, update the server first. Newer versions send
+progress notifications, so that clients such as GitHub Copilot CLI keep waiting. If the client still
+stops the call, raise its timeout above 5 minutes. The server itself stops a request after 5 minutes.
 
 ## Video Models
 

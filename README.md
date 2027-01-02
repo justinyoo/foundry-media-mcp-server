@@ -58,16 +58,16 @@ See [Deploy fal Video Models](docs/configuration.md#deploy-fal-video-models) for
 
 ### 2. Choose how to run the server
 
-In GitHub Copilot CLI, the [plugin](docs/plugin.md) is the quickest way. It registers the server and installs the [skills](#skills), and starts the server with the .NET SDK or Node.js:
+For GitHub Copilot CLI, the [plugin](docs/plugin.md) is the quickest option. It registers the server, starts it with the .NET SDK or Node.js, and installs the [skills](#skills). If you already registered the server or installed the skills, [replace them](docs/plugin.md#replace-an-existing-installation) first. Then install the plugin:
 
 ```bash
 copilot plugin marketplace add justinyoo/foundry-media-mcp-server
 copilot plugin install foundry-media@foundry-media
 ```
 
-Then [save your settings](#3-initialize-settings), and skip step 4. If you already registered the server, [replace it](docs/plugin.md#replace-an-existing-installation) first. The plugin also supports [Claude Code, Codex, and other clients](docs/plugin.md#other-clients).
+After that, [save your settings](#3-initialize-settings) and skip step 4. The plugin is also available for [Claude Code, Codex, and other clients](docs/plugin.md#other-clients).
 
-To register the server yourself, or for other MCP clients, choose one of the methods below.
+To register the server yourself, in GitHub Copilot CLI or another MCP client, choose one of the methods below.
 
 All three methods run the same native executable and share the settings in `~/.foundry-media/.env`, so you can switch at any time.
 
@@ -175,7 +175,7 @@ The tools work without skills. If your AI agent supports [Agent Skills](https://
 | [`foundry-media-generate`](skills/foundry-media-generate/) | Refine images, turn them into videos, and transcribe or narrate audio, with your approval before billable video jobs |
 | [`foundry-media-setup`](skills/foundry-media-setup/) | Install, register, and set up the server, and fix missing settings, folder errors, and access failures |
 
-The [plugin](docs/plugin.md) includes both. See [Agent Skills](docs/skills.md) to install them separately, and to use, update, and remove them.
+The [plugin](docs/plugin.md) includes both skills. To learn how to install them separately, and how to use, update, and remove them, see [Agent Skills](docs/skills.md).
 
 ## Documentation
 

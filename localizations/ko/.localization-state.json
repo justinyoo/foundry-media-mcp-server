@@ -3,8 +3,8 @@
   "files": {
     "README.md": {
       "source_commit": null,
-      "source_sha256": "733647318f8e81b74cea9990616e95373cb1f59a2c3a3d2668611b11867a12f5",
-      "localized_sha256": "28355dad1d2261765ada36bb99ebcc905b55dde576186c1a0238a24f19982530"
+      "source_sha256": "96841aeda5c5c4ca387b6d869ab7ff90a53e0f642c12d59015b048a0bd28d502",
+      "localized_sha256": "509256a8a514bb69a64390b44c8e8bb02bbc90ba5a412abbd2060fc97bfaed02"
     },
     "docs/configuration.md": {
       "source_commit": null,
@@ -13,17 +13,17 @@
     },
     "docs/copilot-setup.md": {
       "source_commit": null,
-      "source_sha256": "b589b0070aa0f415cf6592ac493fefc4ab7f4a1f395b0e8b33760033d851512e",
+      "source_sha256": "985e92d5fddbbdd036e22105911c8c7c2bb610470b7c22cd3c98abaa86c54c49",
       "localized_sha256": "e96eb6eb9a8892b9f9219fef296cdb3e07f05ee49bfa25627e2d88d4a905a3d8"
     },
     "docs/tools.md": {
       "source_commit": null,
-      "source_sha256": "56a9e54134d7543ba90897b70fbdb386e1dd2f0c09011aa7e0c51b17d8288ee3",
+      "source_sha256": "9ff7b31bc953531d0c33621024d231719c0670148523bd636ec2b46fd3e6d2e5",
       "localized_sha256": "6c56590b0311d5f63961ea7b8cea0457adcaa2b2fbb8d2d78e2a74cc40c7b42d"
     },
     "docs/skills.md": {
       "source_commit": null,
-      "source_sha256": "b5078988bb88f624447c13180e8f894480dc4306fb5aca94861074d91166e081",
+      "source_sha256": "6392afe306d655107a390097e721ceb1b1a0672c01a6d2e73df21070bc680061",
       "localized_sha256": "8cc6b395cfe0181ac8e7717e7668653e18c820de0436b1e49f52443e48820182"
     },
     "skills/foundry-media-generate/README.md": {
@@ -38,8 +38,8 @@
     },
     "docs/plugin.md": {
       "source_commit": null,
-      "source_sha256": "b1cdd8a267e822bb2e058d8ef4ebb5149b5e8abf278527f1c4860a916d246e4d",
-      "localized_sha256": "ec44cc7752a7884f86fe6bf321f917cc9ae2687241860108951bf5b3e7d219f6"
+      "source_sha256": "7ec225695e8344b2f0f08e568a53dcee9e1a5c42360ecce12b38bcab31872a76",
+      "localized_sha256": "8ef9152012c0e58e868ac7f006b58d16ab40c8936e323071d9cea4638bf19d9c"
     }
   }
 }

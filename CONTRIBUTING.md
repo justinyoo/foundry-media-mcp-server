@@ -38,7 +38,7 @@ node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
 
 ## Agent Skills
 
-Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). `plugin.json` offers the skill as a plugin of its own, and `thumbnail.png` shows it in catalogs. To change a thumbnail, edit `thumbnail.svg` and export it as a PNG of 1024x1024 pixels. `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. Do not change `version` in the frontmatter, because the release workflow sets it to the version of the latest release.
+Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). It also contains `plugin.json`, which makes the skill available as a separate plugin, and `thumbnail.png`, which catalogs can display. To change a thumbnail, edit `thumbnail.svg` and export it as a PNG file of 1024×1024 pixels. `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. Do not change `version` in the frontmatter, because the release workflow sets it to the version of the latest release.
 
 The tests compare tool names, settings, error messages, and links with the server and the documentation. [Vally](https://microsoft.github.io/vally/) checks the format of the skills and evaluations:
 
@@ -61,15 +61,22 @@ Update Vally manually in `.github/tools/vally`, because [Dependabot cannot updat
 
 ## Agent Plugin
 
-The repository root is the plugin. `plugin.json` describes it, `mcp.json` starts the server with `scripts/start-server`, and `marketplace.json` offers the plugin for installation. On Windows, clients run `scripts/start-server.cmd` instead. Codex and Cursor read the same files, and have their own marketplace files in `.agents/plugins/` and `.cursor-plugin/`. Claude Code and Gemini CLI use `.claude-plugin/` and `gemini-extension.json`, which define the server themselves. Do not change the versions in these files, because the release workflow sets them.
+The repository root is the plugin:
 
-The tests check the manifests, the versions, and the order in which the start scripts look for the server:
+- `plugin.json` describes the plugin, and `marketplace.json` makes it available for installation.
+- `mcp.json` starts the server with `scripts/start-server`. On Windows, clients run `scripts/start-server.cmd` instead.
+- Codex and Cursor read the same `plugin.json` and `mcp.json`, but have their own marketplace files in `.agents/plugins/` and `.cursor-plugin/`.
+- Claude Code uses `.claude-plugin/`, and Gemini CLI uses `gemini-extension.json`. Both contain their own definition of the server.
+
+Do not change the versions in these files, because the release workflow sets them.
+
+The tests check the manifests, the versions, and the order in which the start scripts choose a method:
 
 ```sh
 node --test "tests/plugin/*.test.mjs"
 ```
 
-To try the plugin in GitHub Copilot CLI, use temporary folders so that your own settings stay as they are. Copilot CLI loads the plugin directly from your working copy:
+To try the plugin in GitHub Copilot CLI without changing your own settings, use temporary folders. With these commands, Copilot CLI loads the plugin directly from your working copy:
 
 ```sh
 export COPILOT_HOME="$(mktemp -d)" COPILOT_CACHE_HOME="$(mktemp -d)"
@@ -78,7 +85,7 @@ copilot plugin install foundry-media@foundry-media
 copilot mcp get foundry-media
 ```
 
-[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin in the version of Copilot CLI that `.github/tools/copilot` pins. It runs without signing in and without a model. Update this version manually, for the same reason as Vally. Version 1.0.129 does not start on Intel Macs, so check that a newer version does.
+[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin, in the version of Copilot CLI that is pinned in `.github/tools/copilot`. This test needs neither a sign-in nor a model. Update the pinned version manually, for the same reason as Vally. Version 1.0.129 does not start on Intel Macs, so check that a new version starts there before you pin it.
 
 ## Native AOT Publishing
 
@@ -164,7 +171,7 @@ Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-previe
 4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
 5. Register both packages in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.justinyoo/foundry-media-mcp-server`. This waits until nuget.org has validated the new version, and does not hold up the steps below.
 6. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
-7. Set the version of the skills and the plugin to the version of the release, and push the change directly to `main`. This waits until nuget.org offers the new version, because the plugin starts exactly that version. It happens only for releases with the `latest` tag on npmjs.com, so that a beta does not reach everyone who uses the plugin.
+7. If the release has the `latest` tag on npmjs.com, set the version of the skills and the plugin to the version of the release, and push the change directly to `main`. This step first waits until the new version is available on nuget.org, because the plugin starts exactly that version. Other releases skip this step, so that a beta does not reach everyone who uses the plugin.
 8. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
 
 The release notes and the new section in `CHANGELOG.md` list every commit since the previous release, including commits that were pushed without a pull request. If an earlier tag did not result in a release, its changes are included in the next one.

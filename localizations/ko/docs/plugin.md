@@ -18,7 +18,7 @@ copilot plugin marketplace add justinyoo/foundry-media-mcp-server
 copilot plugin install foundry-media@foundry-media
 ```
 
-아직 설정을 저장하지 않았다면 터미널에서 `init`을 실행합니다. `init`은 엔드포인트를 입력받아 모든 설치 방법이 함께 사용하는 `~/.foundry-media/.env`에 저장합니다. 이때 서버도 다운로드하므로 첫 세션이 더 빨리 시작됩니다. 자세한 내용은 [설정 초기화](../README.md#3-설정-초기화)를 참고하십시오.
+아직 설정을 저장하지 않았다면 터미널에서 `init`을 실행합니다. `init`은 엔드포인트 등의 설정을 입력받아 모든 설치 방법이 함께 사용하는 `~/.foundry-media/.env`에 저장합니다. 이때 서버도 다운로드하므로 첫 세션이 더 빨리 시작됩니다. 자세한 내용은 [설정 초기화](../README.md#3-설정-초기화)를 참고하십시오.
 
 ```bash
 # .NET SDK
@@ -43,15 +43,15 @@ npx -y foundry-media init
 
 Gemini CLI에는 `--ref main`이 필요합니다. 이 옵션이 없으면 최신 릴리스의 파일을 설치하는데, 그 파일은 아직 이전 버전의 서버를 가리킵니다. `git clone`으로 설치할지 물으면 동의하십시오.
 
-Claude Code, Codex, Gemini CLI는 GitHub에서 설치했으며, 실제 모델 없이 확인했습니다. Windows와 Linux에서는 GitHub Copilot CLI만 확인했습니다. Agent Plugins를 지원하는 다른 클라이언트에서도 동작할 수 있지만 확인하지 않았습니다.
+Claude Code, Codex, Gemini CLI에서는 플러그인을 GitHub에서 설치해 실제 모델 없이 확인했습니다. Windows와 Linux에서는 GitHub Copilot CLI만 확인했습니다. Agent Plugins를 지원하는 다른 클라이언트에서도 동작할 수 있지만 확인하지 않았습니다.
 
 ## 서버 시작 방식
 
-플러그인 버전마다 사용할 서버 버전이 정해져 있습니다. 플러그인은 그 버전의 서버를 다음 순서로 찾습니다.
+플러그인 버전마다 사용할 서버 버전이 정해져 있습니다. 플러그인은 다음 표에서 조건에 맞는 첫 번째 방법으로 서버를 시작합니다.
 
 | 순서 | 방법 | 사용하는 경우 |
 |---|---|---|
-| 1 | 설치한 실행 파일 | 플러그인과 버전이 같을 때 사용합니다. `PATH`, `~/.dotnet/tools`, `~/.foundry-media/bin`에서 `foundry-media`를 찾습니다. |
+| 1 | 설치한 실행 파일 | 플러그인과 버전이 같을 때 사용합니다. `PATH`, `~/.dotnet/tools`, `~/.foundry-media/bin` 순서로 `foundry-media`를 찾습니다. |
 | 2 | `dnx` | .NET SDK 10+가 설치되어 있을 때 사용합니다. |
 | 3 | `npx` | Node.js가 설치되어 있을 때 사용합니다. |
 | 4 | 버전이 다른 설치한 실행 파일 | `dnx`와 `npx`가 모두 없을 때 사용합니다. |
@@ -87,5 +87,5 @@ copilot plugin marketplace remove foundry-media
 
 GitHub Copilot CLI에는 기존 설치가 있어도 플러그인을 추가할 수 있지만, 실제로는 둘 중 하나만 사용합니다.
 
-- **MCP 서버**: `~/.copilot/mcp-config.json`에 등록한 `foundry-media`보다 플러그인이 우선하며, 등록할 때 지정한 환경 변수와 타임아웃도 적용되지 않습니다. 환경 변수를 지정했다면 먼저 `init`으로 저장하십시오. 그런 다음 `copilot mcp remove foundry-media`를 실행합니다.
+- **MCP 서버**: `~/.copilot/mcp-config.json`에 등록한 `foundry-media`보다 플러그인이 우선하며, 등록할 때 지정한 환경 변수와 타임아웃도 적용되지 않습니다. 환경 변수를 지정했다면 먼저 `~/.foundry-media/.env`에 저장하십시오. 대부분은 `init`에서 입력할 수 있지만, `FAL_*_DEPLOYMENT` 설정은 파일에 직접 추가해야 합니다. 그런 다음 `copilot mcp remove foundry-media`를 실행합니다.
 - **스킬**: 직접 설치한 스킬이 플러그인의 스킬보다 우선하며, `copilot plugin update`로 업데이트되지 않습니다. 직접 설치한 스킬을 [제거](skills.md#제거)하십시오.

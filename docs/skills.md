@@ -13,11 +13,11 @@ The MCP server works without skills. These optional [Agent Skills](https://agent
 
 ## Install
 
-The [plugin](plugin.md) installs both skills together with the MCP server. Follow this section to install them without the plugin.
+The [plugin](plugin.md) installs both skills together with the MCP server. To install the skills without that plugin, follow this section.
 
 The skills use the tools of the MCP server. You can register the server yourself with [Copilot Setup](copilot-setup.md#registering-with-github-copilot-cli), or install the skills first and let `foundry-media-setup` guide the agent through it.
 
-Choose only one method, so that the same skill is not installed twice.
+Use only one of the following methods, so that the same skill is not installed twice.
 
 ### Skills CLI
 
@@ -44,14 +44,14 @@ The skills are saved in `~/.copilot/skills` and apply to all your projects. Add 
 
 ### One Skill as a Plugin
 
-In GitHub Copilot CLI, each skill is also available as a plugin of its own, which you can update with one command:
+In GitHub Copilot CLI, you can also install each skill as a separate plugin, and later update it with one command. For example, install `foundry-media-generate`:
 
 ```bash
 copilot plugin marketplace add justinyoo/foundry-media-mcp-server
 copilot plugin install foundry-media-generate@foundry-media
 ```
 
-For the other skill, use `foundry-media-setup@foundry-media`. These plugins contain only the skill, so you register the MCP server yourself. The `foundry-media` plugin already includes both skills, so they would appear twice if you installed these as well.
+To install the other skill, use `foundry-media-setup@foundry-media`. Each of these plugins contains only the skill, so you need to register the MCP server yourself. Do not combine them with the `foundry-media` plugin. It already includes both skills, so the same skill would appear twice.
 
 ## Use
 
@@ -83,7 +83,7 @@ npx skills update foundry-media-generate foundry-media-setup
 
 With GitHub Copilot CLI, [remove](#remove) the skills and add them again.
 
-With a plugin, run `copilot plugin update` with its name:
+If you installed a skill as a plugin, run `copilot plugin update` with the name of the plugin:
 
 ```bash
 copilot plugin update foundry-media-generate
@@ -104,7 +104,7 @@ copilot skill remove foundry-media-generate
 copilot skill remove foundry-media-setup
 ```
 
-With a plugin, run `copilot plugin uninstall` with its name:
+If you installed a skill as a plugin, run `copilot plugin uninstall` with the name of the plugin:
 
 ```bash
 copilot plugin uninstall foundry-media-generate
