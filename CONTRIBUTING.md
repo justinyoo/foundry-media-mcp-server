@@ -38,7 +38,7 @@ node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
 
 ## Agent Skills
 
-Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. Do not change `version` in the frontmatter, because the release workflow sets it to the version of the latest release.
+Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). It also contains `plugin.json`, which makes the skill available as a separate plugin, and `thumbnail.png`, which catalogs can display. To change a thumbnail, edit `thumbnail.svg` and export it as a PNG file of 1024×1024 pixels. `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. Do not change `version` in the frontmatter, because the release workflow sets it to the version of the latest release.
 
 The tests compare tool names, settings, error messages, and links with the server and the documentation. [Vally](https://microsoft.github.io/vally/) checks the format of the skills and evaluations:
 
@@ -58,6 +58,50 @@ CI does not run the evaluations, because they use an AI model for the agent and 
 ```
 
 Update Vally manually in `.github/tools/vally`, because [Dependabot cannot update npm packages under `.github`](https://github.com/dependabot/dependabot-core/issues/15721).
+
+## Agent Plugin
+
+The repository root is the plugin:
+
+- `plugin.json` describes the plugin, and `marketplace.json` makes it available for installation.
+- `mcp.json` starts the server with `scripts/start-server`. On Windows, clients run `scripts/start-server.cmd` instead.
+- Codex and Cursor read the same `plugin.json` and `mcp.json`, but have their own marketplace files in `.agents/plugins/` and `.cursor-plugin/`.
+- Claude Code uses `.claude-plugin/`, and Gemini CLI uses `gemini-extension.json`. Both contain their own definition of the server.
+
+Do not change the versions in these files, because the release workflow sets them.
+
+The tests check the manifests, the versions, and the order in which the start scripts choose a method:
+
+```sh
+node --test "tests/plugin/*.test.mjs"
+```
+
+To try the plugin in GitHub Copilot CLI without changing your own settings, use temporary folders. With these commands, Copilot CLI loads the plugin directly from your working copy:
+
+```sh
+export COPILOT_HOME="$(mktemp -d)" COPILOT_CACHE_HOME="$(mktemp -d)"
+copilot plugin marketplace add .
+copilot plugin install foundry-media@foundry-media
+copilot mcp get foundry-media
+```
+
+[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin in the clients below. These tests need neither a sign-in nor a model.
+
+| Client | Pinned in | What the test checks |
+|---|---|---|
+| GitHub Copilot CLI | `.github/tools/copilot` | A session gets the tools and skills, and a tool answers. Repeated for each way to start the server: an installed command, the install script, `npx`, and `dnx`. |
+| Codex | `.github/tools/other-clients` | A session gets the tools and skills, and a tool answers. |
+| Claude Code and Gemini CLI | `.github/tools/other-clients` | The client connects to the server and finds the skills. |
+
+[`tests/packaging/github.mjs`](tests/packaging/github.mjs) installs the plugin from GitHub in the same clients, where it starts the published server from nuget.org or npmjs.com. Changes to the server are therefore tested only by `install.mjs`. Push your commit first, and then run:
+
+```sh
+npm ci --prefix .github/tools/copilot --ignore-scripts
+npm ci --prefix .github/tools/other-clients --ignore-scripts
+node tests/packaging/github.mjs --repository justinyoo/foundry-media-mcp-server --ref "$(git rev-parse HEAD)"
+```
+
+Update the pinned versions manually, for the same reason as Vally. Version 1.0.129 of Copilot CLI does not start on Intel Macs, so check that a new version starts there before you pin it.
 
 ## Native AOT Publishing
 
@@ -112,6 +156,8 @@ node npm/scripts/pack.mjs --version $version --output artifacts/packages/npm
 # Check for build paths and debug symbols, and then install with every method and run the test suite
 node tests/packaging/contents.mjs artifacts/packages/nuget/* artifacts/packages/npm/*
 dotnet build tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
+npm ci --prefix .github/tools/copilot --ignore-scripts
+npm ci --prefix .github/tools/other-clients --ignore-scripts
 node tests/packaging/install.mjs --version $version --packages artifacts/packages
 ```
 
@@ -121,9 +167,10 @@ node tests/packaging/install.mjs --version $version --packages artifacts/package
 
 | Workflow | Runs on | Purpose |
 |---|---|---|
-| `_build-and-verify.yml` | Called by the other two | Builds, tests, packs, and installs the server on all six platforms, and validates the Bicep templates and Agent Skills |
-| `ci.yml` | Pushes to `main` and pull requests | Runs `_build-and-verify.yml` |
-| `release.yml` | Tags | Runs `_build-and-verify.yml`, and then publishes the release |
+| `_build-and-verify.yml` | Called by `ci.yml` and `release.yml` | Builds, tests, packs, and installs the server on all six platforms, and validates the Bicep templates and Agent Skills |
+| `_check-plugin.yml` | Called by `ci.yml` and `release.yml` | Installs the plugin from GitHub on all six platforms, and starts the published server |
+| `ci.yml` | Pushes to `main` and pull requests | Runs `_build-and-verify.yml` and `_check-plugin.yml` |
+| `release.yml` | Tags | Runs `_build-and-verify.yml`, publishes the release, and then runs `_check-plugin.yml` |
 
 The Bicep templates under `infra/` are validated with `az bicep build` and `az bicep lint`, without live Azure credentials. To validate them locally without deploying to Azure:
 
@@ -136,14 +183,15 @@ az bicep lint --file infra/main.bicep
 
 Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-preview`) publishes a release in the following order. The packages use the version in the tag.
 
-1. Build and test the Native AOT executables on all six platforms, and then install and test the packages there.
+1. Build and test the Native AOT executables on all six platforms, and then install and test the packages and the plugin there.
 2. Record the build provenance of the packages and archives.
 3. Wait for approval in the `release` environment. On the page of the workflow run, approve the deployment for both `Publish to nuget.org` and `Publish to npmjs.com`.
 4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
 5. Register both packages in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.justinyoo/foundry-media-mcp-server`. This waits until nuget.org has validated the new version, and does not hold up the steps below.
 6. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
-7. Set the version of the skills to the version of the release, and push the change directly to `main`.
+7. If the release has the `latest` tag on npmjs.com, set the version of the skills and the plugin to the version of the release, and push the change directly to `main`. This step first waits until the new version is available on nuget.org, because the plugin starts exactly that version. Other releases skip this step, so that a beta does not reach everyone who uses the plugin.
 8. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
+9. If step 7 changed the version, install the plugin from `main` on all six platforms and check that it starts the new version. The release is already published at this point, so if this check fails, fix the plugin on `main`.
 
 The release notes and the new section in `CHANGELOG.md` list every commit since the previous release, including commits that were pushed without a pull request. If an earlier tag did not result in a release, its changes are included in the next one.
 

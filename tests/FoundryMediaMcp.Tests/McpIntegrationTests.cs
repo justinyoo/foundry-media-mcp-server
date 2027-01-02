@@ -102,7 +102,7 @@ public sealed class McpIntegrationTests
         var error = await client.CallToolAsync("generate_image", new { prompt = "test" });
 
         Assert.True(IsError(error));
-        Assert.Contains("FOUNDRY_API_KEY is not set", Text(error));
+        Assert.Contains("FOUNDRY_API_KEY is not set. Run init in a terminal", Text(error));
     }
 
     [Fact]
@@ -343,6 +343,39 @@ public sealed class McpIntegrationTests
         Assert.DoesNotContain(FakeKey, stderr);
         Assert.DoesNotContain(PrivateResponse, stderr);
         Assert.DoesNotContain(spokenText, stderr);
+    }
+
+    [Fact]
+    public async Task VersionIsPrintedWithoutStartingTheServer()
+    {
+        var (exitCode, output) = await McpTestClient.RunAsync("--version");
+
+        Assert.Equal(0, exitCode);
+        Assert.Matches(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?\r?\n$", output);
+    }
+
+    [Fact]
+    public async Task SlowRequestReportsProgressUntilTheResult()
+    {
+        using var temp = new TestDirectory();
+        await using var mock = new MockAzureServer(_ =>
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(12));
+            return MockResponse.Json($$"""{"data":[{"b64_json":"{{Convert.ToBase64String(Png)}}"}]}""");
+        });
+        await using var client = await McpTestClient.StartAsync(new Dictionary<string, string>
+        {
+            ["FOUNDRY_ENDPOINT"] = mock.Endpoint,
+            ["FOUNDRY_API_KEY"] = FakeKey,
+            ["FOUNDRY_MEDIA_OUTPUT_DIR"] = temp.CreateDirectory("output")
+        });
+
+        var response = await client.CallToolWithProgressAsync("generate_image", new { prompt = "slow" }, "slow-image");
+
+        Assert.Contains("Saved image:", Text(response.GetProperty("result")));
+        var progress = Assert.Single(client.ProgressNotifications);
+        Assert.Equal("slow-image", progress.GetProperty("progressToken").GetString());
+        Assert.Equal(10, progress.GetProperty("progress").GetDouble());
     }
 
     [Fact]

@@ -20,18 +20,23 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `src/FoundryMediaMcp/AzdEnvironment.cs` | `azd` environment values used as `init` defaults |
 | `src/FoundryMediaMcp/EntraTokenProvider.cs` | Per-scope Microsoft Entra ID token provider and request authentication models |
 | `src/FoundryMediaMcp/ApiHttp.cs` | HTTP requests, authentication headers, retries, and error handling |
+| `src/FoundryMediaMcp/ProgressHeartbeat.cs` | Progress notifications that keep clients waiting during slow tool calls |
 | `src/FoundryMediaMcp/FileStore.cs` | Input path restrictions and output file saving |
 | `src/FoundryMediaMcp/JsonModels.cs` | JSON models and source-generation context (`ToolJsonContext`) |
 | `src/FoundryMediaMcp/README.md`, `src/FoundryMediaMcp/.mcp/server.json` | README for nuget.org, and MCP server manifest for the NuGet package and the MCP Registry |
 | `npm/foundry-media/` | npm package: launcher, platform list, and README for npmjs.com |
 | `npm/scripts/`, `npm/tests/` | npm packaging and publishing scripts, and their tests |
 | `scripts/` | Install scripts that download the latest GitHub release |
-| `skills/` | Optional Agent Skills: `SKILL.md`, README, and evaluation for each skill |
+| `plugin.json`, `mcp.json`, `marketplace.json` | Agent Plugin with the MCP server and the skills, and the marketplace that offers it |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/`, `gemini-extension.json` | Plugin and marketplace files for Claude Code, Codex, Cursor, and Gemini CLI |
+| `scripts/start-server`, `scripts/start-server.cmd` | Scripts that start the server for the plugin with an installed executable, `dnx`, or `npx` |
+| `skills/` | Optional Agent Skills: `SKILL.md`, README, evaluation, plugin manifest, and thumbnail for each skill |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |
-| `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages |
+| `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages, and for the plugin in GitHub Copilot CLI, Claude Code, Codex, and Gemini CLI, from a local copy and from GitHub |
+| `tests/plugin/`, `.github/tools/copilot/`, `.github/tools/other-clients/` | Tests for the plugin files and the start scripts, and the pinned versions of the clients that CI uses to install the plugin |
 | `tests/skills/`, `.github/tools/vally/` | Tests for the skills, and the pinned version of Vally that checks their format |
-| `.github/workflows/` | `_build-and-verify.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
-| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes, and update `CHANGELOG.md` and the version of the skills after a release, and their tests |
+| `.github/workflows/` | `_build-and-verify.yml` and `_check-plugin.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
+| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes and, after a release, update `CHANGELOG.md` and the version of the skills and the plugin, and the tests for these scripts |
 | `Directory.Build.props` | Shared MSBuild properties |
 | `Directory.Packages.props` | Central package version management |
 | `global.json` | .NET SDK version and test runner (Microsoft.Testing.Platform) configuration |
@@ -62,17 +67,21 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Real Foundry or Speech API calls incur charges; do not invoke them without explicit user approval.
 - Pass `TestContext.Current.CancellationToken` to async APIs in tests (`xUnit1051`).
 - When changing files under `npm/` or `.github/scripts/`, run `node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"`. See `CONTRIBUTING.md` for creating and testing the packages locally.
+- When changing the plugin files or `scripts/start-server*`, run `node --test "tests/plugin/*.test.mjs"`. To try the plugin in GitHub Copilot CLI, set `COPILOT_HOME` and `COPILOT_CACHE_HOME` to temporary folders, because the plugin takes precedence over a `foundry-media` server that the user registered.
 - When changing files under `skills/`, or tools, settings, or error messages that a skill mentions, run `node --test "tests/skills/*.test.mjs"` and the Vally checks in `CONTRIBUTING.md`. Do not run the evaluations without explicit user approval, because they use an AI model.
 - Never publish to nuget.org, npmjs.com, or the MCP Registry, and never push a tag, without explicit user approval. Pushing a tag starts a release.
 - When adding new behavior or fixing a bug, add tests that verify the behavior.
 
 ## 4. MCP and Native AOT Constraints
 
-- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error. This also applies to the npm launcher.
+- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error. This also applies to the npm launcher and `scripts/start-server*`. Only commands that exit without starting the server, such as `init` and `--version`, may write to it.
 - Native AOT publishing must remain supported. Do not introduce reflection-based JSON serialization, dynamic code generation, or runtime assembly loading.
 - Register new JSON models in `ToolJsonContext` in `JsonModels.cs`.
 - Do not suppress trimming or AOT warnings (`IL2xxx`, `IL3xxx`); fix the underlying cause.
 - When adding or modifying tools, keep the `McpServerTool` attribute's name and `ReadOnly`, `Destructive`, and `OpenWorld` hints aligned with actual behavior, and update the tool list in `README.md`, `docs/tools.md`, `localizations/ko/`, and the skills that use the tool.
+- In `mcp.json`, use only the fields that Agent Plugins 1.0.0 defines, because clients skip a server that has other fields, such as `timeout`. Do not set `FOUNDRY_MEDIA_ENV_FILE` there, because `init` saves to the default location.
+- When changing the server in `mcp.json` or the description in `plugin.json`, make the same change in `.claude-plugin/` and `gemini-extension.json`, because Claude Code and Gemini CLI do not read the two files in the repository root.
+- Keep the order of methods the same in `scripts/start-server`, `scripts/start-server.cmd`, and `docs/plugin.md`.
 - For changes that affect AOT, also test against the executable published for the target runtime. See `docs/copilot-setup.md` and `CONTRIBUTING.md` for publish commands.
 
 ## 5. Security and File Handling
@@ -91,7 +100,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Avoid unrelated refactoring or creating unnecessary files.
 - Write documentation in English (`README.md` for quickstart and `docs/` for detailed reference), keeping commands, paths, and identifiers verbatim. Maintain Korean localizations under `localizations/ko/`.
 - When behavior, commands, or settings change, update `README.md`, `docs/`, and `localizations/ko/` in the same commit. If the change affects installation or MCP configuration, also update the two package READMEs.
-- Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections or change the version of the skills, because the release workflow does both and pushes them to `main`.
+- Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections or change the version of the skills and the plugin, because the release workflow does both and pushes them to `main`.
 
 ## 7. Commit Rules
 

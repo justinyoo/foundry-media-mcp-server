@@ -22,7 +22,14 @@ dnx foundry-media --prerelease --yes init
 
 ### 2. Add the Server to Your MCP Client
 
-For GitHub Copilot CLI, add this to `~/.copilot/mcp-config.json`:
+For GitHub Copilot CLI, install the [plugin](https://github.com/justinyoo/foundry-media-mcp-server/blob/main/docs/plugin.md), which adds the server and skills for media tasks and setup:
+
+```bash
+copilot plugin marketplace add justinyoo/foundry-media-mcp-server
+copilot plugin install foundry-media@foundry-media
+```
+
+To add only the server, add this to `~/.copilot/mcp-config.json` instead:
 
 ```json
 {

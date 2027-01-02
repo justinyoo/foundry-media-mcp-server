@@ -19,24 +19,7 @@ internal sealed class McpTestClient : IAsyncDisposable
 
     public static async Task<McpTestClient> StartAsync(IReadOnlyDictionary<string, string> variables)
     {
-        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_TEST_EXECUTABLE");
-        var start = new ProcessStartInfo
-        {
-            FileName = string.IsNullOrEmpty(executable) ? "dotnet" : executable,
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardInputEncoding = new UTF8Encoding(false),
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            CreateNoWindow = true
-        };
-        if (string.IsNullOrEmpty(executable))
-        {
-            start.ArgumentList.Add(typeof(FoundrySettings).Assembly.Location);
-        }
-
+        var start = CreateStartInfo();
         foreach (var name in new[]
         {
             "FOUNDRY_AUTH_MODE", "FOUNDRY_ENDPOINT", "FOUNDRY_API_KEY", "MAI_IMAGE_DEPLOYMENT",
@@ -81,6 +64,48 @@ internal sealed class McpTestClient : IAsyncDisposable
         }
     }
 
+    /// <summary>Starts the server under test with arguments instead of as an MCP server, and returns what it wrote.</summary>
+    public static async Task<(int ExitCode, string Output)> RunAsync(params string[] arguments)
+    {
+        var start = CreateStartInfo();
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Failed to start the server.");
+        process.StandardInput.Close();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var error = process.StandardError.ReadToEndAsync(timeout.Token);
+        var output = await process.StandardOutput.ReadToEndAsync(timeout.Token);
+        await process.WaitForExitAsync(timeout.Token);
+        Assert.Empty(await error);
+        return (process.ExitCode, output);
+    }
+
+    private static ProcessStartInfo CreateStartInfo()
+    {
+        var executable = Environment.GetEnvironmentVariable("FOUNDRY_MEDIA_TEST_EXECUTABLE");
+        var start = new ProcessStartInfo
+        {
+            FileName = string.IsNullOrEmpty(executable) ? "dotnet" : executable,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false),
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            CreateNoWindow = true
+        };
+        if (string.IsNullOrEmpty(executable))
+        {
+            start.ArgumentList.Add(typeof(FoundrySettings).Assembly.Location);
+        }
+
+        return start;
+    }
+
     public async Task<JsonElement> ListToolsAsync()
     {
         var response = await RequestAsync("tools/list", new { });
@@ -95,9 +120,13 @@ internal sealed class McpTestClient : IAsyncDisposable
     }
 
     public int LastRequestId => nextId;
+    public List<JsonElement> ProgressNotifications { get; } = [];
 
     public Task<JsonElement> BeginToolCallAsync(string name, object arguments, CancellationToken cancellationToken) =>
         RequestAsync("tools/call", new { name, arguments }, cancellationToken);
+
+    public Task<JsonElement> CallToolWithProgressAsync(string name, object arguments, string progressToken) =>
+        RequestAsync("tools/call", new { name, arguments, _meta = new { progressToken } });
 
     public Task CancelAsync(int id) =>
         WriteAsync(new { jsonrpc = "2.0", method = "notifications/cancelled", @params = new { requestId = id } });
@@ -164,6 +193,12 @@ internal sealed class McpTestClient : IAsyncDisposable
                 && responseId.ValueKind == JsonValueKind.Number && responseId.GetInt32() == id)
             {
                 return message.RootElement.Clone();
+            }
+
+            if (message.RootElement.TryGetProperty("method", out var notification)
+                && notification.GetString() == "notifications/progress")
+            {
+                ProgressNotifications.Add(message.RootElement.GetProperty("params").Clone());
             }
         }
     }

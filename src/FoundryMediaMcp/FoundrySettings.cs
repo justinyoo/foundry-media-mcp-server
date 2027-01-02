@@ -40,6 +40,8 @@ internal sealed class FoundrySettings
     private static readonly string[] HomeExpressions =
         ["~", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE", "$env:HOME"];
     private const string ProjectDirectoryMetadata = "FoundryMediaMcp.ProjectDirectory";
+    private const string InitHint =
+        "Run init in a terminal, for example with 'npx -y foundry-media init', and then restart the MCP server.";
 
     public static FoundrySettings FromEnvironment()
     {
@@ -412,7 +414,7 @@ internal sealed class FoundrySettings
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new McpException($"{name} is not set.");
+            throw new McpException($"{name} is not set. {InitHint}");
         }
 
         if (value.Any(char.IsControl))
@@ -428,7 +430,7 @@ internal sealed class FoundrySettings
         var region = SpeechRegion;
         if (string.IsNullOrWhiteSpace(region))
         {
-            throw new McpException("Set SPEECH_ENDPOINT or SPEECH_REGION.");
+            throw new McpException($"Set SPEECH_ENDPOINT or SPEECH_REGION. {InitHint}");
         }
 
         if (region.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-'))
@@ -446,7 +448,7 @@ internal sealed class FoundrySettings
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new McpException($"{name} is not set.");
+            throw new McpException($"{name} is not set. {InitHint}");
         }
 
         if (!Uri.TryCreate(value, UriKind.Absolute, out var endpoint)

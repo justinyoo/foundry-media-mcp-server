@@ -1,0 +1,12 @@
+{
+  "name": "plugin-ci-other-clients",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@anthropic-ai/claude-code": "2.1.358",
+    "@google/gemini-cli": "0.74.1",
+    "@openai/codex": "0.180.0"
+  }
+}

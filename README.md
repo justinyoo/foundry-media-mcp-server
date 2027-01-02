@@ -58,6 +58,17 @@ See [Deploy fal Video Models](docs/configuration.md#deploy-fal-video-models) for
 
 ### 2. Choose how to run the server
 
+For GitHub Copilot CLI, the [plugin](docs/plugin.md) is the quickest option. It registers the server, starts it with the .NET SDK or Node.js, and installs the [skills](#skills). If you already registered the server or installed the skills, [replace them](docs/plugin.md#replace-an-existing-installation) first. Then install the plugin:
+
+```bash
+copilot plugin marketplace add justinyoo/foundry-media-mcp-server
+copilot plugin install foundry-media@foundry-media
+```
+
+After that, [save your settings](#3-initialize-settings) and skip step 4. The plugin is also available for [Claude Code, Codex, and other clients](docs/plugin.md#other-clients).
+
+To register the server yourself, in GitHub Copilot CLI or another MCP client, choose one of the methods below.
+
 All three methods run the same native executable and share the settings in `~/.foundry-media/.env`, so you can switch at any time.
 
 | Method | Requires | Command |
@@ -112,6 +123,8 @@ See [Configuration](docs/configuration.md) for all environment variables, Micros
 
 ### 4. Register with GitHub Copilot CLI
 
+Skip this step if you installed the plugin.
+
 Add the server to `~/.copilot/mcp-config.json` (or run `/mcp add`). For the npm package:
 
 ```json
@@ -162,11 +175,12 @@ The tools work without skills. If your AI agent supports [Agent Skills](https://
 | [`foundry-media-generate`](skills/foundry-media-generate/) | Refine images, turn them into videos, and transcribe or narrate audio, with your approval before billable video jobs |
 | [`foundry-media-setup`](skills/foundry-media-setup/) | Install, register, and set up the server, and fix missing settings, folder errors, and access failures |
 
-See [Agent Skills](docs/skills.md) to install, use, update, and remove them.
+The [plugin](docs/plugin.md) includes both skills. To learn how to install them separately, and how to use, update, and remove them, see [Agent Skills](docs/skills.md).
 
 ## Documentation
 
 - [Configuration](docs/configuration.md): Environment variables, `.env` resolution order, `init` behavior, and security guidance
+- [Agent Plugin](docs/plugin.md): Installing, updating, and removing the plugin, and how it starts the server
 - [Copilot Setup](docs/copilot-setup.md): Copilot CLI registration for each installation method, building and publishing from source, and timeout configuration
 - [Tools and Behavior](docs/tools.md): Detailed tool specifications, file and error handling, verification status, and API references
 - [Agent Skills](docs/skills.md): Installing, using, updating, and removing the optional skills

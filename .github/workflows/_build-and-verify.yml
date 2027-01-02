@@ -66,8 +66,8 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: printf 'TMPDIR=%s/\n' "$(cd "$RUNNER_TEMP" && pwd -P)" >> "$GITHUB_ENV"
-      - name: Test npm launcher and scripts
-        run: node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
+      - name: Test npm launcher, plugin, and scripts
+        run: node --test "npm/tests/*.test.mjs" "tests/plugin/*.test.mjs" "tests/scripts/*.test.mjs"
       - name: Restore
         run: dotnet restore FoundryMediaMcp.slnx
       - name: Build
@@ -186,7 +186,12 @@ jobs:
           merge-multiple: true
       - name: Build tests
         run: dotnet build tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
-      - name: Install and test packages
+      - name: Install GitHub Copilot CLI, Claude Code, Codex, and Gemini CLI
+        shell: bash
+        run: |
+          npm ci --prefix .github/tools/copilot --ignore-scripts --no-audit --no-fund
+          npm ci --prefix .github/tools/other-clients --ignore-scripts --no-audit --no-fund
+      - name: Install and test packages and plugin
         shell: bash
         run: node tests/packaging/install.mjs --version "$VERSION" --packages artifacts/packages
 

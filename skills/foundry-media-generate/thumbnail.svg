@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="card" x1="512" y1="88" x2="512" y2="936" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2E2A5B" />
+      <stop offset="1" stop-color="#17153A" />
+    </linearGradient>
+    <linearGradient id="picture" x1="232" y1="232" x2="792" y2="632" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C5CFF" />
+      <stop offset="1" stop-color="#22B8E6" />
+    </linearGradient>
+    <clipPath id="frame">
+      <rect x="208" y="208" width="608" height="424" rx="56" />
+    </clipPath>
+  </defs>
+
+  <rect width="1024" height="1024" fill="#0E0C26" />
+  <rect x="88" y="88" width="848" height="848" rx="184" fill="url(#card)" stroke="#4A4488" stroke-width="18" />
+
+  <!-- Image -->
+  <g clip-path="url(#frame)">
+    <rect x="208" y="208" width="608" height="424" fill="url(#picture)" />
+    <circle cx="324" cy="316" r="52" fill="#FFE08A" />
+    <path d="M208 632 L372 440 L476 552 L640 368 L816 560 V632 Z" fill="#17153A" fill-opacity="0.55" />
+  </g>
+
+  <!-- Video -->
+  <circle cx="512" cy="420" r="104" fill="#FFFFFF" />
+  <path d="M482 362 V478 L578 420 Z" fill="#4B36C9" stroke="#4B36C9" stroke-width="16" stroke-linejoin="round" />
+
+  <!-- Speech -->
+  <path
+    d="M232 752 V776 M312 712 V816 M392 740 V788 M472 692 V836 M552 724 V804 M632 700 V828 M712 740 V788 M792 752 V776"
+    stroke="#5FE3C0"
+    stroke-width="36"
+    stroke-linecap="round" />
+</svg>

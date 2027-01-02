@@ -38,6 +38,8 @@ Native AOT 게시의 사전 조건과 테스트 방법은 [기여 안내](../../
 
 ## GitHub Copilot CLI에 등록
 
+[플러그인](plugin.md)을 설치하면 서버가 자동으로 등록됩니다. 실행 방법이나 버전, 타임아웃을 직접 정하고 싶을 때처럼 서버를 직접 등록하려면 아래 내용을 따르십시오.
+
 GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 편집하거나 `/mcp add` 폼에서 서버와 환경 변수를 입력할 수 있습니다. 설정을 저장해 두므로 실행할 때마다 다시 입력할 필요가 없습니다.
 
 서버를 등록하기 전에 `init`을 한 번 실행합니다. 설치 방법별 명령은 [빠른 시작](../README.md#3-설정-초기화)을 참고하십시오. 어떤 방법을 사용하든 서버는 `~/.foundry-media/.env`에서 설정을 읽습니다.
@@ -85,7 +87,7 @@ GitHub Copilot CLI의 사용자 설정 `~/.copilot/mcp-config.json`을 직접 �
 
 ### 설치한 명령 등록
 
-서버를 시작할 때마다 새 버전을 확인하지 않게 하려면 `npm install --global foundry-media` 또는 `dotnet tool install --global foundry-media --prerelease`로 명령을 설치합니다. 그런 다음 `command`를 `foundry-media`로, `args`를 `[]`로 설정합니다.
+서버를 시작할 때마다 새 버전을 확인하지 않게 하려면 `npm install --global foundry-media` 또는 `dotnet tool install --global foundry-media --prerelease`로 명령을 설치합니다. 그런 다음 `command`를 `foundry-media`로, `args`를 `[]`로 설정합니다. 설치된 버전은 `foundry-media --version`으로 확인합니다.
 
 ### AOT 바이너리 등록
 
@@ -129,8 +131,8 @@ Speech 전용 키나 다른 입력 폴더를 사용하려면 `.env`에 `SPEECH_K
 
 사용자 설정에 키를 직접 입력하면 평문으로 저장될 수 있습니다. 설정 파일을 공유하지 말고 접근을 제한하십시오. Copilot CLI의 저장소 수준 설정은 신뢰된 Git 저장소에서만 적용됩니다.
 
-이미지 생성과 음성 전사는 오래 걸릴 수 있습니다. 서버의 전체 요청 제한 시간은 5분이므로 클라이언트 타임아웃은 그보다 넉넉하게 설정하십시오.
+이미지 생성과 음성 전사는 오래 걸릴 수 있습니다. 서버는 5분이 지나면 요청을 중단합니다. 클라이언트가 그 전에 대기를 중단하면 결과는 받지 못하지만 요금은 청구될 수 있습니다. 이를 막기 위해 서버는 진행 상황을 요청한 클라이언트에 10초마다 진행 알림을 보냅니다. GitHub Copilot CLI는 진행 상황을 요청하며, 알림이 오는 동안 계속 기다립니다. 사용하는 클라이언트가 진행 알림을 받아도 타임아웃을 늘리지 않는다면 타임아웃을 5분보다 길게 설정하십시오.
 
 `npx`나 `dnx`를 사용하면 처음 시작할 때 약 10MB를 다운로드합니다. 다운로드가 끝나기 전에 클라이언트가 대기를 중단하면, 터미널에서 `init`이나 서버 실행 명령을 한 번 실행해 서버를 미리 캐시에 저장하십시오.
 
-Copilot CLI의 `copilot mcp add`는 `--timeout 360000`처럼 밀리초 단위 타임아웃을 지원합니다. 위 설정 예시에는 별도의 타임아웃 설정이 포함되어 있지 않습니다. 등록 방식과 폴더 신뢰에 관한 자세한 내용은 [CLI MCP 설정 문서](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)를 참고하십시오.
+Copilot CLI의 `copilot mcp add`는 `--timeout 360000`처럼 밀리초 단위 타임아웃을 지원합니다. `1.0.0-preview.20261230-01` 이하의 서버는 진행 알림을 보내지 않으므로 이 옵션을 사용하십시오. 위 설정 예시에는 별도의 타임아웃 설정이 포함되어 있지 않습니다. 등록 방식과 폴더 신뢰에 관한 자세한 내용은 [CLI MCP 설정 문서](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)를 참고하십시오.
