@@ -36,14 +36,14 @@ The repository also contains the plugin files for these clients:
 
 | Client | Installation | What was checked |
 |---|---|---|
-| [Claude Code](https://code.claude.com/docs/en/discover-plugins) | `claude plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`claude plugin install foundry-media@foundry-media` | Version 2.1.358 on macOS ARM64: installation, skills, and connection to the server |
-| [Codex](https://developers.openai.com/codex/plugins/build) | `codex plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`codex plugin add foundry-media@foundry-media` | Version 0.180.0 on macOS ARM64: installation, skills, and a simulated image request of 200 seconds |
-| [Gemini CLI](https://geminicli.com/docs/extensions/) | `gemini extensions install https://github.com/justinyoo/foundry-media-mcp-server --ref main` | Version 0.74.1 on macOS ARM64: installation, skills, and connection to the server |
+| [Claude Code](https://code.claude.com/docs/en/discover-plugins) | `claude plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`claude plugin install foundry-media@foundry-media` | Version 2.1.358: installation, skills, and connection to the server |
+| [Codex](https://developers.openai.com/codex/plugins/build) | `codex plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`codex plugin add foundry-media@foundry-media` | Version 0.180.0: installation, skills, and a tool call |
+| [Gemini CLI](https://geminicli.com/docs/extensions/) | `gemini extensions install https://github.com/justinyoo/foundry-media-mcp-server --ref main` | Version 0.74.1: installation, skills, and connection to the server |
 | [Cursor](https://cursor.com/docs/plugins) | In the dashboard, import the repository as a team marketplace. Then install **foundry-media** in **Customize**. | Not checked |
 
 For Gemini CLI, `--ref main` is required. Without it, Gemini CLI installs the files from the latest release, which still refer to the previous version of the server. If Gemini CLI offers to install with `git clone` instead, accept the offer.
 
-In Claude Code, Codex, and Gemini CLI, the plugin was installed from GitHub and checked without a real model. On Windows and Linux, it was checked only in GitHub Copilot CLI. It may also work in other clients that support Agent Plugins, but this has not been checked.
+CI checks the plugin in Claude Code, Codex, and Gemini CLI on Windows, macOS, and Linux, on x64 and ARM64. It uses a local copy of the plugin and no real model. Installation from GitHub was checked only on macOS ARM64. The plugin may also work in other clients that support Agent Plugins, but this has not been checked.
 
 ## How the Server Starts
 

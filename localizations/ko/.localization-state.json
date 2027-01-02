@@ -18,8 +18,8 @@
     },
     "docs/tools.md": {
       "source_commit": null,
-      "source_sha256": "9ff7b31bc953531d0c33621024d231719c0670148523bd636ec2b46fd3e6d2e5",
-      "localized_sha256": "6c56590b0311d5f63961ea7b8cea0457adcaa2b2fbb8d2d78e2a74cc40c7b42d"
+      "source_sha256": "064b4adeaa504e0100a3c57ce37504d833c8bd21035df34ee45270bab853ad04",
+      "localized_sha256": "2084e0bdec9136f59d965bfb663cfaa8c6476162055cbb82359c644deca0f2fe"
     },
     "docs/skills.md": {
       "source_commit": null,
@@ -38,8 +38,8 @@
     },
     "docs/plugin.md": {
       "source_commit": null,
-      "source_sha256": "7ec225695e8344b2f0f08e568a53dcee9e1a5c42360ecce12b38bcab31872a76",
-      "localized_sha256": "8ef9152012c0e58e868ac7f006b58d16ab40c8936e323071d9cea4638bf19d9c"
+      "source_sha256": "d0b5c71ce54539712ca1710f2d6a0bcbdfb55bfb335cf18e12235d6d2573ec9f",
+      "localized_sha256": "e8a37a578e479d6237ef8e4063c2807acbd1930015375508d1db29b4068df5d9"
     }
   }
 }
