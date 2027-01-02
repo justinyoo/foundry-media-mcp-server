@@ -43,7 +43,7 @@ The repository also contains the files that these clients need:
 
 Gemini CLI needs `--ref main`, because it otherwise installs the files of the latest release, which still refer to the previous version of the server. If it offers to install with `git clone`, accept.
 
-These clients were checked with the files on GitHub and without a real model. Windows and Linux were checked only with GitHub Copilot CLI. Other clients that support Agent Plugins may also work, but have not been checked.
+Claude Code, Codex, and Gemini CLI were installed from GitHub, and checked without a real model. Windows and Linux were checked only with GitHub Copilot CLI. Other clients that support Agent Plugins may also work, but have not been checked.
 
 ## How the Server Starts
 

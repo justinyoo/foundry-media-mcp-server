@@ -43,7 +43,7 @@ npx -y foundry-media init
 
 Gemini CLI에는 `--ref main`이 필요합니다. 이 옵션이 없으면 최신 릴리스의 파일을 설치하는데, 그 파일은 아직 이전 버전의 서버를 가리킵니다. `git clone`으로 설치할지 물으면 동의하십시오.
 
-위 클라이언트는 GitHub에 있는 파일로, 실제 모델 없이 확인했습니다. Windows와 Linux에서는 GitHub Copilot CLI만 확인했습니다. Agent Plugins를 지원하는 다른 클라이언트에서도 동작할 수 있지만 확인하지 않았습니다.
+Claude Code, Codex, Gemini CLI는 GitHub에서 설치했으며, 실제 모델 없이 확인했습니다. Windows와 Linux에서는 GitHub Copilot CLI만 확인했습니다. Agent Plugins를 지원하는 다른 클라이언트에서도 동작할 수 있지만 확인하지 않았습니다.
 
 ## 서버 시작 방식
 
