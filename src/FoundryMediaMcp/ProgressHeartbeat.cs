@@ -41,6 +41,7 @@ internal static class ProgressHeartbeat
         using var timer = new PeriodicTimer(interval);
         for (var elapsed = interval; await timer.WaitForNextTickAsync(cancellationToken); elapsed += interval)
         {
+            // A cancelled write can leave out the line break, and the result would then follow on the same line.
             await server.NotifyProgressAsync(
                 token,
                 new ProgressNotificationValue
@@ -48,7 +49,7 @@ internal static class ProgressHeartbeat
                     Progress = (float)elapsed.TotalSeconds,
                     Message = $"Waiting for the service ({elapsed.TotalSeconds:N0} seconds)"
                 },
-                cancellationToken: cancellationToken);
+                cancellationToken: CancellationToken.None);
         }
     }
 }
