@@ -102,7 +102,7 @@ public sealed class McpIntegrationTests
         var error = await client.CallToolAsync("generate_image", new { prompt = "test" });
 
         Assert.True(IsError(error));
-        Assert.Contains("FOUNDRY_API_KEY is not set", Text(error));
+        Assert.Contains("FOUNDRY_API_KEY is not set. Run init in a terminal", Text(error));
     }
 
     [Fact]
