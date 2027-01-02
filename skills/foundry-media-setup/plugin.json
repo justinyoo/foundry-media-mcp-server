@@ -1,7 +1,7 @@
 {
   "name": "foundry-media-setup",
   "description": "Only the skill that installs, registers, and sets up the Foundry Media MCP server, and fixes access problems.",
-  "version": "1.0.0-preview.20261230-01",
+  "version": "1.0.0",
   "author": {
     "name": "Justin Yoo",
     "url": "https://github.com/justinyoo"

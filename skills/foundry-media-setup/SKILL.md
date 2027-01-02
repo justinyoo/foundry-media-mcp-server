@@ -11,7 +11,7 @@ description: >-
   foundry-media-generate); general Azure resource management; developing or releasing the server
   itself.
 metadata:
-  version: "1.0.0-preview.20261230-01"
+  version: "1.0.0"
 ---
 
 > [!IMPORTANT]

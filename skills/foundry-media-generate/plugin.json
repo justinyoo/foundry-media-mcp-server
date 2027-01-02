@@ -1,7 +1,7 @@
 {
   "name": "foundry-media-generate",
   "description": "Only the skill for image, video, and speech tasks that need several tools. Requires the Foundry Media MCP server.",
-  "version": "1.0.0-preview.20261230-01",
+  "version": "1.0.0",
   "author": {
     "name": "Justin Yoo",
     "url": "https://github.com/justinyoo"

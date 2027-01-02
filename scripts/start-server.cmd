@@ -2,7 +2,7 @@
 rem Starts the MCP server of the plugin on Windows. See start-server for the reasons behind the order.
 setlocal
 
-set "version=1.0.0-preview.20261230-01"
+set "version=1.0.0"
 
 cd /d "%USERPROFILE%" || cd /d "%SystemDrive%\"
 

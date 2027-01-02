@@ -2,7 +2,7 @@
 # Starts the MCP server of the plugin. Standard output is reserved for MCP messages.
 # start-server.cmd does the same on Windows. The release workflow sets the version in both files.
 
-version="1.0.0-preview.20261230-01"
+version="1.0.0"
 
 # Clients start this script in the folder of the plugin. In .NET SDKs before 10.0.400, dnx would follow the global.json there.
 cd "$HOME" || cd /

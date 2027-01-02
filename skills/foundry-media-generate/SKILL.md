@@ -10,7 +10,7 @@ description: >-
   sign-in or access errors, or fal deployment (use foundry-media-setup); building an app with image,
   video, or speech SDKs.
 metadata:
-  version: "1.0.0-preview.20261230-01"
+  version: "1.0.0"
 ---
 
 > [!IMPORTANT]
