@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Right after a release, `npx` could install the server without its executable, and the plugin could refer to a version that `npx` and `dnx` could not install yet. A release now waits until all packages can be installed. `npx` keeps an incomplete installation, so if it still reports that a package such as `@justinyoo/foundry-media-linux-x64` is missing, delete the `_npx` folder in the folder that `npm config get cache` prints.
+
 ## v1.0.0 (2027-01-02)
 
 ### Added

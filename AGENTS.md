@@ -36,7 +36,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `tests/plugin/`, `.github/tools/copilot/`, `.github/tools/other-clients/` | Tests for the plugin files and the start scripts, and the pinned versions of the clients that CI uses to install the plugin |
 | `tests/skills/`, `.github/tools/vally/` | Tests for the skills, and the pinned version of Vally that checks their format |
 | `.github/workflows/` | `_build-and-verify.yml` and `_check-plugin.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
-| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes and, after a release, update `CHANGELOG.md` and the version of the skills and the plugin, and the tests for these scripts |
+| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes, wait until the published packages can be installed, and then update `CHANGELOG.md` and the version of the skills and the plugin, and the tests for these scripts |
 | `Directory.Build.props` | Shared MSBuild properties |
 | `Directory.Packages.props` | Central package version management |
 | `global.json` | .NET SDK version and test runner (Microsoft.Testing.Platform) configuration |

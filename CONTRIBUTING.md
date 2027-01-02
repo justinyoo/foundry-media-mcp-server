@@ -186,12 +186,14 @@ Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-previe
 1. Build and test the Native AOT executables on all six platforms, and then install and test the packages and the plugin there.
 2. Record the build provenance of the packages and archives.
 3. Wait for approval in the `release` environment. On the page of the workflow run, approve the deployment for both `Publish to nuget.org` and `Publish to npmjs.com`.
-4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
+4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last. npmjs.com [scans every upload](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/) before the version becomes public, usually for about five minutes and in no fixed order, so the main package waits until npm can install all six platform packages. Otherwise, `npx` would install the main package without the executable and keep using that installation.
 5. Register both packages in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.justinyoo/foundry-media-mcp-server`. This waits until nuget.org has validated the new version, and does not hold up the steps below.
 6. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
-7. If the release has the `latest` tag on npmjs.com, set the version of the skills and the plugin to the version of the release, and push the change directly to `main`. This step first waits until the new version is available on nuget.org, because the plugin starts exactly that version. Other releases skip this step, so that a beta does not reach everyone who uses the plugin.
+7. If the release has the `latest` tag on npmjs.com, set the version of the skills and the plugin to the version of the release, and push the change directly to `main`. This step first waits until `npx` and `dnx` can install the main package and all platform packages from both registries, because the plugin starts exactly that version. Other releases skip this step, so that a beta does not reach everyone who uses the plugin.
 8. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
 9. If step 7 changed the version, install the plugin from `main` on all six platforms and check that it starts the new version. The release is already published at this point, so if this check fails, fix the plugin on `main`.
+
+Steps 4 and 7 each wait up to 40 minutes, and then fail with a list of the packages that cannot be installed yet. The conditions are in [`npm/scripts/availability.mjs`](npm/scripts/availability.mjs). To check them for a published version, run `node .github/scripts/wait-for-packages.mjs <version>`.
 
 The release notes and the new section in `CHANGELOG.md` list every commit since the previous release, including commits that were pushed without a pull request. If an earlier tag did not result in a release, its changes are included in the next one.
 
@@ -209,6 +211,8 @@ The tag determines how the version is published:
 Malformed tags do not create a release.
 
 **If publishing fails**, select **Re-run failed jobs** on the page of the workflow run. Versions that are already published are skipped, and the GitHub release is created only after both registries succeed. Do not select **Re-run all jobs**: it builds the packages again, and npm publishing stops if a published version has different content. A published version cannot be replaced, so release a new version if a package itself has a problem.
+
+If a job stopped because packages could not be installed in time, first check whether the registry rejected a package or holds it for review. If not, **Re-run failed jobs** continues to wait, including for npm packages that are uploaded but not public yet. npm can reject a second upload of such a package, so a repeated run does not stop at an npm error right away. It first waits up to 40 minutes for the package to become public.
 
 ### Setting Up Trusted Publishing
 

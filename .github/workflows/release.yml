@@ -127,7 +127,8 @@ jobs:
     needs: [version, attest]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # publish.mjs waits up to 40 minutes for the platform packages before it publishes the main package.
+    timeout-minutes: 50
     environment:
       name: release
       url: https://www.npmjs.com/package/foundry-media
@@ -266,20 +267,18 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - name: Wait for nuget.org
-        shell: bash
-        run: |
-          # This comes before the checkout, so that changes to main during the wait do not block the push.
-          # The plugin starts exactly this version with dnx. nuget.org validates it for several minutes before it is available.
-          curl --fail --silent --show-error --output /dev/null --retry 80 --retry-delay 30 --retry-all-errors \
-            "https://api.nuget.org/v3-flatcontainer/foundry-media/${VERSION,,}/readme"
       - uses: actions/checkout@v7
-        with:
-          ref: main
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
+      # The plugin starts exactly this version with dnx or npx.
+      - name: Wait until the packages can be installed
+        run: node .github/scripts/wait-for-packages.mjs "$VERSION"
+      # This comes after the wait, so that changes to main in the meantime do not block the push.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
       - name: Sync versions
         run: |
           node .github/scripts/sync-skill-versions.mjs "$VERSION"
