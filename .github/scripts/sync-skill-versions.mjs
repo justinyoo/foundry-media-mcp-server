@@ -14,7 +14,10 @@ const patterns = [
   [/start-server\.cmd$/, /^(set "version=)[^"]*(?=")/m],
 ];
 
-export const versionedFiles = (skills) => [...pluginFiles, ...skills.map((name) => `skills/${name}/SKILL.md`)];
+export const versionedFiles = (skills) => [
+  ...pluginFiles,
+  ...skills.flatMap((name) => [`skills/${name}/SKILL.md`, `skills/${name}/plugin.json`]),
+];
 
 /** Returns the text of a file with the new version. */
 export function setVersions(file, text, version) {

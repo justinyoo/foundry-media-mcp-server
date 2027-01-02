@@ -5,6 +5,7 @@
 ### Added
 
 - Added an [Agent Plugin](docs/plugin.md), which adds the MCP server and both skills to GitHub Copilot CLI with `copilot plugin marketplace add justinyoo/foundry-media-mcp-server` and `copilot plugin install foundry-media@foundry-media`. It starts an installed server of the same version, `dnx`, or `npx`, whichever it finds first. If you already registered the server or installed the skills, see [Replace an Existing Installation](docs/plugin.md#replace-an-existing-installation).
+- Each skill is also available as a separate plugin, `foundry-media-generate@foundry-media` and `foundry-media-setup@foundry-media`, for people who registered the server themselves. See [Agent Skills](docs/skills.md#one-skill-as-a-plugin).
 - Added `foundry-media --version`, which prints the version and exits.
 
 ### Changed

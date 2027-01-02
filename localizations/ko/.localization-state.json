@@ -23,8 +23,8 @@
     },
     "docs/skills.md": {
       "source_commit": null,
-      "source_sha256": "e0d96f182de37bb1dfc57068aef702a624bb35068c6e0a74f6253ec28517de29",
-      "localized_sha256": "089e9414aebc45a8bcf6f2c5ee8426379bce55fb94a4ba01822ca548c207e88d"
+      "source_sha256": "b5078988bb88f624447c13180e8f894480dc4306fb5aca94861074d91166e081",
+      "localized_sha256": "8cc6b395cfe0181ac8e7717e7668653e18c820de0436b1e49f52443e48820182"
     },
     "skills/foundry-media-generate/README.md": {
       "source_commit": null,

@@ -42,6 +42,17 @@ copilot skill add https://raw.githubusercontent.com/justinyoo/foundry-media-mcp-
 
 The skills are saved in `~/.copilot/skills` and apply to all your projects. Add `--project` to save them in `.github/skills` of the current project instead.
 
+### One Skill as a Plugin
+
+In GitHub Copilot CLI, each skill is also available as a plugin of its own, which you can update with one command:
+
+```bash
+copilot plugin marketplace add justinyoo/foundry-media-mcp-server
+copilot plugin install foundry-media-generate@foundry-media
+```
+
+For the other skill, use `foundry-media-setup@foundry-media`. These plugins contain only the skill, so you register the MCP server yourself. The `foundry-media` plugin already includes both skills, so they would appear twice if you installed these as well.
+
 ## Use
 
 Start a new session, and run `copilot skill list` in a terminal to check that the skills are available. The agent chooses a skill when your request matches it. You can also name the skill yourself:
@@ -72,6 +83,12 @@ npx skills update foundry-media-generate foundry-media-setup
 
 With GitHub Copilot CLI, [remove](#remove) the skills and add them again.
 
+With a plugin, run `copilot plugin update` with its name:
+
+```bash
+copilot plugin update foundry-media-generate
+```
+
 ## Remove
 
 With the skills CLI:
@@ -85,6 +102,12 @@ With GitHub Copilot CLI:
 ```bash
 copilot skill remove foundry-media-generate
 copilot skill remove foundry-media-setup
+```
+
+With a plugin, run `copilot plugin uninstall` with its name:
+
+```bash
+copilot plugin uninstall foundry-media-generate
 ```
 
 Removing the skills does not affect the MCP server or its settings.

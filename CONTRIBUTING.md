@@ -38,7 +38,7 @@ node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"
 
 ## Agent Skills
 
-Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. Do not change `version` in the frontmatter, because the release workflow sets it to the version of the latest release.
+Each folder in `skills/` contains the instructions for agents (`SKILL.md`), a README for people, and an evaluation (`evals/<skill-name>/eval.yaml`). `plugin.json` offers the skill as a plugin of its own, and `thumbnail.png` shows it in catalogs. To change a thumbnail, edit `thumbnail.svg` and export it as a PNG of 1024x1024 pixels. `SKILL.md` has to work when it is installed alone, so link to other files with full GitHub URLs. Do not repeat model limits or parameters that the tool descriptions already contain. Do not change `version` in the frontmatter, because the release workflow sets it to the version of the latest release.
 
 The tests compare tool names, settings, error messages, and links with the server and the documentation. [Vally](https://microsoft.github.io/vally/) checks the format of the skills and evaluations:
 

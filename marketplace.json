@@ -13,6 +13,18 @@
       "source": "./",
       "description": "The MCP server with all image, video, and speech tools, and both skills.",
       "version": "1.0.0-preview.20261230-01"
+    },
+    {
+      "name": "foundry-media-generate",
+      "source": "./skills/foundry-media-generate",
+      "description": "Only the skill for image, video, and speech tasks that need several tools. Requires the Foundry Media MCP server.",
+      "version": "1.0.0-preview.20261230-01"
+    },
+    {
+      "name": "foundry-media-setup",
+      "source": "./skills/foundry-media-setup",
+      "description": "Only the skill that installs, registers, and sets up the Foundry Media MCP server, and fixes access problems.",
+      "version": "1.0.0-preview.20261230-01"
     }
   ]
 }

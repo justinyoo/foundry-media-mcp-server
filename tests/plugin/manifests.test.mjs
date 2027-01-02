@@ -32,12 +32,25 @@ test("the start script can be executed after it is installed from Git", () => {
   assert.ok(existsSync(path.join(repositoryRoot, "scripts/start-server.cmd")));
 });
 
-test("the marketplace offers the plugin", () => {
+test("the marketplace offers the plugin and each skill", () => {
   const marketplace = parse("marketplace.json");
   assert.equal(marketplace.name, plugin.name);
-  for (const { name, source } of marketplace.plugins) {
-    assert.match(source, /^\.\//);
-    assert.equal(parse(path.posix.join(source, "plugin.json")).name, name);
+  assert.deepEqual(
+    marketplace.plugins.map(({ name, source }) => [name, source]),
+    [[plugin.name, "./"], ...skills.map((name) => [name, `./skills/${name}`])],
+  );
+  for (const { name, source, description } of marketplace.plugins.slice(1)) {
+    const manifest = parse(path.posix.join(source, "plugin.json"));
+    assert.deepEqual([manifest.name, manifest.description, manifest.skills], [name, description, "./"]);
+  }
+});
+
+test("each skill has a 1024x1024 thumbnail", () => {
+  for (const name of skills) {
+    const png = readFileSync(path.join(repositoryRoot, "skills", name, "thumbnail.png"));
+    assert.equal(png.toString("latin1", 1, 4), "PNG", name);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1024, 1024], name);
+    assert.match(read(`skills/${name}/thumbnail.svg`), /viewBox="0 0 1024 1024"/, name);
   }
 });
 

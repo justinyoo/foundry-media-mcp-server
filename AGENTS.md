@@ -29,7 +29,7 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `scripts/` | Install scripts that download the latest GitHub release |
 | `plugin.json`, `mcp.json`, `marketplace.json` | Agent Plugin with the MCP server and the skills, and the marketplace that offers it |
 | `scripts/start-server`, `scripts/start-server.cmd` | Start the server of the plugin: an installed executable, `dnx`, or `npx` |
-| `skills/` | Optional Agent Skills: `SKILL.md`, README, and evaluation for each skill |
+| `skills/` | Optional Agent Skills: `SKILL.md`, README, evaluation, plugin manifest, and thumbnail for each skill |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |
 | `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages, and for the plugin in GitHub Copilot CLI |
 | `tests/plugin/`, `.github/tools/copilot/` | Tests for the plugin files and the start scripts, and the pinned version of GitHub Copilot CLI that installs the plugin |
