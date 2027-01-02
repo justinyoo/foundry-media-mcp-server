@@ -18,7 +18,9 @@ const source = readdirSync(path.join(root, "src/FoundryMediaMcp"))
 const serverTools = [...source.matchAll(/McpServerTool\(Name = "([a-z_]+)"/g)].map(([, name]) => name);
 
 const documents = [
+  "docs/plugin.md",
   "docs/skills.md",
+  "localizations/ko/docs/plugin.md",
   "localizations/ko/docs/skills.md",
   ...skills.flatMap(({ name }) => [
     `skills/${name}/SKILL.md`,
@@ -78,7 +80,7 @@ test("setup skill gives the same commands as the documentation", () => {
   const { text } = skills.find(({ name }) => name === "foundry-media-setup");
   const commands = (markdown) => [...inlineCode(markdown), ...markdown.split("\n").map((line) => line.trim())];
   const documented = new Set(
-    ["README.md", "docs/copilot-setup.md", "npm/foundry-media/README.md", "src/FoundryMediaMcp/README.md"]
+    ["README.md", "docs/copilot-setup.md", "docs/plugin.md", "npm/foundry-media/README.md", "src/FoundryMediaMcp/README.md"]
       .flatMap((file) => commands(read(file))));
 
   const used = new Set(commands(text).filter((command) => /^((npx|dnx|npm|dotnet tool|curl|&|"\$HOME\S*) .+|foundry-media init)$/.test(command)));

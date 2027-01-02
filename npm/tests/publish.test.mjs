@@ -58,7 +58,7 @@ test("publishes the main package after all platform packages", async (t) => {
 test("a repeated run publishes only what is missing", async (t) => {
   const { calls, run } = setUp(t, { [names[0]]: release(names[0]), [names[1]]: release(names[1]) });
 
-  await run();
+  assert.equal(await run(), "latest");
 
   assert.deepEqual(calls.map((call) => call.file), names.slice(2).map((name) => tarballName(name, version)));
 });

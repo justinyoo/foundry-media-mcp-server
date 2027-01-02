@@ -58,6 +58,17 @@ azd up
 
 ### 2. 서버 실행 방법 선택
 
+GitHub Copilot CLI에서는 [플러그인](docs/plugin.md)이 가장 간편합니다. 서버를 등록하고 [스킬](#스킬)도 함께 설치하며, .NET SDK나 Node.js로 서버를 시작합니다.
+
+```bash
+copilot plugin marketplace add justinyoo/foundry-media-mcp-server
+copilot plugin install foundry-media@foundry-media
+```
+
+그런 다음 [설정을 저장](#3-설정-초기화)하고 4단계는 건너뜁니다. 이미 서버를 등록했다면 먼저 [기존 설치를 정리](docs/plugin.md#기존-설치-정리)하십시오.
+
+서버를 직접 등록하거나 다른 MCP 클라이언트를 사용하려면 아래 방법 중 하나를 선택합니다.
+
 세 가지 방법 모두 같은 네이티브 실행 파일을 실행하고 `~/.foundry-media/.env`의 설정을 함께 사용하므로, 언제든지 다른 방법으로 바꿀 수 있습니다.
 
 | 방법 | 필요한 도구 | 명령 |
@@ -112,6 +123,8 @@ dnx foundry-media --prerelease --yes init
 
 ### 4. GitHub Copilot CLI에 등록
 
+플러그인을 설치했다면 이 단계를 건너뜁니다.
+
 `~/.copilot/mcp-config.json`에 서버를 추가하거나 `/mcp add`를 실행합니다. npm 패키지를 사용할 때는 다음과 같이 설정합니다.
 
 ```json
@@ -162,11 +175,12 @@ NuGet 패키지를 사용할 때는 다음 값으로 바꿉니다.
 | [`foundry-media-generate`](skills/foundry-media-generate/README.md) | 이미지를 다듬고 동영상으로 만들며, 오디오를 전사하거나 내레이션을 만듭니다. 과금되는 동영상 작업은 먼저 승인을 받습니다. |
 | [`foundry-media-setup`](skills/foundry-media-setup/README.md) | 서버를 설치하고 등록하며, 설정 누락, 폴더 오류, 인증 및 권한 오류를 해결합니다. |
 
-설치, 사용, 업데이트 및 제거 방법은 [에이전트 스킬](docs/skills.md)을 참고하십시오.
+[플러그인](docs/plugin.md)에는 두 스킬이 모두 들어 있습니다. 스킬만 따로 설치하는 방법과 사용, 업데이트 및 제거 방법은 [에이전트 스킬](docs/skills.md)을 참고하십시오.
 
 ## 문서
 
 - [구성](docs/configuration.md): 환경 변수, `.env` 탐색 순서, `init` 동작 및 보안 안내
+- [에이전트 플러그인](docs/plugin.md): 플러그인의 설치, 업데이트, 제거 및 서버 시작 방식
 - [Copilot 설정](docs/copilot-setup.md): 설치 방법별 Copilot CLI 등록, 소스에서 빌드 및 게시, 타임아웃 설정
 - [도구와 동작](docs/tools.md): 도구 상세 사양, 파일 및 오류 처리, 검증 상태 및 API 참고 자료
 - [에이전트 스킬](docs/skills.md): 선택 사항인 스킬의 설치, 사용, 업데이트 및 제거

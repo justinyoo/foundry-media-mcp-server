@@ -13,9 +13,11 @@ The MCP server works without skills. These optional [Agent Skills](https://agent
 
 ## Install
 
+The [plugin](plugin.md) installs both skills together with the MCP server. Follow this section to install them without the plugin.
+
 The skills use the tools of the MCP server. You can register the server yourself with [Copilot Setup](copilot-setup.md#registering-with-github-copilot-cli), or install the skills first and let `foundry-media-setup` guide the agent through it.
 
-Choose one of the methods below, so that the same skill is not installed twice.
+Choose only one method, so that the same skill is not installed twice.
 
 ### Skills CLI
 

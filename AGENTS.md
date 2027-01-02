@@ -27,12 +27,15 @@ A .NET 11 stdio MCP server that exposes Microsoft Foundry image, video, and spee
 | `npm/foundry-media/` | npm package: launcher, platform list, and README for npmjs.com |
 | `npm/scripts/`, `npm/tests/` | npm packaging and publishing scripts, and their tests |
 | `scripts/` | Install scripts that download the latest GitHub release |
+| `plugin.json`, `mcp.json`, `marketplace.json` | Agent Plugin with the MCP server and the skills, and the marketplace that offers it |
+| `scripts/start-server`, `scripts/start-server.cmd` | Start the server of the plugin: an installed executable, `dnx`, or `npx` |
 | `skills/` | Optional Agent Skills: `SKILL.md`, README, and evaluation for each skill |
 | `tests/FoundryMediaMcp.Tests/` | xUnit v3 tests, local mock server, and MCP test client |
-| `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages |
+| `tests/packaging/` | Checks for the contents and installation of the NuGet and npm packages, and for the plugin in GitHub Copilot CLI |
+| `tests/plugin/`, `.github/tools/copilot/` | Tests for the plugin files and the start scripts, and the pinned version of GitHub Copilot CLI that installs the plugin |
 | `tests/skills/`, `.github/tools/vally/` | Tests for the skills, and the pinned version of Vally that checks their format |
 | `.github/workflows/` | `_build-and-verify.yml` (shared), `ci.yml` (pull requests and `main`), and `release.yml` (tags) |
-| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes, and update `CHANGELOG.md` and the version of the skills after a release, and their tests |
+| `.github/scripts/`, `tests/scripts/` | Scripts that write the release notes, and update `CHANGELOG.md` and the version of the skills and the plugin after a release, and their tests |
 | `Directory.Build.props` | Shared MSBuild properties |
 | `Directory.Packages.props` | Central package version management |
 | `global.json` | .NET SDK version and test runner (Microsoft.Testing.Platform) configuration |
@@ -63,17 +66,20 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Real Foundry or Speech API calls incur charges; do not invoke them without explicit user approval.
 - Pass `TestContext.Current.CancellationToken` to async APIs in tests (`xUnit1051`).
 - When changing files under `npm/` or `.github/scripts/`, run `node --test "npm/tests/*.test.mjs" "tests/scripts/*.test.mjs"`. See `CONTRIBUTING.md` for creating and testing the packages locally.
+- When changing the plugin files or `scripts/start-server*`, run `node --test "tests/plugin/*.test.mjs"`. To try the plugin in GitHub Copilot CLI, set `COPILOT_HOME` and `COPILOT_CACHE_HOME` to temporary folders, because the plugin takes precedence over a server that the user registered.
 - When changing files under `skills/`, or tools, settings, or error messages that a skill mentions, run `node --test "tests/skills/*.test.mjs"` and the Vally checks in `CONTRIBUTING.md`. Do not run the evaluations without explicit user approval, because they use an AI model.
 - Never publish to nuget.org, npmjs.com, or the MCP Registry, and never push a tag, without explicit user approval. Pushing a tag starts a release.
 - When adding new behavior or fixing a bug, add tests that verify the behavior.
 
 ## 4. MCP and Native AOT Constraints
 
-- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error. This also applies to the npm launcher. Only commands that exit without starting the server, such as `init` and `--version`, may write to it.
+- Because the server uses stdio transport, standard output is reserved exclusively for the MCP protocol. Never write to standard output with `Console.WriteLine` or similar; send logs to standard error. This also applies to the npm launcher and `scripts/start-server*`. Only commands that exit without starting the server, such as `init` and `--version`, may write to it.
 - Native AOT publishing must remain supported. Do not introduce reflection-based JSON serialization, dynamic code generation, or runtime assembly loading.
 - Register new JSON models in `ToolJsonContext` in `JsonModels.cs`.
 - Do not suppress trimming or AOT warnings (`IL2xxx`, `IL3xxx`); fix the underlying cause.
 - When adding or modifying tools, keep the `McpServerTool` attribute's name and `ReadOnly`, `Destructive`, and `OpenWorld` hints aligned with actual behavior, and update the tool list in `README.md`, `docs/tools.md`, `localizations/ko/`, and the skills that use the tool.
+- Keep `mcp.json` within the fields of Agent Plugins 1.0.0, because clients skip a server that has other fields, such as `timeout`. Do not set `FOUNDRY_MEDIA_ENV_FILE` there, because `init` saves to the default location.
+- Keep the same order of methods in `scripts/start-server` and `scripts/start-server.cmd`, and describe it in `docs/plugin.md`.
 - For changes that affect AOT, also test against the executable published for the target runtime. See `docs/copilot-setup.md` and `CONTRIBUTING.md` for publish commands.
 
 ## 5. Security and File Handling
@@ -92,7 +98,7 @@ dotnet test --solution FoundryMediaMcp.slnx
 - Avoid unrelated refactoring or creating unnecessary files.
 - Write documentation in English (`README.md` for quickstart and `docs/` for detailed reference), keeping commands, paths, and identifiers verbatim. Maintain Korean localizations under `localizations/ko/`.
 - When behavior, commands, or settings change, update `README.md`, `docs/`, and `localizations/ko/` in the same commit. If the change affects installation or MCP configuration, also update the two package READMEs.
-- Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections or change the version of the skills, because the release workflow does both and pushes them to `main`.
+- Describe changes that affect users under `## Unreleased` in `CHANGELOG.md`. Do not add version sections or change the version of the skills and the plugin, because the release workflow does both and pushes them to `main`.
 
 ## 7. Commit Rules
 

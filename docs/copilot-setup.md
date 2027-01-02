@@ -38,6 +38,8 @@ See the [Contributing Guide](../CONTRIBUTING.md#native-aot-publishing) for Nativ
 
 ## Registering with GitHub Copilot CLI
 
+The [plugin](plugin.md) registers the server for you. Follow this section to register it yourself, for example to choose the method, the version, or the timeout.
+
 You can edit GitHub Copilot CLI's user configuration at `~/.copilot/mcp-config.json` directly or enter the server and environment variables using the `/mcp add` form. The configuration is saved so you do not need to re-enter it on every run.
 
 Run `init` once before you register the server. See the [Quickstart](../README.md#3-initialize-settings) for the command of each installation method. The server reads settings from `~/.foundry-media/.env` regardless of the method.

@@ -1,5 +1,6 @@
 // Installs the server from local packages with every documented method, and runs the test suite against each installed command.
-// Build the test project first. Nothing is downloaded from or sent to the package pages of foundry-media.
+// Then installs the plugin in GitHub Copilot CLI, where it starts the same packages.
+// Build the test project and run npm ci in .github/tools/copilot first. Nothing is downloaded from or sent to the package pages of foundry-media.
 //
 //   node tests/packaging/install.mjs --version <version> --packages <folder>
 //
@@ -14,6 +15,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { commandLine, platforms, repositoryRoot, run } from "../../npm/scripts/common.mjs";
+import { checkPlugin } from "./plugin.mjs";
 import { startRegistry } from "./registry.mjs";
 
 const { values } = parseArgs({ options: { version: { type: "string" }, packages: { type: "string" } } });
@@ -22,6 +24,8 @@ const packages = path.resolve(values.packages);
 const isWindows = process.platform === "win32";
 const host = platforms.find((platform) => platform.os === process.platform && platform.cpu === process.arch);
 const temporary = mkdtempSync(path.join(tmpdir(), "foundry-media-install-"));
+const nugetConfiguration = path.join(temporary, "nuget.config");
+const nugetPackages = path.join(temporary, "nuget-packages");
 const show = { stdio: ["ignore", "inherit", "inherit"] };
 
 /** Starts a command with empty caches, and checks that only MCP messages reach standard output while it downloads and runs. */
@@ -57,9 +61,8 @@ async function checkServer(command, args, env) {
 }
 
 async function installFromNuGet() {
-  const configuration = path.join(temporary, "nuget.config");
   writeFileSync(
-    configuration,
+    nugetConfiguration,
     `<configuration>
       <packageSources>
         <clear />
@@ -72,17 +75,17 @@ async function installFromNuGet() {
       </packageSourceMapping>
     </configuration>`,
   );
-  const env = { NUGET_PACKAGES: path.join(temporary, "nuget-packages") };
+  const env = { NUGET_PACKAGES: nugetPackages };
   await checkServer(
     "dnx",
-    ["foundry-media", "--prerelease", "--yes", "--verbosity", "quiet", "--configfile", configuration],
+    ["foundry-media", "--prerelease", "--yes", "--verbosity", "quiet", "--configfile", nugetConfiguration],
     env,
   );
 
   const folder = path.join(temporary, "dotnet-tool");
   await run(
     "dotnet",
-    ["tool", "install", "foundry-media", "--prerelease", "--tool-path", folder, "--configfile", configuration],
+    ["tool", "install", "foundry-media", "--prerelease", "--tool-path", folder, "--configfile", nugetConfiguration],
     { ...show, env: { ...process.env, ...env } },
   );
   assert.ok(existsSync(path.join(folder, ".store/foundry-media", version, `foundry-media.${host.rid}`)));
@@ -94,6 +97,7 @@ async function installFromNpm() {
   try {
     const env = { npm_config_registry: registry.url, npm_config_cache: path.join(temporary, "npm-cache") };
     await checkServer("npx", ["-y", "foundry-media"], env);
+    await checkServer("npx", ["-y", `foundry-media@${version}`], env);
 
     const prefix = path.join(temporary, "npm-global");
     mkdirSync(prefix);
@@ -157,6 +161,8 @@ try {
       env: { ...process.env, FOUNDRY_MEDIA_TEST_EXECUTABLE: command },
     });
   }
+
+  await checkPlugin({ version, temporary, installed: path.dirname(commands[1]), nugetConfiguration, nugetPackages });
 } finally {
   rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
 }

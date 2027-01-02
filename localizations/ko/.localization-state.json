@@ -3,8 +3,8 @@
   "files": {
     "README.md": {
       "source_commit": null,
-      "source_sha256": "f6ea238ed8f890d6f6eaf53974f1a552c948018a1ce1b74a22cc0c009841e0a8",
-      "localized_sha256": "76b2648d5c4209699e476e8206d63598ff4a03d1404eb98baf3bf7744c737f0a"
+      "source_sha256": "156f0d69fdd2b4b62999b13c256b60cc1cd442aa7dfb3c853b9a3967f47230a8",
+      "localized_sha256": "f32134ecd0a31e6330e629b1f5b0e05f8ef5d27365df0ac007ef7f45262e81fe"
     },
     "docs/configuration.md": {
       "source_commit": null,
@@ -13,8 +13,8 @@
     },
     "docs/copilot-setup.md": {
       "source_commit": null,
-      "source_sha256": "0d86972a26a052aaeeb9aa5fabb8675f25dbe29df21a6fe9d2a8defb9a7dd5d6",
-      "localized_sha256": "3df51ae7ba82d1004a397eb690811bd2f38a735a5423a7b9e7a5ed9a3b4216ed"
+      "source_sha256": "b589b0070aa0f415cf6592ac493fefc4ab7f4a1f395b0e8b33760033d851512e",
+      "localized_sha256": "e96eb6eb9a8892b9f9219fef296cdb3e07f05ee49bfa25627e2d88d4a905a3d8"
     },
     "docs/tools.md": {
       "source_commit": null,
@@ -23,8 +23,8 @@
     },
     "docs/skills.md": {
       "source_commit": null,
-      "source_sha256": "149b74435fb7ee6010bdd6b3b76abcd96f06ad83b1e4f82fc2e8cb3a139fb26b",
-      "localized_sha256": "742f25abf2a977f8d38c3ca809df10820d66977c0849e98f3815aebd1773fabc"
+      "source_sha256": "e0d96f182de37bb1dfc57068aef702a624bb35068c6e0a74f6253ec28517de29",
+      "localized_sha256": "089e9414aebc45a8bcf6f2c5ee8426379bce55fb94a4ba01822ca548c207e88d"
     },
     "skills/foundry-media-generate/README.md": {
       "source_commit": null,
@@ -35,6 +35,11 @@
       "source_commit": null,
       "source_sha256": "681f33904150c074a589843a191da01e5fd81ba8fa18e7d1d7fcc93d739ad0a2",
       "localized_sha256": "fe90fcc05c28c54b8c58861bdad172be7c1d774ccd391244230d6af781d83a7a"
+    },
+    "docs/plugin.md": {
+      "source_commit": null,
+      "source_sha256": "684131438c20349ddb21eb4a8b067190612135f79a635aad4b39e2ad1ed6f935",
+      "localized_sha256": "28c3db6c0db3fae5c46497bc0edb4e2269da739085affcc0eb629e750614e041"
     }
   }
 }

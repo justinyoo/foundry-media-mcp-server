@@ -131,6 +131,8 @@ jobs:
     environment:
       name: release
       url: https://www.npmjs.com/package/foundry-media
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     permissions:
       contents: read
       id-token: write
@@ -147,6 +149,7 @@ jobs:
           pattern: packages-*
           merge-multiple: true
       - name: Publish npm packages
+        id: publish
         shell: bash
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -252,12 +255,12 @@ jobs:
           gh release edit "$RELEASE_TAG" "${publish_options[@]}"
 
   sync-skill-versions:
-    name: Sync skill versions on main
-    needs: [version, github-release]
-    # Without this condition, the job is skipped together with the publish jobs for tags with build metadata.
-    if: ${{ !failure() && !cancelled() && needs.github-release.result == 'success' }}
+    name: Sync skill and plugin versions on main
+    needs: [version, publish-npm, github-release]
+    # People who install the plugin from main get the version that is set here, so betas do not change it.
+    if: needs.publish-npm.outputs.tag == 'latest'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     permissions:
       contents: write
     env:
@@ -270,27 +273,34 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Sync skill versions
+      - name: Wait for nuget.org
+        shell: bash
+        run: |
+          # The plugin starts exactly this version with dnx. nuget.org validates it for several minutes before it is available.
+          curl --fail --silent --show-error --output /dev/null --retry 80 --retry-delay 30 --retry-all-errors \
+            "https://api.nuget.org/v3-flatcontainer/foundry-media/${VERSION,,}/readme"
+      - name: Sync versions
         run: |
           node .github/scripts/sync-skill-versions.mjs "$VERSION"
-          node --test "tests/skills/*.test.mjs"
+          node --test "tests/skills/*.test.mjs" "tests/plugin/*.test.mjs"
       - name: Commit and push to main
         shell: bash
         run: |
-          if git diff --quiet -- skills; then
-            echo "The skills already have version $VERSION."
+          if git diff --quiet; then
+            echo "The skills and the plugin already have version $VERSION."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync skill versions to $VERSION" -- skills
+          git commit --all -m "chore: sync skill and plugin versions to $VERSION"
           git push origin HEAD:main
 
   update-changelog:
     name: Update changelog on main
     # Both jobs push to main, so they run one after the other.
-    needs: sync-skill-versions
-    if: ${{ !failure() && !cancelled() && needs.sync-skill-versions.result == 'success' }}
+    needs: [github-release, sync-skill-versions]
+    # The versions are not synced for every release, but the changelog lists all of them.
+    if: ${{ !failure() && !cancelled() && needs.github-release.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -3,7 +3,7 @@
 //   node npm/scripts/publish.mjs --version <version> --packages <folder>
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { isMain, mainPackage, platforms, run, tarballName } from "./common.mjs";
@@ -63,6 +63,8 @@ export async function publish({ version, packages }, { fetch = globalThis.fetch,
     await execute("npm", ["publish", file, "--access", "public", "--tag", tag, "--registry", registry], { stdio: "inherit" });
     log(`Published ${name}@${version} with the tag ${tag}.`);
   }
+
+  return tag;
 }
 
 if (isMain(import.meta.url)) {
@@ -71,5 +73,8 @@ if (isMain(import.meta.url)) {
     throw new Error("Specify --version and --packages.");
   }
 
-  await publish(values);
+  const tag = await publish(values);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`);
+  }
 }

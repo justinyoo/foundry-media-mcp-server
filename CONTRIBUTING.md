@@ -59,6 +59,27 @@ CI does not run the evaluations, because they use an AI model for the agent and 
 
 Update Vally manually in `.github/tools/vally`, because [Dependabot cannot update npm packages under `.github`](https://github.com/dependabot/dependabot-core/issues/15721).
 
+## Agent Plugin
+
+The repository root is the plugin. `plugin.json` describes it, `mcp.json` starts the server with `scripts/start-server`, and `marketplace.json` offers the plugin for installation. On Windows, clients run `scripts/start-server.cmd` instead. Do not change the versions in these files, because the release workflow sets them.
+
+The tests check the manifests, the versions, and the order in which the start scripts look for the server:
+
+```sh
+node --test "tests/plugin/*.test.mjs"
+```
+
+To try the plugin in GitHub Copilot CLI, use temporary folders so that your own settings stay as they are. Copilot CLI loads the plugin directly from your working copy:
+
+```sh
+export COPILOT_HOME="$(mktemp -d)" COPILOT_CACHE_HOME="$(mktemp -d)"
+copilot plugin marketplace add .
+copilot plugin install foundry-media@foundry-media
+copilot mcp get foundry-media
+```
+
+[`tests/packaging/install.mjs`](#nuget-and-npm-packages) also installs the plugin in the version of Copilot CLI that `.github/tools/copilot` pins. It runs without signing in and without a model. Update this version manually, for the same reason as Vally.
+
 ## Native AOT Publishing
 
 Publishing a Native AOT binary locally requires the native compilation tools for the target OS (release binaries are built by CI). See [.NET Native AOT prerequisites](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites) for details.
@@ -112,6 +133,7 @@ node npm/scripts/pack.mjs --version $version --output artifacts/packages/npm
 # Check for build paths and debug symbols, and then install with every method and run the test suite
 node tests/packaging/contents.mjs artifacts/packages/nuget/* artifacts/packages/npm/*
 dotnet build tests/FoundryMediaMcp.Tests/FoundryMediaMcp.Tests.csproj
+npm ci --prefix .github/tools/copilot --ignore-scripts
 node tests/packaging/install.mjs --version $version --packages artifacts/packages
 ```
 
@@ -136,13 +158,13 @@ az bicep lint --file infra/main.bicep
 
 Pushing a SemVer 2.0.0 tag starting with `v` (such as `v1.0.0` or `v1.0.0-preview`) publishes a release in the following order. The packages use the version in the tag.
 
-1. Build and test the Native AOT executables on all six platforms, and then install and test the packages there.
+1. Build and test the Native AOT executables on all six platforms, and then install and test the packages and the plugin there.
 2. Record the build provenance of the packages and archives.
 3. Wait for approval in the `release` environment. On the page of the workflow run, approve the deployment for both `Publish to nuget.org` and `Publish to npmjs.com`.
 4. Publish to nuget.org and npmjs.com with trusted publishing (OIDC). In each registry, the platform packages go first and the main package goes last.
 5. Register both packages in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.justinyoo/foundry-media-mcp-server`. This waits until nuget.org has validated the new version, and does not hold up the steps below.
 6. Create the GitHub release with a ZIP archive for each Windows platform and a `tar.gz` archive for each macOS and Linux platform.
-7. Set the version of the skills to the version of the release, and push the change directly to `main`.
+7. Set the version of the skills and the plugin to the version of the release, and push the change directly to `main`. This waits until nuget.org offers the new version, because the plugin starts exactly that version. It happens only for releases with the `latest` tag on npmjs.com, so that a beta does not reach everyone who uses the plugin.
 8. Move the notes under `## Unreleased` in `CHANGELOG.md` to a section for the version, and push the change directly to `main`.
 
 The release notes and the new section in `CHANGELOG.md` list every commit since the previous release, including commits that were pushed without a pull request. If an earlier tag did not result in a release, its changes are included in the next one.
