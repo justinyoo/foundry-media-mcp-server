@@ -38,10 +38,12 @@ The repository also contains the files that these clients need:
 |---|---|---|
 | [Claude Code](https://code.claude.com/docs/en/discover-plugins) | `claude plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`claude plugin install foundry-media@foundry-media` | Version 2.1.358 on macOS ARM64: installation, skills, and connection to the server |
 | [Codex](https://developers.openai.com/codex/plugins/build) | `codex plugin marketplace add justinyoo/foundry-media-mcp-server`<br>`codex plugin add foundry-media@foundry-media` | Version 0.180.0 on macOS ARM64: installation, skills, and a simulated image request of 200 seconds |
-| [Gemini CLI](https://geminicli.com/docs/extensions/) | `gemini extensions install https://github.com/justinyoo/foundry-media-mcp-server` | Version 0.74.1 on macOS ARM64: installation, skills, and connection to the server |
+| [Gemini CLI](https://geminicli.com/docs/extensions/) | `gemini extensions install https://github.com/justinyoo/foundry-media-mcp-server --ref main` | Version 0.74.1 on macOS ARM64: installation, skills, and connection to the server |
 | [Cursor](https://cursor.com/docs/plugins) | Import the repository as a team marketplace in the dashboard, and then install **foundry-media** in **Customize** | Not checked |
 
-These clients were checked with a local copy of the repository and without a real model. Windows and Linux were checked only with GitHub Copilot CLI. Other clients that support Agent Plugins may also work, but have not been checked.
+Gemini CLI needs `--ref main`, because it otherwise installs the files of the latest release, which still refer to the previous version of the server. If it offers to install with `git clone`, accept.
+
+These clients were checked with the files on GitHub and without a real model. Windows and Linux were checked only with GitHub Copilot CLI. Other clients that support Agent Plugins may also work, but have not been checked.
 
 ## How the Server Starts
 
