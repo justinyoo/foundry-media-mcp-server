@@ -56,9 +56,13 @@
 
 CI는 x64와 ARM64 기반의 Windows, macOS, Linux에서 Native AOT 실행 파일로 API 키 및 Microsoft Entra ID 모드의 모의 MCP 통합 테스트를 실행합니다. NuGet 패키지, npm 패키지, 설치 스크립트로 설치한 서버에서도 같은 테스트를 반복합니다. 또한 같은 플랫폼에서 GitHub Copilot CLI, Claude Code, Codex, Gemini CLI에 [플러그인](plugin.md)을 로컬 복사본과 GitHub에서 각각 설치하고, 각 클라이언트가 서버를 시작하고 스킬을 찾는지 확인합니다. 이 검사에는 실제 모델을 사용하지 않습니다.
 
-fal REST API는 2026-12-27에 `eastus2`의 실제 배포에서 MiniMax H3 Max Turbo, LTX 2.5 Fast, Kling v3 Pro로 확인했습니다. 작업 생성, 상태 조회, 결과 조회, MP4 다운로드가 API 키(`api-key` 헤더)와 Microsoft Entra ID에서 모두 동작했습니다. 2026-12-28에는 `azd` 템플릿으로 만든 리소스에서 동영상 도구 자체를 `entra` 모드로 실행해, MiniMax H3 Max Turbo로 텍스트에서, Kling v3 Pro로 이미지에서 동영상을 만들었습니다. LTX 2.5 Pro와 MiniMax H3 Max는 호출하지 않았고, 동영상 도구를 API 키로 실행하지는 않았습니다. 이 프리뷰 모델의 Microsoft 문서에는 Microsoft Entra ID 예제만 있으므로 API 키 지원은 바뀔 수 있습니다.
+fal REST API는 2026-12-27에 `eastus2`의 실제 배포에서 MiniMax H3 Max Turbo, LTX 2.5 Fast, Kling v3 Pro로 확인했습니다. 작업 생성, 상태 조회, 결과 조회, MP4 다운로드가 API 키(`api-key` 헤더)와 Microsoft Entra ID에서 모두 동작했습니다. 2026-12-28에는 `azd` 템플릿으로 만든 리소스에서 동영상 도구 자체를 `entra` 모드로 실행해, MiniMax H3 Max Turbo로 텍스트에서, Kling v3 Pro로 이미지에서 동영상을 만들었습니다. LTX 2.5 Pro와 MiniMax H3 Max는 호출하지 않았습니다. 이 프리뷰 모델의 Microsoft 문서에는 Microsoft Entra ID 예제만 있으므로 API 키 지원은 바뀔 수 있습니다.
 
-`edit_image`도 2026-12-28에 `MAI-Image-2.7`과 `entra` 모드로 실행해 확인했습니다. 그 밖의 실제 Azure 연동은 아직 검증하지 않았습니다. 특히 `generate_image`, 투명 배경 지원, 음성 목록 조회, Foundry 키의 Speech 재사용 가능 여부 및 Speech의 라이브 Microsoft Entra ID 인증(사용자 지정 하위 도메인 Speech TTS REST가 일반 `Authorization: Bearer <token>`을 허용하는지 또는 `SPEECH_RESOURCE_ID` 기반 `aad#<resourceId>#<token>`이 필요한지 포함)은 실제 리소스에서 확인해야 합니다.
+`edit_image`도 2026-12-28에 `MAI-Image-2.7`과 `entra` 모드로 실행해 확인했습니다.
+
+2027-01-02에는 macOS ARM64에서 [플러그인](plugin.md)을 설치한 GitHub Copilot CLI로, 실제 모델이 8개 도구를 모두 `apikey` 모드로 실행했습니다. 음성 목록 조회, 음성 합성과 그 결과의 전사, `MAI-Image-2.7`을 사용한 이미지 생성과 편집, MiniMax H3 Max Turbo를 사용한 텍스트 기반 동영상 생성을 확인했습니다. 음성 도구의 엔드포인트가 같은 리소스에 있으므로 음성 도구에도 `FOUNDRY_API_KEY`를 사용했습니다.
+
+그 밖의 실제 Azure 연동은 아직 검증하지 않았습니다. 특히 투명 배경 지원, `entra` 모드의 `generate_image`, Speech의 라이브 Microsoft Entra ID 인증(사용자 지정 하위 도메인 Speech TTS REST가 일반 `Authorization: Bearer <token>`을 허용하는지 또는 `SPEECH_RESOURCE_ID` 기반 `aad#<resourceId>#<token>`이 필요한지 포함)은 실제 리소스에서 확인해야 합니다.
 
 ### 참고
 
